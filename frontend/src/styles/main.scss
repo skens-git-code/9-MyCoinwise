@@ -21,6 +21,7 @@
 @use 'about';
 @use 'responsive-fixes';
 @use 'protection-perf';
+@use 'dashboard-refined';
 
 @media print {
   body {

@@ -32,7 +32,7 @@ export default function FeaturesBento() {
   };
 
   return (
-    <section id="features" className="landing-section" aria-labelledby="features-heading">
+    <section id="feature-demos" className="landing-section" aria-labelledby="features-heading">
       <div className="landing-container">
         <div className="section-header">
           <span className="section-eyebrow">

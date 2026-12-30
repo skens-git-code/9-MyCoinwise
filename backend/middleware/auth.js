@@ -10,6 +10,7 @@ const mongoose = require('mongoose');
 const { LRUCache } = require('lru-cache');
 const User = require('../models/User');
 const Session = require('../models/Session');
+const { logger } = require('../utils/logger');
 
 // ── High-performance LRU cache for authenticated active sessions (15s TTL) ──
 // Coalesces the initial flurry of parallel requests on page load without hitting MongoDB 8x
@@ -190,8 +191,23 @@ const authenticateRequest = async (req, res, next) => {
     // ── Continue to next middleware ──
     next();
   } catch (err) {
-    // ── Reject invalid or expired tokens ──
-    res.status(401).json({ error: 'Token is invalid or expired.' });
+    // A database timeout is not an invalid credential. Returning 401 here
+    // causes clients to discard valid sessions during a transient outage.
+    if (['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError'].includes(err?.name)) {
+      return res.status(401).json({ error: 'Token is invalid or expired.' });
+    }
+
+    const isDatabaseUnavailable = mongoose.connection.readyState !== 1 ||
+      ['MongoNetworkError', 'MongoServerSelectionError', 'MongoTimeoutError', 'MongooseServerSelectionError'].includes(err?.name);
+    logger.error(`[${req.id || 'no-request-id'}] Authentication lookup failed`, {
+      errorType: err?.name || 'UnknownError',
+      code: err?.code,
+    });
+    return res.status(isDatabaseUnavailable ? 503 : 500).json({
+      error: isDatabaseUnavailable
+        ? 'Authentication service is temporarily unavailable. Please try again.'
+        : 'Authentication could not be completed. Please try again.',
+    });
   }
 };
 

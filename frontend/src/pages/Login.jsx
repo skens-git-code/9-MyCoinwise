@@ -35,6 +35,7 @@
  *   - Redirect to location.state.from on already-signed-in mount.
  * ————————————————————————————————————————————————————————————— */
 
+import AuthWorkspace from '../components/AuthWorkspace';
 import React, {
   useState, useRef, useEffect, useCallback, useMemo, useContext,
 } from 'react';
@@ -335,6 +336,7 @@ function LoginForm() {
         bannerTimerRef.current = null;
       }
       setServerWarm(ok);
+      if (!ok) warmedRef.current = false;
       setShowConnectingBanner(false);
     });
   }, [probeHealth]);
@@ -350,6 +352,7 @@ function LoginForm() {
 
     // Fire the initial probe with a generous timeout — idempotent via ensureServerWarm.
     ensureServerWarm(60_000);
+    const retryTimer = window.setInterval(() => ensureServerWarm(15000), 30000);
 
     // Prefetch dashboard chunks during idle so sign-in transition is instant.
     const idleCallback = typeof window !== 'undefined' && window.requestIdleCallback
@@ -362,6 +365,7 @@ function LoginForm() {
 
     return () => {
       cancelled = true;
+      window.clearInterval(retryTimer);
       if (bannerTimerRef.current) {
         clearTimeout(bannerTimerRef.current);
         bannerTimerRef.current = null;
@@ -505,7 +509,7 @@ function LoginForm() {
           email: trimmedEmail,
           password: effectivePassword,
           rememberMe,
-        }),
+        }, { signal: loginAbort?.signal }),
         LOGIN_TIMEOUT_MS,
         'login',
         loginAbort
@@ -598,374 +602,366 @@ function LoginForm() {
    * Render
    * ============================================================ */
   return (
-    <div className="auth-page">
-      <div className="auth-bg" aria-hidden="true">
-        <div className="auth-orb auth-orb-1" />
-        <div className="auth-orb auth-orb-2" />
-        <div className="auth-orb auth-orb-3" />
-      </div>
-
-      <motion.div
-        className="auth-card glass"
-        initial={prefersReduced ? false : { opacity: 0, y: 32, scale: 0.96 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={prefersReduced ? { duration: 0 } : { duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        style={{ position: 'relative' }}
-      >
-        {/* Top bar: brand, theme, language */}
-        <div className="auth-header-row auth-top-row">
-          <Link to="/" className="auth-logo" style={{ margin: 0, textDecoration: 'none', color: 'inherit' }} title="Return to MyCoinwise Homepage">
-            <motion.div
-              className="auth-logo-icon"
-              whileHover={prefersReduced ? undefined : { scale: 1.05 }}
-              transition={{ type: 'spring', stiffness: 300 }}
-              aria-hidden="true"
-            >
-              <CoinwiseMark size={24} />
-            </motion.div>
-            <span className="auth-logo-text">MyCoinwise</span>
-          </Link>
-
-          <div className="auth-top-actions">
-            <button
-              type="button"
-              className="auth-theme-toggle"
-              onClick={handleToggleTheme}
-              aria-label={`Switch to ${isDark ? 'Light' : 'Dark'} theme`}
-              title={`Switch to ${isDark ? 'Light' : 'Dark'} theme`}
-            >
-              {isDark ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
-            </button>
-
-            <div className="auth-lang-selector">
-              <Globe size={14} style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
-              <select
-                value={lang}
-                onChange={(e) => setLanguage && setLanguage(e.target.value)}
-                aria-label={tr('language', 'Language')}
+    <main className="auth-page auth-redesign auth-redesign--login">
+      <div className="auth-redesign-layout">
+        <section className="auth-card auth-redesign-card" aria-labelledby="auth-form-title">
+          {/* Top bar: brand, theme, language */}
+          <div className="auth-header-row auth-top-row">
+            <Link to="/" className="auth-logo" style={{ margin: 0, textDecoration: 'none', color: 'inherit' }} title="Return to MyCoinwise Homepage">
+              <motion.div
+                className="auth-logo-icon"
+                whileHover={prefersReduced ? undefined : { scale: 1.05 }}
+                transition={{ type: 'spring', stiffness: 300 }}
+                aria-hidden="true"
               >
-                {Object.entries(LANGUAGES).map(([code, l]) => (
-                  <option key={code} value={code}>
-                    {l.flag} {l.name}
-                  </option>
-                ))}
-              </select>
+                <CoinwiseMark size={24} />
+              </motion.div>
+              <span className="auth-logo-text">MyCoinwise</span>
+            </Link>
+
+            <div className="auth-top-actions">
+              <button
+                type="button"
+                className="auth-theme-toggle"
+                onClick={handleToggleTheme}
+                aria-label={`Switch to ${isDark ? 'Light' : 'Dark'} theme`}
+                title={`Switch to ${isDark ? 'Light' : 'Dark'} theme`}
+              >
+                {isDark ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+              </button>
+
+              <div className="auth-lang-selector">
+                <Globe size={14} style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
+                <select
+                  value={lang}
+                  onChange={(e) => setLanguage && setLanguage(e.target.value)}
+                  aria-label={tr('language', 'Language')}
+                >
+                  {Object.entries(LANGUAGES).map(([code, l]) => (
+                    <option key={code} value={code}>
+                      {l.flag} {l.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="auth-header">
-          <h1>{tr('welcome_back_title', 'Welcome back')}</h1>
-          <p>{tr('sign_in_to_continue', 'Sign in to your account to continue')}</p>
-        </div>
+          <div className="auth-header">
+            <h1 id="auth-form-title">{tr('welcome_back_title', 'Welcome back')}</h1>
+            <p>{tr('sign_in_to_continue', 'Sign in to your account to continue')}</p>
+          </div>
 
-        {/* ===================== Server status notice ===================== */}
-        <AnimatePresence>
-          {/* [FIX 5] "Connecting…" indicator while the probe is pending. Only
-              appears if the probe didn't resolve within the grace window. */}
-          {showConnectingBanner && serverWarm === null && !error && (
-            <motion.div
-              key="connecting"
-              role="status"
-              aria-live="polite"
-              initial={prefersReduced ? false : { opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={prefersReduced ? false : { opacity: 0, y: -8 }}
-              transition={prefersReduced ? { duration: 0 } : undefined}
-              style={connectingNoticeStyle}
-            >
-              <RefreshCw
-                size={13}
-                aria-hidden="true"
-                className={prefersReduced ? '' : 'spin'}
-                style={{ color: '#3b82f6' }}
-              />
-              <span>{tr('connecting', 'Connecting to server…')}</span>
-            </motion.div>
-          )}
-
-          {/* [FIX 5] Cold-start warning after the probe resolved to false. */}
-          {serverWarm === false && !error && (
-            <motion.div
-              key="cold"
-              role="status"
-              aria-live="polite"
-              initial={prefersReduced ? false : { opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={prefersReduced ? false : { opacity: 0, y: -8 }}
-              transition={prefersReduced ? { duration: 0 } : undefined}
-              style={coldNoticeStyle}
-            >
-              <AlertTriangle size={13} aria-hidden="true" style={{ color: '#f59e0b' }} />
-              <span>{tr('server_slow', 'Server may be slow. Login might take a moment.')}</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Top-level error */}
-        <div className="auth-alert-slot">
+          {/* ===================== Server status notice ===================== */}
           <AnimatePresence>
-            {error && (
+            {/* [FIX 5] "Connecting…" indicator while the probe is pending. Only
+                appears if the probe didn't resolve within the grace window. */}
+            {showConnectingBanner && serverWarm === null && !error && (
               <motion.div
-                className={`auth-alert auth-alert-${errorKind || 'default'}`}
-                role="alert"
+                key="connecting"
+                role="status"
+                aria-live="polite"
                 initial={prefersReduced ? false : { opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={prefersReduced ? false : { opacity: 0, y: -8 }}
                 transition={prefersReduced ? { duration: 0 } : undefined}
+                style={connectingNoticeStyle}
               >
-                {errorIcon}
-                <span style={{ flex: 1 }}>{error}</span>
-                {rateLimitSeconds > 0 && (
-                  <span
-                    className="auth-rate-countdown"
-                    aria-label={tr('seconds_remaining', `${rateLimitSeconds} seconds remaining`)}
-                  >
-                    {rateLimitSeconds}s
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => { setError(''); setErrorKind(null); }}
-                  aria-label={tr('dismiss', 'Dismiss')}
-                  style={{
-                    background: 'transparent', border: 'none',
-                    color: 'inherit', cursor: 'pointer', padding: 0,
-                  }}
-                >
-                  <X size={14} />
-                </button>
+                <RefreshCw
+                  size={13}
+                  aria-hidden="true"
+                  className={prefersReduced ? '' : 'spin'}
+                  style={{ color: '#3b82f6' }}
+                />
+                <span>{tr('connecting', 'Connecting to server…')}</span>
+              </motion.div>
+            )}
+
+            {/* [FIX 5] Cold-start warning after the probe resolved to false. */}
+            {serverWarm === false && !error && (
+              <motion.div
+                key="cold"
+                role="status"
+                aria-live="polite"
+                initial={prefersReduced ? false : { opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? false : { opacity: 0, y: -8 }}
+                transition={prefersReduced ? { duration: 0 } : undefined}
+                style={coldNoticeStyle}
+              >
+                <AlertTriangle size={13} aria-hidden="true" style={{ color: '#f59e0b' }} />
+                <span>{tr('server_slow', 'Server may be slow. Login might take a moment.')}</span>
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
 
-        {/* ===================== Form ===================== */}
-        <form onSubmit={handleSubmit} className="auth-form" noValidate>
-          {/* Email */}
-          <div className={`form-group ${emailHasError ? 'has-error' : ''}`}>
-            <label htmlFor="login-email">{tr('email_address', 'Email Address')}</label>
-            <div className="input-wrapper">
-              <Mail className="input-icon" size={17} aria-hidden="true" />
-              <input
-                ref={emailInputRef}
-                id="login-email"
-                name="email"
-                type="email"
-                value={email}
-                onChange={handleChange}
-                onFocus={() => {
-                  // [FIX 6] Warm the server the moment the user touches the
-                  // email field, in case the mount-time probe is still pending.
-                  ensureServerWarm(60_000);
-                  if (emailInputRef.current?.value && !email) {
-                    setEmail(emailInputRef.current.value);
-                  }
-                  prefetchDashboard();
-                }}
-                onBlur={handleBlur}
-                required
-                autoComplete="email"
-                autoFocus={typeof window !== 'undefined' && window.innerWidth > 900}
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                maxLength={MAX_EMAIL_LENGTH}
-                placeholder={tr('email_placeholder', 'you@example.com')}
-                disabled={loading || rateLimitSeconds > 0}
-                aria-invalid={emailHasError}
-                aria-describedby={emailHasError ? 'email-error' : undefined}
-                inputMode="email"
-                enterKeyHint="next"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    passwordInputRef.current?.focus();
-                  }
-                }}
-              />
-            </div>
-            {emailHasError && (
-              <div id="email-error" className="form-error" role="alert">
-                <AlertTriangle size={12} aria-hidden="true" />
-                <span>{fieldErrors.email}</span>
-              </div>
-            )}
-          </div>
-
-          {/* Password */}
-          <div className={`form-group ${passwordHasError ? 'has-error' : ''}`}>
-            <label htmlFor="login-password">{tr('password', 'Password')}</label>
-            <div className="input-wrapper">
-              <KeyRound className="input-icon" size={17} aria-hidden="true" />
-              <input
-                ref={passwordInputRef}
-                id="login-password"
-                name="password"
-                type={showPwd ? 'text' : 'password'}
-                value={password}
-                onChange={handleChange}
-                onFocus={() => {
-                  if (passwordInputRef.current?.value && !password) {
-                    setPassword(passwordInputRef.current.value);
-                  }
-                }}
-                onBlur={handleBlur}
-                onKeyUp={handleKeyEvent}
-                onKeyDown={handleKeyEvent}
-                required
-                autoComplete="current-password"
-                maxLength={MAX_PASSWORD_LENGTH}
-                placeholder={tr('password_placeholder', '••••••••')}
-                disabled={loading || rateLimitSeconds > 0}
-                aria-invalid={passwordHasError}
-                enterKeyHint="go"
-                aria-describedby={
-                  passwordHasError
-                    ? 'password-error'
-                    : capsLockOn
-                      ? 'password-caps-warning'
-                      : undefined
-                }
-              />
-              <button
-                type="button"
-                className="input-suffix-btn"
-                onClick={() => setShowPwd((p) => !p)}
-                aria-label={
-                  showPwd
-                    ? tr('hide_password', 'Hide password')
-                    : tr('show_password', 'Show password')
-                }
-                aria-pressed={showPwd}
-                disabled={loading}
-              >
-                {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
-            {passwordHasError && (
-              <div id="password-error" className="form-error" role="alert">
-                <AlertTriangle size={12} aria-hidden="true" />
-                <span>{fieldErrors.password}</span>
-              </div>
-            )}
+          {/* Top-level error */}
+          <div className="auth-alert-slot">
             <AnimatePresence>
-              {capsLockOn && !passwordHasError && (
+              {error && (
                 <motion.div
-                  id="password-caps-warning"
-                  className="form-hint form-hint-warning"
-                  initial={prefersReduced ? false : { opacity: 0, y: -4 }}
+                  className={`auth-alert auth-alert-${errorKind || 'default'}`}
+                  role="alert"
+                  initial={prefersReduced ? false : { opacity: 0, y: -8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={prefersReduced ? false : { opacity: 0, y: -4 }}
+                  exit={prefersReduced ? false : { opacity: 0, y: -8 }}
                   transition={prefersReduced ? { duration: 0 } : undefined}
-                  role="status"
                 >
-                  <AlertTriangle size={12} aria-hidden="true" />
-                  {tr('caps_lock_on', 'Caps Lock is on')}
+                  {errorIcon}
+                  <span style={{ flex: 1 }}>{error}</span>
+                  {rateLimitSeconds > 0 && (
+                    <span
+                      className="auth-rate-countdown"
+                      aria-label={tr('seconds_remaining', `${rateLimitSeconds} seconds remaining`)}
+                    >
+                      {rateLimitSeconds}s
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => { setError(''); setErrorKind(null); }}
+                    aria-label={tr('dismiss', 'Dismiss')}
+                    style={{
+                      background: 'transparent', border: 'none',
+                      color: 'inherit', cursor: 'pointer', padding: 0,
+                    }}
+                  >
+                    <X size={14} />
+                  </button>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
 
-          {/* Remember me + Forgot */}
-          <div className="auth-extra-row">
-            <label
-              className="checkbox-label"
-              htmlFor="login-rememberMe"
-              title={tr('remember_me_tooltip', 'Stay signed in on this device for up to 30 days')}
+          {/* ===================== Form ===================== */}
+          <form onSubmit={handleSubmit} className="auth-form" noValidate>
+            {/* Email */}
+            <div className={`form-group ${emailHasError ? 'has-error' : ''}`}>
+              <label htmlFor="login-email">{tr('email_address', 'Email Address')}</label>
+              <div className="input-wrapper">
+                <Mail className="input-icon" size={17} aria-hidden="true" />
+                <input
+                  ref={emailInputRef}
+                  id="login-email"
+                  name="email"
+                  type="email"
+                  value={email}
+                  onChange={handleChange}
+                  onFocus={() => {
+                    // [FIX 6] Warm the server the moment the user touches the
+                    // email field, in case the mount-time probe is still pending.
+                    ensureServerWarm(60_000);
+                    if (emailInputRef.current?.value && !email) {
+                      setEmail(emailInputRef.current.value);
+                    }
+                    prefetchDashboard();
+                  }}
+                  onBlur={handleBlur}
+                  required
+                  autoComplete="email"
+                  autoFocus={typeof window !== 'undefined' && window.innerWidth > 900}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  maxLength={MAX_EMAIL_LENGTH}
+                  placeholder={tr('email_placeholder', 'you@example.com')}
+                  disabled={loading || rateLimitSeconds > 0}
+                  aria-invalid={emailHasError}
+                  aria-describedby={emailHasError ? 'email-error' : undefined}
+                  inputMode="email"
+                  enterKeyHint="next"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      passwordInputRef.current?.focus();
+                    }
+                  }}
+                />
+              </div>
+              {emailHasError && (
+                <div id="email-error" className="form-error" role="alert">
+                  <AlertTriangle size={12} aria-hidden="true" />
+                  <span>{fieldErrors.email}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Password */}
+            <div className={`form-group ${passwordHasError ? 'has-error' : ''}`}>
+              <label htmlFor="login-password">{tr('password', 'Password')}</label>
+              <div className="input-wrapper">
+                <KeyRound className="input-icon" size={17} aria-hidden="true" />
+                <input
+                  ref={passwordInputRef}
+                  id="login-password"
+                  name="password"
+                  type={showPwd ? 'text' : 'password'}
+                  value={password}
+                  onChange={handleChange}
+                  onFocus={() => {
+                    if (passwordInputRef.current?.value && !password) {
+                      setPassword(passwordInputRef.current.value);
+                    }
+                  }}
+                  onBlur={handleBlur}
+                  onKeyUp={handleKeyEvent}
+                  onKeyDown={handleKeyEvent}
+                  required
+                  autoComplete="current-password"
+                  maxLength={MAX_PASSWORD_LENGTH}
+                  placeholder={tr('password_placeholder', '••••••••')}
+                  disabled={loading || rateLimitSeconds > 0}
+                  aria-invalid={passwordHasError}
+                  enterKeyHint="go"
+                  aria-describedby={
+                    passwordHasError
+                      ? 'password-error'
+                      : capsLockOn
+                        ? 'password-caps-warning'
+                        : undefined
+                  }
+                />
+                <button
+                  type="button"
+                  className="input-suffix-btn"
+                  onClick={() => setShowPwd((p) => !p)}
+                  aria-label={
+                    showPwd
+                      ? tr('hide_password', 'Hide password')
+                      : tr('show_password', 'Show password')
+                  }
+                  aria-pressed={showPwd}
+                  disabled={loading}
+                >
+                  {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+              {passwordHasError && (
+                <div id="password-error" className="form-error" role="alert">
+                  <AlertTriangle size={12} aria-hidden="true" />
+                  <span>{fieldErrors.password}</span>
+                </div>
+              )}
+              <AnimatePresence>
+                {capsLockOn && !passwordHasError && (
+                  <motion.div
+                    id="password-caps-warning"
+                    className="form-hint form-hint-warning"
+                    initial={prefersReduced ? false : { opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReduced ? false : { opacity: 0, y: -4 }}
+                    transition={prefersReduced ? { duration: 0 } : undefined}
+                    role="status"
+                  >
+                    <AlertTriangle size={12} aria-hidden="true" />
+                    {tr('caps_lock_on', 'Caps Lock is on')}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Remember me + Forgot */}
+            <div className="auth-extra-row">
+              <label
+                className="checkbox-label"
+                htmlFor="login-rememberMe"
+                title={tr('remember_me_tooltip', 'Stay signed in on this device for up to 30 days')}
+              >
+                <input
+                  type="checkbox"
+                  id="login-rememberMe"
+                  name="rememberMe"
+                  checked={rememberMe}
+                  onChange={handleChange}
+                  disabled={loading || rateLimitSeconds > 0}
+                  className="auth-checkbox-input"
+                />
+                <span className={`custom-checkbox ${rememberMe ? 'checked' : ''}`} aria-hidden="true">
+                  {rememberMe && <Check size={12} strokeWidth={3} className="custom-check-icon" />}
+                </span>
+                <span className="checkbox-text">{tr('trust_this_device', 'Trust this device')}</span>
+              </label>
+              <Link to="/forgot-password" className="auth-forgot-link">
+                {tr('forgot_password', 'Forgot password?')}
+              </Link>
+            </div>
+
+            {/* Submit */}
+            <motion.button
+              type="submit"
+              className="btn btn-primary auth-submit"
+              disabled={submitDisabled}
+              aria-busy={loading}
+              whileHover={submitDisabled || prefersReduced ? undefined : { scale: 1.02 }}
+              whileTap={submitDisabled || prefersReduced ? undefined : { scale: 0.98 }}
             >
-              <input
-                type="checkbox"
-                id="login-rememberMe"
-                name="rememberMe"
-                checked={rememberMe}
-                onChange={handleChange}
-                disabled={loading || rateLimitSeconds > 0}
-                className="auth-checkbox-input"
-              />
-              <span className={`custom-checkbox ${rememberMe ? 'checked' : ''}`} aria-hidden="true">
-                {rememberMe && <Check size={12} strokeWidth={3} className="custom-check-icon" />}
-              </span>
-              <span className="checkbox-text">{tr('trust_this_device', 'Trust this device')}</span>
-            </label>
-            <Link to="/forgot-password" className="auth-forgot-link">
-              {tr('forgot_password', 'Forgot password?')}
+              {loading ? (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+                  <RefreshCw size={16} className={prefersReduced ? '' : 'spin'} aria-hidden="true" />
+                  <span>
+                    {tr('authenticating', 'Authenticating…')}
+                    {/* [FIX 8] Slow hint appears only after SLOW_LOGIN_HINT_MS */}
+                    {slowLoginHint && (
+                      <span role="status" aria-live="polite" style={{ fontSize: '0.75em', opacity: 0.75, marginLeft: 6 }}>
+                        ({tr('waking_server', 'waking server, up to 30s')})
+                      </span>
+                    )}
+                  </span>
+                </span>
+              ) : rateLimitSeconds > 0 ? (
+                <>
+                  {tr('please_wait', 'Please wait')} ({rateLimitSeconds}s)
+                </>
+              ) : (
+                <>
+                  {tr('log_in', 'Log In')}
+                  <ArrowRight size={16} style={{ marginLeft: 6 }} aria-hidden="true" />
+                </>
+              )}
+            </motion.button>
+          </form>
+
+          {/* Footer */}
+          <div className="auth-divider">
+            <span>{tr('new_to_mycoinwise', 'New to MyCoinwise?')}</span>
+          </div>
+
+          <div className="auth-footer">
+            <Link
+              to="/register"
+              className="auth-alt-btn"
+              aria-disabled={loading}
+              tabIndex={loading ? -1 : 0}
+              onClick={(e) => { if (loading) e.preventDefault(); }}
+            >
+              {tr('create_free_account', 'Create a free account')}
             </Link>
           </div>
 
-          {/* Submit */}
-          <motion.button
-            type="submit"
-            className="btn btn-primary auth-submit"
-            disabled={submitDisabled}
-            aria-busy={loading}
-            whileHover={submitDisabled || prefersReduced ? undefined : { scale: 1.02 }}
-            whileTap={submitDisabled || prefersReduced ? undefined : { scale: 0.98 }}
-          >
-            {loading ? (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-                <RefreshCw size={16} className={prefersReduced ? '' : 'spin'} aria-hidden="true" />
-                <span>
-                  {tr('authenticating', 'Authenticating…')}
-                  {/* [FIX 8] Slow hint appears only after SLOW_LOGIN_HINT_MS */}
-                  {slowLoginHint && (
-                    <span role="status" aria-live="polite" style={{ fontSize: '0.75em', opacity: 0.75, marginLeft: 6 }}>
-                      ({tr('waking_server', 'waking server, up to 30s')})
-                    </span>
-                  )}
-                </span>
-              </span>
-            ) : rateLimitSeconds > 0 ? (
-              <>
-                {tr('please_wait', 'Please wait')} ({rateLimitSeconds}s)
-              </>
-            ) : (
-              <>
-                {tr('log_in', 'Log In')}
-                <ArrowRight size={16} style={{ marginLeft: 6 }} aria-hidden="true" />
-              </>
-            )}
-          </motion.button>
-        </form>
-
-        {/* Footer */}
-        <div className="auth-divider">
-          <span>{tr('new_to_mycoinwise', 'New to MyCoinwise?')}</span>
-        </div>
-
-        <div className="auth-footer">
-          <Link
-            to="/register"
-            className="auth-alt-btn"
-            aria-disabled={loading}
-            tabIndex={loading ? -1 : 0}
-            onClick={(e) => { if (loading) e.preventDefault(); }}
-          >
-            {tr('create_free_account', 'Create a free account')}
-          </Link>
-        </div>
-
-        <div style={{ marginTop: 14, textAlign: 'center' }}>
-          <button
-            type="button"
-            onClick={openCookiePreferences}
-            className="footer-cookie-prefs-btn"
-            style={{
-              background: 'none',
-              border: 'none',
-              padding: '6px 10px',
-              color: 'var(--text-secondary, #94a3b8)',
-              fontSize: '0.8125rem',
-              cursor: 'pointer',
-              textDecoration: 'underline',
-              textUnderlineOffset: '3px',
-            }}
-          >
-            Cookie preferences
-          </button>
-        </div>
-      </motion.div>
-    </div>
+          <div className="auth-utility-links">
+            <button
+              type="button"
+              onClick={openCookiePreferences}
+              className="footer-cookie-prefs-btn"
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: '6px 10px',
+                color: 'var(--text-secondary, #94a3b8)',
+                fontSize: '0.8125rem',
+                cursor: 'pointer',
+                textDecoration: 'underline',
+                textUnderlineOffset: '3px',
+              }}
+            >
+              Cookie preferences
+            </button>
+            <Link to="/privacy" className="auth-privacy-link">Privacy policy</Link>
+          </div>
+        </section>
+        <AuthWorkspace />
+      </div>
+    </main>
   );
 }
 

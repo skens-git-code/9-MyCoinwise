@@ -41,8 +41,10 @@ const connectToMongo = async ({ retries = 4 } = {}) => {
       await mongoose.connect(mongoUri, {
         serverSelectionTimeoutMS: 8000,
         heartbeatFrequencyMS: 10000,
-        maxPoolSize: 50,
-        minPoolSize: 5,
+        // Keep idle database connections modest on small instances while
+        // allowing operators to raise the cap for larger production workers.
+        maxPoolSize: config.MONGO_MAX_POOL_SIZE,
+        minPoolSize: config.MONGO_MIN_POOL_SIZE,
         autoIndex: !config.isProduction,
         retryWrites: true,
         w: 'majority',
@@ -50,7 +52,7 @@ const connectToMongo = async ({ retries = 4 } = {}) => {
       logger.info('✅ Successfully connected to MongoDB.');
       return;
     } catch (error) {
-      logger.error(`❌ Failed to connect to MongoDB (attempt ${attempt + 1}/${retries + 1}): ${error.message}`);
+      logger.error(`❌ Failed to connect to MongoDB (attempt ${attempt + 1}/${retries + 1}).`, { errorType: error.name });
       if (attempt === retries) throw error;
       await wait(Math.min(1000 * (2 ** attempt), 8000));
     }

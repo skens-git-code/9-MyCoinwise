@@ -17,6 +17,7 @@
  *   - Focus is trapped inside the success modal; Escape closes it.
  * ————————————————————————————————————— */
 
+import AuthWorkspace from '../components/AuthWorkspace';
 import React, {
   useState, useRef, useEffect, useCallback, useMemo,
 } from 'react';
@@ -582,477 +583,468 @@ export default function Register() {
   const submitDisabled = loading || rateLimitSeconds > 0;
 
   return (
-    <div className="auth-page">
-      {/* ── Ambient background orbs ── */}
-      <div className="auth-bg" aria-hidden="true">
-        <div className="auth-orb auth-orb-1" />
-        <div className="auth-orb auth-orb-2" />
-        <div className="auth-orb auth-orb-3" />
-      </div>
+    <main className="auth-page auth-redesign auth-redesign--register">
+      <div className="auth-redesign-layout">
+        <section className="auth-card auth-redesign-card" aria-labelledby="auth-form-title">
+          {/* ===================== Top Bar: Brand & Language ===================== */}
+          <div className="auth-header-row auth-top-row">
+            <Link to="/" className="auth-logo" style={{ margin: 0, textDecoration: 'none', color: 'inherit' }} title="Return to MyCoinwise Homepage">
+              <motion.div
+                className="auth-logo-icon"
+                whileHover={{ scale: 1.05 }}
+                transition={{ type: 'spring', stiffness: 300 }}
+                aria-hidden="true"
+              >
+                <CoinwiseMark size={24} />
+              </motion.div>
+              <span className="auth-logo-text">MyCoinwise</span>
+            </Link>
 
-      <motion.div
-        className="auth-card glass"
-        initial={{ opacity: 0, y: 32, scale: 0.96 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        style={{ position: 'relative' }}
-      >
-        {/* ===================== Top Bar: Brand & Language ===================== */}
-        <div className="auth-header-row auth-top-row">
-          <Link to="/" className="auth-logo" style={{ margin: 0, textDecoration: 'none', color: 'inherit' }} title="Return to MyCoinwise Homepage">
-            <motion.div
-              className="auth-logo-icon"
-              whileHover={{ scale: 1.05 }}
-              transition={{ type: 'spring', stiffness: 300 }}
-              aria-hidden="true"
-            >
-              <CoinwiseMark size={24} />
-            </motion.div>
-            <span className="auth-logo-text">MyCoinwise</span>
-          </Link>
-
-          <div
-            className="auth-lang-selector"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            <Globe size={14} style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
-            <select
-              value={lang}
-              onChange={(e) => setLanguage && setLanguage(e.target.value)}
-              aria-label={tr('language', 'Language')}
+            <div
+              className="auth-lang-selector"
               style={{
-                background: 'var(--glass-2)',
-                color: 'var(--text-primary)',
-                border: '1px solid var(--glass-border)',
-                borderRadius: 8,
-                padding: '4px 8px',
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                outline: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
               }}
             >
-              {Object.entries(LANGUAGES || {}).map(([code, l]) => (
-                <option key={code} value={code}>
-                  {l.flag} {l.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="auth-header">
-          <h1>{tr('create_account_title', 'Create Account')}</h1>
-          <p>{tr('create_account_subtitle', 'Start your journey to smarter budgeting')}</p>
-        </div>
-
-
-        {/* ===================== Top-Level Error ===================== */}
-        <div className="auth-alert-slot">
-          <AnimatePresence>
-            {error && (
-              <motion.div
-                className={`auth-alert auth-alert-${errorKind || 'default'}`}
-                role="alert"
-                aria-live="assertive"
-                initial={{ opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
+              <Globe size={14} style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
+              <select
+                value={lang}
+                onChange={(e) => setLanguage && setLanguage(e.target.value)}
+                aria-label={tr('language', 'Language')}
+                style={{
+                  background: 'var(--glass-2)',
+                  color: 'var(--text-primary)',
+                  border: '1px solid var(--glass-border)',
+                  borderRadius: 8,
+                  padding: '4px 8px',
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  outline: 'none',
+                }}
               >
-                <AlertTriangle size={16} aria-hidden="true" />
-                <span style={{ flex: 1 }}>{error}</span>
-                {/* ── Rate-limit countdown badge ── */}
-                {rateLimitSeconds > 0 && (
-                  <span
-                    className="auth-rate-countdown"
-                    aria-label={`${rateLimitSeconds} ${tr('seconds_remaining', 'seconds remaining')}`}
-                  >
-                    {rateLimitSeconds}s
-                  </span>
-                )}
-                {/* ── Manual dismiss ── */}
-                <button
-                  type="button"
-                  onClick={() => { setError(''); setErrorKind(null); }}
-                  aria-label={tr('dismiss', 'Dismiss')}
-                  style={{
-                    background: 'transparent', border: 'none',
-                    color: 'inherit', cursor: 'pointer', padding: 0,
-                  }}
-                >
-                  <X size={14} />
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* ===================== Form ===================== */}
-        <form onSubmit={handleSubmit} className="auth-form" noValidate>
-          {/* ── Username field (with live availability status) ── */}
-          <div className={`form-group ${usernameHasError ? 'has-error' : ''}`}>
-            <label htmlFor="reg-username">{tr('username', 'Username')}</label>
-            <div className="input-wrapper">
-              <User className="input-icon" size={17} aria-hidden="true" />
-              <input
-                ref={nameInputRef}
-                id="reg-username"
-                name="username"
-                type="text"
-                value={formData.username}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                required
-                autoComplete="username"
-                autoFocus
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                maxLength={MAX_USERNAME_LENGTH}
-                placeholder={tr('username_placeholder', 'johndoe')}
-                disabled={loading}
-                aria-invalid={usernameHasError}
-                aria-describedby={
-                  usernameHasError
-                    ? 'username-error'
-                    : effectiveUsernameStatus === 'available'
-                      ? 'username-available'
-                      : effectiveUsernameStatus === 'checking'
-                        ? 'username-checking'
-                        : undefined
-                }
-              />
-              {/* ── Availability suffix icon (checking / available / taken) ── */}
-              {effectiveUsernameStatus === 'checking' && (
-                <Loader2 className="input-suffix-icon spin" size={16} aria-hidden="true" />
-              )}
-              {effectiveUsernameStatus === 'available' && (
-                <CheckCircle2
-                  className="input-suffix-icon"
-                  size={16}
-                  style={{ color: 'var(--success-color, #10b981)' }}
-                  aria-hidden="true"
-                />
-              )}
-              {effectiveUsernameStatus === 'taken' && (
-                <X
-                  className="input-suffix-icon"
-                  size={16}
-                  style={{ color: 'var(--danger-color, #ef4444)' }}
-                  aria-hidden="true"
-                />
-              )}
+                {Object.entries(LANGUAGES || {}).map(([code, l]) => (
+                  <option key={code} value={code}>
+                    {l.flag} {l.name}
+                  </option>
+                ))}
+              </select>
             </div>
-            {usernameHasError && (
-              <div id="username-error" className="form-error" role="alert">
-                {usernameError}
-              </div>
-            )}
-            {!usernameHasError && effectiveUsernameStatus === 'available' && (
-              <div id="username-available" className="form-hint" style={{ color: 'var(--success-color, #10b981)' }}>
-                {tr('username_available', 'Username is available')}
-              </div>
-            )}
-            {!usernameHasError && effectiveUsernameStatus === 'checking' && (
-              <div id="username-checking" className="form-hint">
-                {tr('checking_availability', 'Checking availability…')}
-              </div>
-            )}
           </div>
 
-          {/* ── Email field ── */}
-          <div className={`form-group ${emailHasError ? 'has-error' : ''}`}>
-            <label htmlFor="reg-email">{tr('email_address', 'Email Address')}</label>
-            <div className="input-wrapper">
-              <Mail className="input-icon" size={17} aria-hidden="true" />
-              <input
-                ref={emailInputRef}
-                id="reg-email"
-                name="email"
-                type="email"
-                value={formData.email}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                required
-                autoComplete="email"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                maxLength={MAX_EMAIL_LENGTH}
-                placeholder={tr('email_placeholder', 'you@example.com')}
-                disabled={loading}
-                aria-invalid={emailHasError}
-                aria-describedby={emailHasError ? 'email-error' : undefined}
-                inputMode="email"
-                enterKeyHint="next"
-              />
-            </div>
-            {emailHasError && (
-              <div id="email-error" className="form-error" role="alert">
-                {fieldErrors.email}
-              </div>
-            )}
+          <div className="auth-header">
+            <h1 id="auth-form-title">{tr('create_account_title', 'Create Account')}</h1>
+            <p>{tr('create_account_subtitle', 'Start your journey to smarter budgeting')}</p>
           </div>
 
-          {/* ── Password field with strength meter ── */}
-          <div className={`form-group ${passwordHasError ? 'has-error' : ''}`}>
-            <label htmlFor="reg-password">{tr('password', 'Password')}</label>
-            <div className="input-wrapper">
-              <KeyRound className="input-icon" size={17} aria-hidden="true" />
-              <input
-                ref={passwordInputRef}
-                id="reg-password"
-                name="password"
-                type={showPwd ? 'text' : 'password'}
-                value={formData.password}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                onKeyUp={handleCapsKey}
-                onKeyDown={handleCapsKey}
-                required
-                autoComplete="new-password"
-                maxLength={MAX_PASSWORD_LENGTH}
-                placeholder={tr('password_placeholder', '••••••••')}
-                disabled={loading}
-                aria-invalid={passwordHasError}
-                aria-describedby={passwordHasError ? 'password-error' : 'password-requirements'}
-              />
-              {/* ── Show / hide toggle ── */}
-              <button
-                type="button"
-                className="input-suffix-btn"
-                onClick={() => setShowPwd((p) => !p)}
-                aria-label={showPwd ? tr('hide_password', 'Hide password') : tr('show_password', 'Show password')}
-                aria-pressed={showPwd}
-                disabled={loading}
-              >
-                {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
-            {passwordHasError && (
-              <div id="password-error" className="form-error" role="alert">
-                {fieldErrors.password}
-              </div>
-            )}
-            {/* ── Strength bar (hidden while an error is visible) ── */}
-            {formData.password.length > 0 && !passwordHasError && (
-              <div
-                className="pwd-strength-bar"
-                role="progressbar"
-                aria-valuenow={strengthScore + 1}
-                aria-valuemin={1}
-                aria-valuemax={6}
-                aria-label={`${tr('password_strength', 'Password strength')}: ${strengthLabel}`}
-              >
-                <motion.div
-                  className="pwd-strength-fill"
-                  initial={{ width: 0 }}
-                  animate={{ width: strengthWidth, backgroundColor: strengthColor }}
-                  transition={{ duration: 0.3 }}
-                />
-              </div>
-            )}
-            {/* ── Strength label / requirements hint ── */}
-            <div
-              id="password-requirements"
-              className="form-hint"
-              style={{ color: formData.password.length > 0 && !passwordHasError ? strengthColor : undefined }}
-              role="status"
-              aria-live="polite"
-            >
-              {formData.password.length > 0
-                ? `${tr('password_strength', 'Strength')}: ${strengthLabel}`
-                : tr('password_requirements_hint', 'Use 8+ chars with uppercase, lowercase, number, special.')}
-            </div>
-            {/* ── Caps Lock hint ── */}
+
+          {/* ===================== Top-Level Error ===================== */}
+          <div className="auth-alert-slot">
             <AnimatePresence>
-              {capsLock && (
+              {error && (
                 <motion.div
-                  className="form-hint form-hint-warning"
-                  initial={{ opacity: 0, y: -4 }}
+                  className={`auth-alert auth-alert-${errorKind || 'default'}`}
+                  role="alert"
+                  aria-live="assertive"
+                  initial={{ opacity: 0, y: -8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  role="status"
+                  exit={{ opacity: 0, y: -8 }}
                 >
-                  <AlertTriangle size={12} aria-hidden="true" />
-                  {tr('caps_lock_on', 'Caps Lock is on')}
+                  <AlertTriangle size={16} aria-hidden="true" />
+                  <span style={{ flex: 1 }}>{error}</span>
+                  {/* ── Rate-limit countdown badge ── */}
+                  {rateLimitSeconds > 0 && (
+                    <span
+                      className="auth-rate-countdown"
+                      aria-label={`${rateLimitSeconds} ${tr('seconds_remaining', 'seconds remaining')}`}
+                    >
+                      {rateLimitSeconds}s
+                    </span>
+                  )}
+                  {/* ── Manual dismiss ── */}
+                  <button
+                    type="button"
+                    onClick={() => { setError(''); setErrorKind(null); }}
+                    aria-label={tr('dismiss', 'Dismiss')}
+                    style={{
+                      background: 'transparent', border: 'none',
+                      color: 'inherit', cursor: 'pointer', padding: 0,
+                    }}
+                  >
+                    <X size={14} />
+                  </button>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
 
-          {/* ── Confirm-password field ── */}
-          <div className={`form-group ${confirmHasError ? 'has-error' : ''}`}>
-            <label htmlFor="reg-confirm">{tr('confirm_password', 'Confirm Password')}</label>
-            <div className="input-wrapper">
-              <Lock className="input-icon" size={17} aria-hidden="true" />
-              <input
-                ref={confirmPasswordInputRef}
-                id="reg-confirm"
-                name="confirmPassword"
-                type={showConfirmPwd ? 'text' : 'password'}
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                required
-                autoComplete="new-password"
-                maxLength={MAX_PASSWORD_LENGTH}
-                placeholder={tr('password_placeholder', '••••••••')}
-                disabled={loading}
-                aria-invalid={confirmHasError}
-                aria-describedby={confirmHasError ? 'confirm-error' : undefined}
-              />
-              {/* ── Show / hide toggle ── */}
-              <button
-                type="button"
-                className="input-suffix-btn"
-                onClick={() => setShowConfirmPwd((p) => !p)}
-                aria-label={
-                  showConfirmPwd
-                    ? tr('hide_confirm_password', 'Hide confirm password')
-                    : tr('show_confirm_password', 'Show confirm password')
-                }
-                aria-pressed={showConfirmPwd}
-                disabled={loading}
-              >
-                {showConfirmPwd ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+          {/* ===================== Form ===================== */}
+          <form onSubmit={handleSubmit} className="auth-form" noValidate>
+            {/* ── Username field (with live availability status) ── */}
+            <div className={`form-group ${usernameHasError ? 'has-error' : ''}`}>
+              <label htmlFor="reg-username">{tr('username', 'Username')}</label>
+              <div className="input-wrapper">
+                <User className="input-icon" size={17} aria-hidden="true" />
+                <input
+                  ref={nameInputRef}
+                  id="reg-username"
+                  name="username"
+                  type="text"
+                  value={formData.username}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  required
+                  autoComplete="username"
+                  autoFocus
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  maxLength={MAX_USERNAME_LENGTH}
+                  placeholder={tr('username_placeholder', 'johndoe')}
+                  disabled={loading}
+                  aria-invalid={usernameHasError}
+                  aria-describedby={
+                    usernameHasError
+                      ? 'username-error'
+                      : effectiveUsernameStatus === 'available'
+                        ? 'username-available'
+                        : effectiveUsernameStatus === 'checking'
+                          ? 'username-checking'
+                          : undefined
+                  }
+                />
+                {/* ── Availability suffix icon (checking / available / taken) ── */}
+                {effectiveUsernameStatus === 'checking' && (
+                  <Loader2 className="input-suffix-icon spin" size={16} aria-hidden="true" />
+                )}
+                {effectiveUsernameStatus === 'available' && (
+                  <CheckCircle2
+                    className="input-suffix-icon"
+                    size={16}
+                    style={{ color: 'var(--success-color, #10b981)' }}
+                    aria-hidden="true"
+                  />
+                )}
+                {effectiveUsernameStatus === 'taken' && (
+                  <X
+                    className="input-suffix-icon"
+                    size={16}
+                    style={{ color: 'var(--danger-color, #ef4444)' }}
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
+              {usernameHasError && (
+                <div id="username-error" className="form-error" role="alert">
+                  {usernameError}
+                </div>
+              )}
+              {!usernameHasError && effectiveUsernameStatus === 'available' && (
+                <div id="username-available" className="form-hint" style={{ color: 'var(--success-color, #10b981)' }}>
+                  {tr('username_available', 'Username is available')}
+                </div>
+              )}
+              {!usernameHasError && effectiveUsernameStatus === 'checking' && (
+                <div id="username-checking" className="form-hint">
+                  {tr('checking_availability', 'Checking availability…')}
+                </div>
+              )}
             </div>
-            {confirmHasError && (
-              <div id="confirm-error" className="form-error" role="alert">
-                {fieldErrors.confirmPassword}
+
+            {/* ── Email field ── */}
+            <div className={`form-group ${emailHasError ? 'has-error' : ''}`}>
+              <label htmlFor="reg-email">{tr('email_address', 'Email Address')}</label>
+              <div className="input-wrapper">
+                <Mail className="input-icon" size={17} aria-hidden="true" />
+                <input
+                  ref={emailInputRef}
+                  id="reg-email"
+                  name="email"
+                  type="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  required
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  maxLength={MAX_EMAIL_LENGTH}
+                  placeholder={tr('email_placeholder', 'you@example.com')}
+                  disabled={loading}
+                  aria-invalid={emailHasError}
+                  aria-describedby={emailHasError ? 'email-error' : undefined}
+                  inputMode="email"
+                  enterKeyHint="next"
+                />
               </div>
-            )}
-          </div>
+              {emailHasError && (
+                <div id="email-error" className="form-error" role="alert">
+                  {fieldErrors.email}
+                </div>
+              )}
+            </div>
 
-          {/* ── Terms & Conditions agreement ── */}
-          <div className={`form-group checkbox-group ${termsHasError ? 'has-error' : ''}`}>
-            <label className="checkbox-label" htmlFor="register-agreeTerms">
-              <input
-                type="checkbox"
-                id="register-agreeTerms"
-                name="agreeTerms"
-                checked={formData.agreeTerms}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                disabled={loading}
-                className="auth-checkbox-input"
-                aria-invalid={termsHasError}
-                aria-describedby={termsHasError ? 'terms-error' : undefined}
-              />
-              <span className={`custom-checkbox ${formData.agreeTerms ? 'checked' : ''}`} aria-hidden="true">
-                {formData.agreeTerms && <Check size={12} className="custom-check-icon" />}
-              </span>
-              <span className="checkbox-text">
-                {tr('agree_to_terms_prefix', 'I agree to the')}{' '}
-                <Link to="/terms" className="auth-inline-link" target="_blank" rel="noopener noreferrer">
-                  {tr('terms_and_conditions', 'Terms & Conditions')}
-                </Link>{' '}
-                {tr('and', 'and')}{' '}
-                <Link to="/privacy" className="auth-inline-link" target="_blank" rel="noopener noreferrer">
-                  {tr('privacy_policy', 'Privacy Policy')}
-                </Link>
-              </span>
-            </label>
-            {termsHasError && (
-              <div id="terms-error" className="form-error" role="alert">
-                {fieldErrors.agreeTerms}
+            {/* ── Password field with strength meter ── */}
+            <div className={`form-group ${passwordHasError ? 'has-error' : ''}`}>
+              <label htmlFor="reg-password">{tr('password', 'Password')}</label>
+              <div className="input-wrapper">
+                <KeyRound className="input-icon" size={17} aria-hidden="true" />
+                <input
+                  ref={passwordInputRef}
+                  id="reg-password"
+                  name="password"
+                  type={showPwd ? 'text' : 'password'}
+                  value={formData.password}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  onKeyUp={handleCapsKey}
+                  onKeyDown={handleCapsKey}
+                  required
+                  autoComplete="new-password"
+                  maxLength={MAX_PASSWORD_LENGTH}
+                  placeholder={tr('password_placeholder', '••••••••')}
+                  disabled={loading}
+                  aria-invalid={passwordHasError}
+                  aria-describedby={passwordHasError ? 'password-error' : 'password-requirements'}
+                />
+                {/* ── Show / hide toggle ── */}
+                <button
+                  type="button"
+                  className="input-suffix-btn"
+                  onClick={() => setShowPwd((p) => !p)}
+                  aria-label={showPwd ? tr('hide_password', 'Hide password') : tr('show_password', 'Show password')}
+                  aria-pressed={showPwd}
+                  disabled={loading}
+                >
+                  {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
               </div>
-            )}
-          </div>
-
-          {/* ── Marketing opt-in (optional) ── */}
-          <div className="form-group checkbox-group">
-            <label className="checkbox-label" htmlFor="register-agreeMarketing">
-              <input
-                type="checkbox"
-                id="register-agreeMarketing"
-                name="agreeMarketing"
-                checked={formData.agreeMarketing}
-                onChange={handleChange}
-                disabled={loading}
-                className="auth-checkbox-input"
-              />
-              <span className={`custom-checkbox ${formData.agreeMarketing ? 'checked' : ''}`} aria-hidden="true">
-                {formData.agreeMarketing && <Check size={12} className="custom-check-icon" />}
-              </span>
-              <span className="checkbox-text">{tr('agree_marketing', 'Send me product updates and tips (optional)')}</span>
-            </label>
-          </div>
-
-          {/* ── Submit button (label varies by state) ── */}
-          <motion.button
-            type="submit"
-            className="btn btn-primary auth-submit"
-            disabled={submitDisabled}
-            aria-busy={loading}
-            whileHover={submitDisabled ? undefined : { scale: 1.02 }}
-            whileTap={submitDisabled ? undefined : { scale: 0.98 }}
-          >
-            {loading ? (
-              <motion.span
-                animate={{ opacity: [1, 0.5, 1] }}
-                transition={{ duration: 1, repeat: Infinity }}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
+              {passwordHasError && (
+                <div id="password-error" className="form-error" role="alert">
+                  {fieldErrors.password}
+                </div>
+              )}
+              {/* ── Strength bar (hidden while an error is visible) ── */}
+              {formData.password.length > 0 && !passwordHasError && (
+                <div
+                  className="pwd-strength-bar"
+                  role="progressbar"
+                  aria-valuenow={strengthScore + 1}
+                  aria-valuemin={1}
+                  aria-valuemax={6}
+                  aria-label={`${tr('password_strength', 'Password strength')}: ${strengthLabel}`}
+                >
+                  <motion.div
+                    className="pwd-strength-fill"
+                    initial={{ width: 0 }}
+                    animate={{ width: strengthWidth, backgroundColor: strengthColor }}
+                    transition={{ duration: 0.3 }}
+                  />
+                </div>
+              )}
+              {/* ── Strength label / requirements hint ── */}
+              <div
+                id="password-requirements"
+                className="form-hint"
+                style={{ color: formData.password.length > 0 && !passwordHasError ? strengthColor : undefined }}
+                role="status"
+                aria-live="polite"
               >
-                <RefreshCw size={16} className="spin" aria-hidden="true" />
-                {tr('creating_account', 'Creating account…')}
-              </motion.span>
-            ) : rateLimitSeconds > 0 ? (
-              <>{tr('please_wait', 'Please wait')} ({rateLimitSeconds}s)</>
-            ) : (
-              <>
-                {tr('create_account_title', 'Create Account')}
-                <ArrowRight size={16} style={{ marginLeft: 6 }} aria-hidden="true" />
-              </>
-            )}
-          </motion.button>
-        </form>
+                {formData.password.length > 0
+                  ? `${tr('password_strength', 'Strength')}: ${strengthLabel}`
+                  : tr('password_requirements_hint', 'Use 8+ chars with uppercase, lowercase, number, special.')}
+              </div>
+              {/* ── Caps Lock hint ── */}
+              <AnimatePresence>
+                {capsLock && (
+                  <motion.div
+                    className="form-hint form-hint-warning"
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    role="status"
+                  >
+                    <AlertTriangle size={12} aria-hidden="true" />
+                    {tr('caps_lock_on', 'Caps Lock is on')}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
 
-        {/* ===================== Footer ===================== */}
-        <div className="auth-divider">
-          <span>{tr('already_have_account', 'Already have an account?')}</span>
-        </div>
+            {/* ── Confirm-password field ── */}
+            <div className={`form-group ${confirmHasError ? 'has-error' : ''}`}>
+              <label htmlFor="reg-confirm">{tr('confirm_password', 'Confirm Password')}</label>
+              <div className="input-wrapper">
+                <Lock className="input-icon" size={17} aria-hidden="true" />
+                <input
+                  ref={confirmPasswordInputRef}
+                  id="reg-confirm"
+                  name="confirmPassword"
+                  type={showConfirmPwd ? 'text' : 'password'}
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  required
+                  autoComplete="new-password"
+                  maxLength={MAX_PASSWORD_LENGTH}
+                  placeholder={tr('password_placeholder', '••••••••')}
+                  disabled={loading}
+                  aria-invalid={confirmHasError}
+                  aria-describedby={confirmHasError ? 'confirm-error' : undefined}
+                />
+                {/* ── Show / hide toggle ── */}
+                <button
+                  type="button"
+                  className="input-suffix-btn"
+                  onClick={() => setShowConfirmPwd((p) => !p)}
+                  aria-label={
+                    showConfirmPwd
+                      ? tr('hide_confirm_password', 'Hide confirm password')
+                      : tr('show_confirm_password', 'Show confirm password')
+                  }
+                  aria-pressed={showConfirmPwd}
+                  disabled={loading}
+                >
+                  {showConfirmPwd ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+              {confirmHasError && (
+                <div id="confirm-error" className="form-error" role="alert">
+                  {fieldErrors.confirmPassword}
+                </div>
+              )}
+            </div>
 
-        <div className="auth-footer">
-          <Link
-            to="/login"
-            className="auth-alt-btn"
-            aria-disabled={loading}
-            tabIndex={loading ? -1 : 0}
-            onClick={(e) => { if (loading) e.preventDefault(); }}
-          >
-            {tr('sign_in', 'Sign in instead')}
-          </Link>
-        </div>
+            {/* ── Terms & Conditions agreement ── */}
+            <div className={`form-group checkbox-group ${termsHasError ? 'has-error' : ''}`}>
+              <label className="checkbox-label" htmlFor="register-agreeTerms">
+                <input
+                  type="checkbox"
+                  id="register-agreeTerms"
+                  name="agreeTerms"
+                  checked={formData.agreeTerms}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  disabled={loading}
+                  className="auth-checkbox-input"
+                  aria-invalid={termsHasError}
+                  aria-describedby={termsHasError ? 'terms-error' : undefined}
+                />
+                <span className={`custom-checkbox ${formData.agreeTerms ? 'checked' : ''}`} aria-hidden="true">
+                  {formData.agreeTerms && <Check size={12} className="custom-check-icon" />}
+                </span>
+                <span className="checkbox-text">
+                  {tr('agree_to_terms_prefix', 'I agree to the')}{' '}
+                  <Link to="/terms" className="auth-inline-link" target="_blank" rel="noopener noreferrer">
+                    {tr('terms_and_conditions', 'Terms & Conditions')}
+                  </Link>{' '}
+                  {tr('and', 'and')}{' '}
+                  <Link to="/privacy" className="auth-inline-link" target="_blank" rel="noopener noreferrer">
+                    {tr('privacy_policy', 'Privacy Policy')}
+                  </Link>
+                </span>
+              </label>
+              {termsHasError && (
+                <div id="terms-error" className="form-error" role="alert">
+                  {fieldErrors.agreeTerms}
+                </div>
+              )}
+            </div>
+
+            {/* ── Marketing opt-in (optional) ── */}
+            <div className="form-group checkbox-group">
+              <label className="checkbox-label" htmlFor="register-agreeMarketing">
+                <input
+                  type="checkbox"
+                  id="register-agreeMarketing"
+                  name="agreeMarketing"
+                  checked={formData.agreeMarketing}
+                  onChange={handleChange}
+                  disabled={loading}
+                  className="auth-checkbox-input"
+                />
+                <span className={`custom-checkbox ${formData.agreeMarketing ? 'checked' : ''}`} aria-hidden="true">
+                  {formData.agreeMarketing && <Check size={12} className="custom-check-icon" />}
+                </span>
+                <span className="checkbox-text">{tr('agree_marketing', 'Send me product updates and tips (optional)')}</span>
+              </label>
+            </div>
+
+            {/* ── Submit button (label varies by state) ── */}
+            <motion.button
+              type="submit"
+              className="btn btn-primary auth-submit"
+              disabled={submitDisabled}
+              aria-busy={loading}
+              whileHover={submitDisabled ? undefined : { scale: 1.02 }}
+              whileTap={submitDisabled ? undefined : { scale: 0.98 }}
+            >
+              {loading ? (
+                <motion.span
+                  animate={{ opacity: [1, 0.5, 1] }}
+                  transition={{ duration: 1, repeat: Infinity }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
+                >
+                  <RefreshCw size={16} className="spin" aria-hidden="true" />
+                  {tr('creating_account', 'Creating account…')}
+                </motion.span>
+              ) : rateLimitSeconds > 0 ? (
+                <>{tr('please_wait', 'Please wait')} ({rateLimitSeconds}s)</>
+              ) : (
+                <>
+                  {tr('create_account_title', 'Create Account')}
+                  <ArrowRight size={16} style={{ marginLeft: 6 }} aria-hidden="true" />
+                </>
+              )}
+            </motion.button>
+          </form>
+
+          {/* ===================== Footer ===================== */}
+          <div className="auth-divider">
+            <span>{tr('already_have_account', 'Already have an account?')}</span>
+          </div>
+
+          <div className="auth-footer">
+            <Link
+              to="/login"
+              className="auth-alt-btn"
+              aria-disabled={loading}
+              tabIndex={loading ? -1 : 0}
+              onClick={(e) => { if (loading) e.preventDefault(); }}
+            >
+              {tr('sign_in', 'Sign in instead')}
+            </Link>
+          </div>
 
 
-        {/* ── Cookie preferences trigger ── */}
-        <div style={{ marginTop: 14, textAlign: 'center' }}>
-          <button
-            type="button"
-            onClick={openCookiePreferences}
-            className="footer-cookie-prefs-btn"
-            style={{
-              background: 'none',
-              border: 'none',
-              padding: '6px 10px',
-              color: 'var(--text-secondary, #94a3b8)',
-              fontSize: '0.8125rem',
-              cursor: 'pointer',
-              textDecoration: 'underline',
-              textUnderlineOffset: '3px',
-              transition: 'color 0.15s ease',
-            }}
-          >
-            Cookie preferences
-          </button>
-        </div>
-      </motion.div>
+          {/* ── Cookie preferences trigger ── */}
+          <div className="auth-utility-links">
+            <button
+              type="button"
+              onClick={openCookiePreferences}
+              className="footer-cookie-prefs-btn"
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: '6px 10px',
+                color: 'var(--text-secondary, #94a3b8)',
+                fontSize: '0.8125rem',
+                cursor: 'pointer',
+                textDecoration: 'underline',
+                textUnderlineOffset: '3px',
+                transition: 'color 0.15s ease',
+              }}
+            >
+              Cookie preferences
+            </button>
+            <Link to="/privacy" className="auth-privacy-link">Privacy policy</Link>
+          </div>
+        </section>
+        <AuthWorkspace />
+      </div>
 
       {/* ===================== Success Modal ===================== */}
       {/* Success modal — dismissible via Escape OR overlay click */}
@@ -1101,7 +1093,7 @@ export default function Register() {
                   lineHeight: 1.55, margin: '0 0 8px',
                 }}
               >
-                {tr('registration_success_desc', 'We sent a verification link to')}{' '}
+                {tr('registration_verification_prompt', 'Request a verification link for')}{' '}
                 <strong>{registeredEmail}</strong>.
               </p>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', lineHeight: 1.5, margin: '0 0 20px' }}>
@@ -1167,6 +1159,6 @@ export default function Register() {
         )}
       </AnimatePresence>
 
-    </div>
+    </main>
   );
 }

@@ -19,22 +19,10 @@
 
 import axios from 'axios';
 
-// Resolve API base URL: respects VITE_API_URL, auto-detects local dev server,
-// or defaults to deployed production backend.
-const resolveApiUrl = () => {
-  if (import.meta.env.VITE_API_URL) {
-    return import.meta.env.VITE_API_URL.replace(/\/+$/, '');
-  }
-  if (typeof window !== 'undefined' && window.location) {
-    const { hostname } = window.location;
-    if (hostname === 'localhost' || hostname === '127.0.0.1') {
-      return 'http://localhost:5001/api';
-    }
-  }
-  return 'https://nine-budgettracker.onrender.com/api';
-};
+import { resolveApiOrigin } from '../utils/receiptUrl';
 
-export const API_URL = resolveApiUrl();
+// In development the browser uses Vite's same-origin API proxy.
+export const API_URL = `${resolveApiOrigin()}/api`;
 export { resolveReceiptUrl } from '../utils/receiptUrl';
 
 /* ─────────────────────────────────────
@@ -210,7 +198,7 @@ export const api = {
         timeout,
         validateStatus: (status) => (status >= 200 && status < 300) || status === 503,
       });
-      return res.data;
+      return res.status === 200 && res.data?.status === 'OK' ? res.data : null;
     } catch {
       return null;
     }

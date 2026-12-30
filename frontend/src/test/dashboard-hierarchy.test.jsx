@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppContext } from '../contexts/AppContext';
 import { ToastProvider } from '../components/ToastProvider';
@@ -22,10 +22,13 @@ describe('Dashboard Hierarchy & Correctness (Acceptance Criteria SC-1 to SC-6)',
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-09-15T12:00:00.000Z'));
+    window.__TEST_DATE__ = '2026-09-15T12:00:00.000Z';
+    localStorage.clear();
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    window.__TEST_DATE__ = '2026-09-30T12:00:00.000Z';
   });
 
   const sampleTransactions = [
@@ -126,7 +129,7 @@ describe('Dashboard Hierarchy & Correctness (Acceptance Criteria SC-1 to SC-6)',
     let netWorthCard = document.querySelector('.bento-networth');
     expect(netWorthCard).toBeTruthy();
     expect(netWorthCard.querySelector('.recharts-responsive-container')).toBeNull();
-    expect(netWorthCard.textContent).toContain('Net worth has remained steady this period.');
+    expect(netWorthCard.textContent).toContain('No balance history to display yet.');
 
     // 1 transaction -> window expands to a 7-day span, so the chart renders
     // a visible trajectory instead of collapsing to one un-drawable point.
@@ -186,4 +189,32 @@ describe('Dashboard Hierarchy & Correctness (Acceptance Criteria SC-1 to SC-6)',
     expect(balanceHero.textContent).toContain('Available Balance');
     expect(balanceHero.textContent).toContain('Surplus');
   });
+  it('updates period totals without changing the all-time balance', () => {
+    renderDashboard({ transactions: [
+      { id: 'income-old', amount: 1000, type: 'income', category: 'Salary', date: '2026-08-01' },
+      { id: 'income-current', amount: 500, type: 'income', category: 'Salary', date: '2026-09-10' },
+      { id: 'expense-current', amount: 120, type: 'expense', category: 'Food', date: '2026-09-11' },
+    ] });
+    fireEvent.click(screen.getByRole('button', { name: /This Month/i }));
+    expect(screen.getByRole('region', { name: /Total Income:.*500/i })).toBeTruthy();
+    expect(screen.getByRole('region', { name: /Total Expenses:.*120/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /This Month/i })).toHaveAttribute('aria-pressed', 'true');
+    expect(document.querySelector('.dashboard-balance-hero').textContent).toContain('All-time in:');
+    expect(document.querySelector('.dashboard-balance-hero').textContent).toContain('1,500');
+  });
+
+  it('excludes tomorrow and calculates the 30-day average using exactly 30 calendar days', () => {
+    renderDashboard({ transactions: [
+      { id: 'old', amount: 300, type: 'expense', category: 'Food', date: '2026-08-16' },
+      { id: 'included', amount: 600, type: 'expense', category: 'Food', date: '2026-08-17' },
+      { id: 'future', amount: 900, type: 'income', category: 'Salary', date: '2026-09-16' },
+    ] });
+    fireEvent.click(screen.getByRole('button', { name: /All Time/i }));
+    const strip = document.querySelector('.dashboard-quick-stats-strip');
+    expect(strip.textContent).toContain('₹20');
+    expect(screen.getByRole('region', { name: /Total Income:.*₹0/i })).toBeTruthy();
+    expect(screen.getByRole('region', { name: /Total Expenses:.*900/i })).toBeTruthy();
+    expect(strip.textContent).toContain('No income');
+  });
+
 });

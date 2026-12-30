@@ -101,7 +101,7 @@ export default function ComparisonSection() {
   };
 
   return (
-    <section id="comparison" className="landing-comparison" aria-labelledby="comparison-heading">
+    <section id="comparison-demo" className="landing-comparison" aria-labelledby="comparison-heading">
       <div className="landing-container">
         <div className="section-header">
           <span className="section-pill">Why MyCoinwise</span>

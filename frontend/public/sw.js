@@ -1,98 +1,64 @@
 /* global clients */
-// MyCoinwise – Service Worker (PWA)
-const CACHE_NAME = 'mycoinwise-v4';
-const STATIC_ASSETS = ['/', '/index.html'];
+// MyCoinwise PWA worker. Keep the offline cache limited to same-origin app
+// shell resources; API responses and user data must always come from the server.
+const CACHE_NAME = 'mycoinwise-v5';
+const APP_SHELL = ['/index.html'];
+const MAX_STATIC_ENTRIES = 120;
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(STATIC_ASSETS))
-  );
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
   self.skipWaiting();
 });
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    )
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
-self.addEventListener('fetch', (e) => {
-  // ✅ Never intercept non-GET requests (POST/PUT/DELETE go straight to network)
-  if (e.request.method !== 'GET') return;
+async function cacheStaticResponse(request, response) {
+  if (!response || response.status !== 200 || response.type === 'opaque') return;
+  const cache = await caches.open(CACHE_NAME);
+  await cache.put(request, response.clone());
+  const keys = await cache.keys();
+  const assets = keys.filter((key) => new URL(key.url).pathname.startsWith('/assets/'));
+  await Promise.all(assets.slice(0, Math.max(0, assets.length - MAX_STATIC_ENTRIES)).map((key) => cache.delete(key)));
+}
 
-  // ✅ Never intercept or cache API calls or local development/Vite assets
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  // Cross-origin resources, API calls, and development/HMR traffic bypass SW.
   if (
-    e.request.url.includes('/api/') ||
-    e.request.url.includes('onrender.com') ||
-    e.request.url.includes('localhost') ||
-    e.request.url.includes('127.0.0.1') ||
-    e.request.url.includes('/@')
-  ) {
-    return;
-  }
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/@')
+  ) return;
 
-  const url = new URL(e.request.url);
-  const isStaticAsset = url.pathname.startsWith('/assets/') ||
-    /\.(woff2?|ttf|otf|png|jpg|jpeg|webp|avif|svg|ico)$/i.test(url.pathname);
-
-  if (isStaticAsset) {
-    // True cache-first for immutable hashed static assets (0ms response from CacheStorage)
-    e.respondWith(
-      caches.match(e.request).then((cached) => {
-        if (cached) return cached;
-        return fetch(e.request).then((res) => {
-          if (res && res.status === 200) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
-          }
-          return res;
-        });
-      })
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).catch(async () => (await caches.match('/index.html')) || Response.error())
     );
     return;
   }
 
-  // Network-first for SPA navigation to prevent serving stale JS bundles after deployments
-  if (e.request.mode === 'navigate') {
-    e.respondWith(
-      fetch(e.request)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
-          }
-          return res;
-        })
-        .catch(() => caches.match('/index.html').then((cached) => cached || caches.match('/')))
-    );
-    return;
-  }
-
-  // Stale-while-revalidate for other GET requests
-  e.respondWith(
-    caches.match(e.request).then((cached) => {
-      const networkFetch = fetch(e.request)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
-          }
-          return res;
-        })
-        .catch(() => cached);
-
-      return cached || networkFetch;
-    })
+  if (!url.pathname.startsWith('/assets/')) return;
+  const cachedResponse = caches.match(request);
+  const networkResponse = fetch(request);
+  event.waitUntil(
+    networkResponse.then((response) => cacheStaticResponse(request, response)).catch(() => {})
   );
+  event.respondWith(cachedResponse.then((cached) => cached || networkResponse));
 });
 
 // Push notifications for budget alerts
-self.addEventListener('push', (e) => {
-  const data = e.data?.json() || { title: 'MyCoinwise', body: 'Budget alert!' };
-  e.waitUntil(
+self.addEventListener('push', (event) => {
+  const data = event.data?.json() || { title: 'MyCoinwise', body: 'Budget alert!' };
+  event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
       icon: '/icon-192.png',
@@ -103,7 +69,7 @@ self.addEventListener('push', (e) => {
   );
 });
 
-self.addEventListener('notificationclick', (e) => {
-  e.notification.close();
-  e.waitUntil(clients.openWindow('/'));
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(clients.openWindow('/'));
 });

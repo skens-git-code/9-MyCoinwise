@@ -12,12 +12,12 @@ const FAQ_ITEMS = [
   {
     category: 'Security',
     question: 'How is my financial data protected?',
-    answer: 'Your passwords and sensitive tokens are encrypted using Bcrypt (cost 12) and protected by salted hashes. All client-server traffic is forced over HTTPS/TLS, and JWT tokens are securely scoped with automatic expiration. We never sell or broker your telemetry to third-party ad networks.'
+    answer: 'MyCoinwise uses authenticated sessions and password hashing to help protect your account. See the privacy policy for details on how information is handled.'
   },
   {
     category: 'Tax',
-    question: 'Does the Tax Center support the latest Union Budget updates (FY 2024-25)?',
-    answer: 'Absolutely. The Tax Center computes both the revised New Regime slab structure (with the increased standard deduction and updated 87A rebate thresholds) as well as the Old Tax Regime with itemized Chapter VI-A deductions (80C, 80D, NPS, Home Loan Interest) so you can make data-driven tax declarations.'
+    question: 'What can I explore in the Tax Center?',
+    answer: 'The Tax Center provides estimates and comparisons using its available tax rules. Check the applicable tax year and consult a qualified professional for filing decisions.'
   },
   {
     category: 'Export',

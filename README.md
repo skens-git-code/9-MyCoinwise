@@ -315,6 +315,8 @@ This module is the **single source of truth** for backend configuration. It uses
 | `NODE_ENV` | str (choices) | `development` | `development` \| `test` \| `production` |
 | `PORT` | port | `5001` | HTTP listen port |
 | `MONGO_URI` | str | *required* | MongoDB connection string |
+| `MONGO_MIN_POOL_SIZE` | num | `2` | Warm MongoDB connections per API process |
+| `MONGO_MAX_POOL_SIZE` | num | `20` | Maximum MongoDB connections per API process |
 | `JWT_SECRET` | str | *required* | JWT signing secret |
 | `GEMINI_API_KEY` | str | `''` | Advisory gateway API key (optional; offline heuristic fallbacks active if blank) |
 | `GEMINI_MODEL` | str | `gemini-2.5-flash` | Advisory runtime model identifier |
@@ -340,7 +342,7 @@ This module is the **single source of truth** for backend configuration. It uses
 Uses Mongoose with `strictQuery: true` for MongoDB 8.2 driver compatibility. `connectToMongo()` connects with:
 - `serverSelectionTimeoutMS: 8000`
 - `heartbeatFrequencyMS: 10000`
-- `maxPoolSize: 50`, `minPoolSize: 5`
+- `maxPoolSize: MONGO_MAX_POOL_SIZE` (default `20`), `minPoolSize: MONGO_MIN_POOL_SIZE` (default `2`)
 - `retryWrites: true`, `w: 'majority'`
 
 It retries with exponential backoff (capped at 8 seconds) up to 5 attempts. Connection-state listeners (`disconnected`, `reconnected`, `error`) log via the shared Winston logger. Exports `mongoose` and `connectToMongo`.

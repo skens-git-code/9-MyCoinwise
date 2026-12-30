@@ -81,7 +81,29 @@ async function runUnitTests() {
     console.log('  ✅ Unit Test 3: Tampered token rejected with 401');
   }
 
-  // Unit Test 4: Invalid ObjectId in token rejected with 401
+  // Unit Test 4: A transient database failure must not invalidate a good token.
+  {
+    const validToken = jwt.sign(
+      { id: '65f1a2b3c4d5e6f7a8b9c0d1', session_version: 1, jti: crypto.randomUUID() },
+      process.env.JWT_SECRET,
+      { expiresIn: '1h', algorithm: 'HS256' }
+    );
+    const originalAggregate = Session.aggregate;
+    Session.aggregate = () => Promise.reject(Object.assign(new Error('database unavailable'), {
+      name: 'MongoServerSelectionError',
+    }));
+    try {
+      const { req, res, getStatus, getBody } = createMockReqRes(validToken);
+      await authenticateRequest(req, res, () => {});
+      assert.strictEqual(getStatus(), 503, 'Expected 503 for a database outage');
+      assert.match(getBody().error, /temporarily unavailable/i);
+    } finally {
+      Session.aggregate = originalAggregate;
+    }
+    console.log('  ✅ Unit Test 4: Database outage preserves auth/session distinction');
+  }
+
+  // Unit Test 5: Invalid ObjectId in token rejected with 401
   {
     const invalidIdToken = jwt.sign(
       { id: 'not-a-valid-object-id', session_version: 1, jti: crypto.randomUUID() },
@@ -97,7 +119,7 @@ async function runUnitTests() {
     console.log('  ✅ Unit Test 4: Invalid user ID format rejected with 401');
   }
 
-  // Unit Test 5: Missing user id claim rejected with 401
+  // Unit Test 6: Missing user id claim rejected with 401
   {
     const noIdToken = jwt.sign(
       { role: 'admin', session_version: 1, jti: crypto.randomUUID() },
@@ -113,7 +135,7 @@ async function runUnitTests() {
     console.log('  ✅ Unit Test 5: Missing user ID rejected with 401');
   }
 
-  console.log('  ✅ All 5 Auth Middleware Unit Tests Passed.');
+  console.log('  ✅ All 6 Auth Middleware Unit Tests Passed.');
 }
 
 async function runLiveIntegrationTests() {

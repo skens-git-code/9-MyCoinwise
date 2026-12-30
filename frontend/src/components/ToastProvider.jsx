@@ -21,7 +21,7 @@
  * ————————————————————————————————————— */
 
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle, AlertCircle, Info, AlertTriangle, X } from 'lucide-react';
 
@@ -43,6 +43,15 @@ const DEFAULT_DURATIONS = {
 export const ToastProvider = ({ children }) => {
   // ── Active toasts (id, type, text, action) ──
   const [toasts, setToasts] = useState([]);
+  const dismissTimers = useRef(new Set());
+
+  useEffect(() => {
+    const timers = dismissTimers.current;
+    return () => {
+      timers.forEach(clearTimeout);
+      timers.clear();
+    };
+  }, []);
 
   /* —————————————————————————————————————
    * Show Toast
@@ -71,9 +80,11 @@ export const ToastProvider = ({ children }) => {
 
     // ── Auto-dismiss when a positive duration is configured ──
     if (effectiveDuration && effectiveDuration > 0) {
-      setTimeout(() => {
+      const timer = setTimeout(() => {
+        dismissTimers.current.delete(timer);
         setToasts(prev => prev.filter(t => t.id !== id));
       }, effectiveDuration);
+      dismissTimers.current.add(timer);
     }
   }, []);
 

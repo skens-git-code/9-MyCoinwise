@@ -17,6 +17,7 @@ let readSet = null;
 let archivedSet = null;
 let pinnedSet = null;
 let currentMode = null;
+let currentScope = 'anonymous';
 const listeners = new Set();
 
 const isClient = typeof window !== 'undefined' && typeof localStorage !== 'undefined';
@@ -40,31 +41,46 @@ function safeSetItem(key, value) {
   }
 }
 
+function scopedKey(key) {
+  return `${key}:${currentScope}`;
+}
+
+function readIds(key) {
+  const raw = safeGetItem(scopedKey(key));
+  if (!raw) return new Set();
+  const parsed = JSON.parse(raw);
+  if (!Array.isArray(parsed)) return new Set();
+  return new Set(parsed.filter((id) => typeof id === 'string' && id.length > 0).slice(-500));
+}
+
+function persistSet(key, set) {
+  // Bound browser storage for long-lived accounts while retaining recent state.
+  while (set.size > 500) set.delete(set.values().next().value);
+  safeSetItem(scopedKey(key), JSON.stringify([...set]));
+}
+
 function initSets() {
   if (readSet && archivedSet && pinnedSet) return;
 
   try {
-    const rawRead = safeGetItem(STORAGE_KEYS.READ);
-    readSet = new Set(rawRead ? JSON.parse(rawRead) : []);
+    readSet = readIds(STORAGE_KEYS.READ);
   } catch {
     readSet = new Set();
   }
 
   try {
-    const rawArchived = safeGetItem(STORAGE_KEYS.ARCHIVED);
-    archivedSet = new Set(rawArchived ? JSON.parse(rawArchived) : []);
+    archivedSet = readIds(STORAGE_KEYS.ARCHIVED);
   } catch {
     archivedSet = new Set();
   }
 
   try {
-    const rawPinned = safeGetItem(STORAGE_KEYS.PINNED);
-    pinnedSet = new Set(rawPinned ? JSON.parse(rawPinned) : []);
+    pinnedSet = readIds(STORAGE_KEYS.PINNED);
   } catch {
     pinnedSet = new Set();
   }
 
-  currentMode = safeGetItem(STORAGE_KEYS.MODE, 'normal');
+  currentMode = safeGetItem(scopedKey(STORAGE_KEYS.MODE), 'normal');
   if (!['normal', 'priority', 'silent'].includes(currentMode)) {
     currentMode = 'normal';
   }
@@ -95,7 +111,7 @@ function notifyChange() {
 // Listen for storage events from other tabs
 if (isClient) {
   window.addEventListener('storage', (e) => {
-    if (Object.values(STORAGE_KEYS).includes(e.key)) {
+    if (Object.values(STORAGE_KEYS).some((key) => scopedKey(key) === e.key)) {
       readSet = null;
       archivedSet = null;
       pinnedSet = null;
@@ -106,6 +122,19 @@ if (isClient) {
 }
 
 export const notificationManager = {
+  /** Scope local notification state to the authenticated account. */
+  setUserScope(userId) {
+    const nextScope = String(userId || 'anonymous').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128) || 'anonymous';
+    if (nextScope === currentScope) return;
+    currentScope = nextScope;
+    readSet = null;
+    archivedSet = null;
+    pinnedSet = null;
+    currentMode = null;
+    initSets();
+    notifyChange();
+  },
+
   /** Subscribe to notification state changes */
   subscribe(callback) {
     listeners.add(callback);
@@ -132,7 +161,7 @@ export const notificationManager = {
     const str = String(id);
     if (!readSet.has(str)) {
       readSet.add(str);
-      safeSetItem(STORAGE_KEYS.READ, JSON.stringify([...readSet]));
+      persistSet(STORAGE_KEYS.READ, readSet);
       notifyChange();
     }
   },
@@ -144,7 +173,7 @@ export const notificationManager = {
     const str = String(id);
     if (readSet.has(str)) {
       readSet.delete(str);
-      safeSetItem(STORAGE_KEYS.READ, JSON.stringify([...readSet]));
+      persistSet(STORAGE_KEYS.READ, readSet);
       notifyChange();
     }
   },
@@ -160,7 +189,7 @@ export const notificationManager = {
       }
     });
     if (changed) {
-      safeSetItem(STORAGE_KEYS.READ, JSON.stringify([...readSet]));
+      persistSet(STORAGE_KEYS.READ, readSet);
       notifyChange();
     }
   },
@@ -187,8 +216,8 @@ export const notificationManager = {
       archivedSet.add(str);
       // Automatically mark as read on archive
       readSet.add(str);
-      safeSetItem(STORAGE_KEYS.ARCHIVED, JSON.stringify([...archivedSet]));
-      safeSetItem(STORAGE_KEYS.READ, JSON.stringify([...readSet]));
+      persistSet(STORAGE_KEYS.ARCHIVED, archivedSet);
+      persistSet(STORAGE_KEYS.READ, readSet);
       notifyChange();
     }
   },
@@ -200,7 +229,7 @@ export const notificationManager = {
     const str = String(id);
     if (archivedSet.has(str)) {
       archivedSet.delete(str);
-      safeSetItem(STORAGE_KEYS.ARCHIVED, JSON.stringify([...archivedSet]));
+      persistSet(STORAGE_KEYS.ARCHIVED, archivedSet);
       notifyChange();
     }
   },
@@ -220,8 +249,8 @@ export const notificationManager = {
       }
     });
     if (changed) {
-      safeSetItem(STORAGE_KEYS.ARCHIVED, JSON.stringify([...archivedSet]));
-      safeSetItem(STORAGE_KEYS.READ, JSON.stringify([...readSet]));
+      persistSet(STORAGE_KEYS.ARCHIVED, archivedSet);
+      persistSet(STORAGE_KEYS.READ, readSet);
       notifyChange();
     }
   },
@@ -229,12 +258,14 @@ export const notificationManager = {
   /** Permanently clear all history */
   clearAllHistory() {
     initSets();
+    for (const id of archivedSet) {
+      readSet.delete(id);
+      pinnedSet.delete(id);
+    }
     archivedSet.clear();
-    readSet.clear();
-    pinnedSet.clear();
-    safeSetItem(STORAGE_KEYS.ARCHIVED, JSON.stringify([]));
-    safeSetItem(STORAGE_KEYS.READ, JSON.stringify([]));
-    safeSetItem(STORAGE_KEYS.PINNED, JSON.stringify([]));
+    persistSet(STORAGE_KEYS.ARCHIVED, archivedSet);
+    persistSet(STORAGE_KEYS.READ, readSet);
+    persistSet(STORAGE_KEYS.PINNED, pinnedSet);
     notifyChange();
   },
 
@@ -243,6 +274,12 @@ export const notificationManager = {
     if (!id) return false;
     initSets();
     return pinnedSet.has(String(id));
+  },
+
+  /** Get a copy of pinned IDs. */
+  getPinnedIds() {
+    initSets();
+    return new Set(pinnedSet);
   },
 
   /** Toggle pin status */
@@ -256,7 +293,7 @@ export const notificationManager = {
     } else {
       pinnedSet.delete(str);
     }
-    safeSetItem(STORAGE_KEYS.PINNED, JSON.stringify([...pinnedSet]));
+    persistSet(STORAGE_KEYS.PINNED, pinnedSet);
     notifyChange();
     return nextPinned;
   },
@@ -272,7 +309,7 @@ export const notificationManager = {
     if (!['normal', 'priority', 'silent'].includes(mode)) return;
     initSets();
     currentMode = mode;
-    safeSetItem(STORAGE_KEYS.MODE, mode);
+    safeSetItem(scopedKey(STORAGE_KEYS.MODE), mode);
     notifyChange();
   },
 
@@ -304,6 +341,7 @@ export const notificationManager = {
     if (Number.isNaN(date.getTime())) return 'Recently';
 
     const diffMs = Date.now() - date.getTime();
+    if (diffMs < 0) return 'Just now';
     const diffSecs = Math.floor(diffMs / 1000);
     const diffMins = Math.floor(diffSecs / 60);
     const diffHours = Math.floor(diffMins / 60);

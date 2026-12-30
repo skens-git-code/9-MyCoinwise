@@ -10,6 +10,16 @@ jobs:
   test:
     name: Backend & Frontend Tests
     runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -27,10 +37,11 @@ jobs:
         env:
           CI: true
           JWT_SECRET: ci-test-jwt-secret-key-32-chars-long!
+          MONGO_URI: mongodb://127.0.0.1:27017/mycoinwise_ci_test
           NODE_ENV: test
         run: |
           cd backend
-          npm ci --ignore-scripts || npm install
+          npm ci
           npm test
 
       - name: Frontend tests
@@ -38,8 +49,13 @@ jobs:
           CI: true
         run: |
           cd frontend
-          npm ci || npm install
+          npm ci
           npm test
+
+      - name: Frontend lint
+        run: |
+          cd frontend
+          npm run lint
 
       - name: Frontend build & bundle size budget check
         run: |
@@ -63,7 +79,7 @@ jobs:
       - name: Build Frontend
         run: |
           cd frontend
-          npm ci || npm install
+          npm ci
           npm run build
 
       - name: Run Lighthouse CI

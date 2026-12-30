@@ -765,25 +765,28 @@ const NOTIFICATION_TOGGLES = [
     key: 'goalMilestones',
     icon: Target,
     label: 'Goal Milestone Achievements',
-    description: 'Milestone notifications when you reach 25%, 50%, 75%, and 100% of savings goals.',
+    description: 'Show an alert when a savings goal is fully funded.',
   },
   {
     key: 'weeklyDigest',
     icon: Calendar,
     label: 'Weekly Digest',
-    description: 'A weekly summary of cash flow, category breakdowns, and tips every Monday.',
+    description: 'Weekly email delivery is not available yet.',
+    unavailable: true,
   },
   {
     key: 'emailReports',
     icon: Mail,
     label: 'Monthly Email Reports',
-    description: 'Full monthly financial overview and exportable statement sent to your email.',
+    description: 'Scheduled email reports are not available yet.',
+    unavailable: true,
   },
   {
     key: 'pushNotifications',
     icon: Smartphone,
     label: 'Push Notifications',
-    description: 'Deliver alerts directly to your browser or mobile home screen.',
+    description: 'Browser push delivery is not available yet.',
+    unavailable: true,
   },
 ];
 
@@ -830,18 +833,19 @@ const NotificationPreferences = ({ preferences, onChange, handleSave, saving, is
       <div className="idp-body">
         <div className="settings-toggle-group">
           {/* ── Notification toggles ── */}
-          {NOTIFICATION_TOGGLES.map(({ key, icon: Icon, label, description }) => {
-            const isChecked = Boolean(prefs[key]);
+          {NOTIFICATION_TOGGLES.map(({ key, icon: Icon, label, description, unavailable }) => {
+            const isChecked = !unavailable && Boolean(prefs[key]);
             return (
               <div
                 className={`settings-toggle-card ${isChecked ? 'is-active' : ''}`}
                 key={key}
-                onClick={() => togglePref(key)}
+                onClick={() => { if (!unavailable) togglePref(key); }}
                 role="switch"
                 aria-checked={isChecked}
-                tabIndex={0}
+                aria-disabled={unavailable || undefined}
+                tabIndex={unavailable ? -1 : 0}
                 onKeyDown={(e) => {
-                  if (e.key === ' ' || e.key === 'Enter') {
+                  if (!unavailable && (e.key === ' ' || e.key === 'Enter')) {
                     e.preventDefault();
                     togglePref(key);
                   }
@@ -893,7 +897,7 @@ const NotificationPreferences = ({ preferences, onChange, handleSave, saving, is
               </div>
               <div className="stc-text">
                 <span className="stc-label">Enable Quiet Hours</span>
-                <span className="stc-desc">Mute all push alerts during your resting hours so you stay undisturbed.</span>
+                <span className="stc-desc">Quiet hours are saved for future push delivery, which is not available yet.</span>
               </div>
             </div>
             <div className="toggle-switch" style={{ pointerEvents: 'none' }}>

@@ -439,6 +439,15 @@ class ErrorBoundary extends React.Component {
  * ============================== */
 
 export default function AppLayout({ children }) {
+  const stateData = useAppState() || {};
+  const actionData = useAppActions() || {};
+  const contextData = { ...stateData, ...actionData };
+  const {
+    user, theme, toggleTheme, currencyInfo, alerts = [], transactions = [],
+    accounts = [], addTransaction, t, lang, setLanguage, logout, fmt, refetch, isBackgroundSyncing,
+    globalError, clearGlobalError
+  } = contextData;
+
   // ── Overlay visibility state ──
   const [showConverter, setShowConverter] = useState(false);
   const [showAlerts, setShowAlerts] = useState(false);
@@ -453,14 +462,18 @@ export default function AppLayout({ children }) {
   const [readAlertIds, setReadAlertIds] = useState(() => notificationManager.getReadIds());
   const [archivedAlertIds, setArchivedAlertIds] = useState(() => notificationManager.getArchivedIds());
   const [notifMode, setNotifMode] = useState(() => notificationManager.getMode());
+  const notificationUserId = String(user?.id || user?._id || 'anonymous');
 
   useEffect(() => {
-    return notificationManager.subscribe(() => {
+    notificationManager.setUserScope(notificationUserId);
+    const syncNotificationState = () => {
       setReadAlertIds(notificationManager.getReadIds());
       setArchivedAlertIds(notificationManager.getArchivedIds());
       setNotifMode(notificationManager.getMode());
-    });
-  }, []);
+    };
+    syncNotificationState();
+    return notificationManager.subscribe(syncNotificationState);
+  }, [notificationUserId]);
 
   // ── Shared hooks ──
   const { activeDropdown, toggleDropdown, closeAll } = useDropdownManager();
@@ -518,16 +531,6 @@ export default function AppLayout({ children }) {
       }
     };
   }, []);
-
-  // ── App context: user, theme, i18n, data, actions ──
-  const stateData = useAppState() || {};
-  const actionData = useAppActions() || {};
-  const contextData = { ...stateData, ...actionData };
-  const {
-    user, theme, toggleTheme, currencyInfo, alerts = [], transactions = [],
-    accounts = [], addTransaction, t, lang, setLanguage, logout, fmt, refetch, isBackgroundSyncing,
-    globalError, clearGlobalError
-  } = contextData;
 
   const location = useLocation();
   const navigate = useNavigate();

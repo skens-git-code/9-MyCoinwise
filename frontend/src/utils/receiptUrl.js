@@ -4,6 +4,8 @@
  */
 
 export const resolveApiOrigin = () => {
+  if (import.meta.env.DEV) return '';
+
   const configured = import.meta?.env?.VITE_API_URL;
   if (configured) {
     return configured.replace(/\/+$/, '').replace(/\/api\/?$/, '');

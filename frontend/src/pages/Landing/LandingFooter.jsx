@@ -28,14 +28,14 @@ export default function LandingFooter() {
               <span className="brand-text">MyCoinwise</span>
             </Link>
             <p className="footer-tagline">
-              The intelligent, telemetry-driven personal finance operating system designed to elevate net worth, optimize tax liabilities, and protect discretionary budgets.
+              A clearer home for your accounts, budgets, goals, and the plans you’re making next.
             </p>
             <div className="system-status" aria-label="System status">
               <span className="status-ping" aria-hidden="true">
                 <span className="ping-dot" />
                 <span className="ping-glow" />
               </span>
-              <span>All Systems Operational (API v2.4)</span>
+              <span>Made for your financial journey</span>
             </div>
           </div>
 
@@ -72,7 +72,7 @@ export default function LandingFooter() {
               </div>
               <div className="trust-details">
                 <strong>Zero Ad Telemetry</strong>
-                <p>Your financial records are isolated, encrypted, and never sold to third parties.</p>
+                <p>Read our privacy policy to learn how your information is handled.</p>
               </div>
             </div>
             <div className="trust-badge-row">

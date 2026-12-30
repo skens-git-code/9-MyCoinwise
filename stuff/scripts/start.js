@@ -153,7 +153,7 @@ function ensureBackendEnv() {
   const overrides = {
     NODE_ENV: 'development',
     JWT_SECRET: secret,
-    MONGO_URI: 'mongodb+srv://skenscode_db_user:password_skens_tool@9-the-teenagers-budgett.843iayv.mongodb.net/ZenithSpend?retryWrites=true&w=majority&appName=9-The-teenagers-BudgetTool',
+    MONGO_URI: 'mongodb://127.0.0.1:27017/MyCoinwise',
     CLIENT_URL: 'http://localhost:5173',
     FRONTEND_URL: 'http://localhost:5173',
   };
@@ -491,7 +491,7 @@ ${colors.cyan}${colors.bright}==================================================
   // which previously killed the backend in envalid every time. Bootstrap safe
   // local-dev defaults once; never touches an existing file.
   if (ensureBackendEnv()) {
-    log('LAUNCHER', colors.green, 'No backend/.env found — created one with local-dev defaults (see backend/.env.example for options).');
+    log('LAUNCHER', colors.yellow, 'Created backend/.env with a new local database. Existing accounts in other databases will not appear here. Configure MONGO_URI to use your existing database.');
   }
 
   // 0d. MongoDB pre-flight: ensure local MongoDB service is running if needed.
@@ -512,11 +512,11 @@ ${colors.cyan}${colors.bright}==================================================
   const entry = viteEntry();
   log('FRONTEND', colors.yellow, `Starting Vite dev server on port ${FRONTEND_PORT}...`);
   alive.frontend = true;
-  frontendProc = spawn(process.execPath, [entry, '--host', '--port', String(FRONTEND_PORT)], {
+  frontendProc = spawn(process.execPath, [entry, '--host', '127.0.0.1', '--strictPort', '--port', String(FRONTEND_PORT)], {
     cwd: FRONTEND_DIR,
     env: {
       ...process.env,
-      VITE_API_URL: process.env.VITE_API_URL || `http://localhost:${BACKEND_PORT}/api`,
+      API_PROXY_TARGET: `http://127.0.0.1:${BACKEND_PORT}`,
     },
     stdio: 'inherit',
   });

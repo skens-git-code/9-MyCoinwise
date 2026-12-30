@@ -156,6 +156,14 @@ export function generateAlerts(transactions, user, goals = []) {
   const thisMonth = safeYearMonth(now);
   const prefs = user?.notification_prefs || {};
 
+  const latestActivityTimestamp = (items, fallback = now) => {
+    const latest = items.reduce((value, item) => {
+      const timestamp = new Date(item?.date || item?.updated_at || item?.created_at || 0).getTime();
+      return Number.isFinite(timestamp) && timestamp > value ? timestamp : value;
+    }, 0);
+    return new Date(latest || fallback).toISOString();
+  };
+
   // ── Filter current-month transactions ──
   const thisMonthExpenses = safeTxs.filter(t => {
     if (!t || t.is_deleted === true) return false;
@@ -194,7 +202,7 @@ export function generateAlerts(transactions, user, goals = []) {
       title: 'Set a Monthly Savings Goal',
       message: 'Head to Settings to set a monthly savings goal — it unlocks smart budget alerts and progress tracking.',
       priority: 4,
-      timestamp: new Date().toISOString(),
+      timestamp: new Date(now.getFullYear(), now.getMonth(), 1).toISOString(),
       actionLabel: 'Set Goal',
       actionRoute: '/settings',
       details: 'A defined savings target helps calculate pacing and detect overspending early.',
@@ -212,7 +220,7 @@ export function generateAlerts(transactions, user, goals = []) {
       title: 'Budget Alert',
       message: `You're only ${pct}% toward your monthly goal. Try to cut some expenses!`,
       priority: 2,
-      timestamp: new Date().toISOString(),
+      timestamp: latestActivityTimestamp([...thisMonthExpenses, ...thisMonthIncome]),
       actionLabel: 'Review Budgets',
       actionRoute: '/budgets',
       details: `Saved so far: ${currentSavings.toFixed(2)} out of goal ${monthlyGoal.toFixed(2)}. ${pct}% accomplished with ${new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate()} days remaining in the month.`,
@@ -230,7 +238,7 @@ export function generateAlerts(transactions, user, goals = []) {
       title: 'Overspending Alert',
       message: `You've spent more than you earned this month. Current deficit: ${deficit}`,
       priority: 1,
-      timestamp: new Date().toISOString(),
+      timestamp: latestActivityTimestamp([...thisMonthExpenses, ...thisMonthIncome]),
       actionLabel: 'View Outflow',
       actionRoute: '/transactions',
       details: `Total monthly income: ${totalIncome.toFixed(2)} vs expenses: ${totalExpense.toFixed(2)}. Net cashflow deficit of ${deficit}.`,
@@ -254,7 +262,7 @@ export function generateAlerts(transactions, user, goals = []) {
       title: 'Top Expense Category',
       message: `"${topCat[0]}" accounts for ${catPct}% of your spending this month.`,
       priority: 3,
-      timestamp: new Date().toISOString(),
+      timestamp: latestActivityTimestamp(thisMonthExpenses.filter((t) => (t.category || 'Other') === topCat[0])),
       actionLabel: 'Analyze Spending',
       actionRoute: '/analytics',
       details: `Total spent in ${topCat[0]}: ${topCat[1].toFixed(2)} out of total monthly expenditure ${totalExpense.toFixed(2)}.`,
@@ -274,7 +282,7 @@ export function generateAlerts(transactions, user, goals = []) {
         title: 'Unusual Spending Detected',
         message: `Your "${topAnomaly.category}" spending (${topAnomaly.amount.toFixed(2)}) is unusually high vs avg of ${topAnomaly.average.toFixed(2)}.`,
         priority: 2,
-        timestamp: new Date().toISOString(),
+        timestamp: topAnomaly.date ? new Date(topAnomaly.date).toISOString() : latestActivityTimestamp(thisMonthExpenses),
         actionLabel: 'Inspect Transactions',
         actionRoute: '/transactions',
         details: 'Identified as a spending spike that significantly exceeds your 90-day baseline average.',
@@ -323,7 +331,9 @@ export function generateAlerts(transactions, user, goals = []) {
         title: 'Goal Behind Schedule',
         message: `"${g.name}" is only ${pct}% funded after 2+ weeks. Consider adding a small contribution to keep momentum!`,
         priority: 3,
-        timestamp: new Date().toISOString(),
+        timestamp: g.created_at
+          ? new Date(new Date(g.created_at).getTime() + 14 * 24 * 60 * 60 * 1000).toISOString()
+          : now.toISOString(),
         actionLabel: 'Contribute Now',
         actionRoute: '/goals',
         details: `Target: ${Number(g.target).toFixed(2)}, currently saved: ${Number(g.saved).toFixed(2)}. Even modest recurring deposits keep momentum high.`,
@@ -348,7 +358,7 @@ export function generateAlerts(transactions, user, goals = []) {
     title: 'Daily Finance Tip',
     message: tips[now.getDate() % tips.length],
     priority: 5,
-    timestamp: new Date().toISOString(),
+    timestamp: new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString(),
     actionLabel: 'Read Insights',
     actionRoute: '/analytics',
     details: 'Daily micro-insights powered by MyCoinwise behavioral finance engine.',

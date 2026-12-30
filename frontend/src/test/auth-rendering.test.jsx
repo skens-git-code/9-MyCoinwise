@@ -95,7 +95,7 @@ describe('Login Autofill & Initial Attempt Handling', () => {
         email: 'autofilled@example.com',
         password: 'SuperSecret123!',
         rememberMe: false,
-      });
+      }, expect.objectContaining({ signal: expect.any(AbortSignal) }));
     });
 
     expect(mockLogin).toHaveBeenCalledWith(

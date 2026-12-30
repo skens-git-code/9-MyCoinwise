@@ -8,8 +8,8 @@ import { visualizer } from 'rollup-plugin-visualizer';
 export default defineConfig(({ mode }) => {
   const isProd = mode === 'production';
   const env = loadEnv(mode, process.cwd(), '');
-  const rawTarget = env.VITE_API_URL || 'http://localhost:5001';
-  const apiProxyTarget = rawTarget.replace(/\/api\/?$/, '').replace(/\/+$/, '') || 'http://localhost:5001';
+  const rawTarget = env.API_PROXY_TARGET || env.VITE_API_URL || 'http://127.0.0.1:5001';
+  const apiProxyTarget = rawTarget.replace(/\/api\/?$/, '').replace(/\/+$/, '') || 'http://127.0.0.1:5001';
   return {
     plugins: [
       react(),

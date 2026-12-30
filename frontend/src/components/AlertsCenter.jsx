@@ -338,7 +338,6 @@ export default function AlertsCenter({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18 }}
       onClick={onClose}
-      aria-hidden="true"
     >
       <motion.div
         ref={modalRef}
@@ -371,7 +370,7 @@ export default function AlertsCenter({
                 )}
               </div>
               <span className="ac-subtitle">
-                {deliveryMode === 'silent' ? 'Muted (Do Not Disturb)' : deliveryMode === 'priority' ? 'Priority Filtered' : 'Real-time financial intelligence'}
+                {deliveryMode === 'silent' ? 'Badge alerts muted' : deliveryMode === 'priority' ? 'Priority alerts shown' : 'Insights based on your current data'}
               </span>
             </div>
           </div>
@@ -602,6 +601,8 @@ export default function AlertsCenter({
                     key={alert._sid}
                     className={`ac-item ${isRead ? 'read' : 'unread'} ${isPinned ? 'pinned' : ''}`}
                     role="listitem"
+                    tabIndex={0}
+                    aria-label={`${alert.title || alert.message}${isRead ? ', read' : ', unread'}`}
                     custom={idx}
                     variants={itemVariants}
                     initial="hidden"
@@ -615,6 +616,12 @@ export default function AlertsCenter({
                     }}
                     onClick={() => {
                       if (!isRead) handleMarkAsRead(alert._sid);
+                    }}
+                    onKeyDown={(event) => {
+                      if ((event.key === 'Enter' || event.key === ' ') && event.target === event.currentTarget) {
+                        event.preventDefault();
+                        if (!isRead) handleMarkAsRead(alert._sid);
+                      }
                     }}
                   >
                     {/* ── Left color indicator stripe ── */}
@@ -753,7 +760,7 @@ export default function AlertsCenter({
         <div className="ac-footer">
           <span className="ac-footer-note">
             <Sparkles size={13} style={{ color: 'var(--brand-primary)' }} />
-            Powered by MyCoinwise Autonomous Risk & Budget Monitoring
+            Updated when your account data changes
           </span>
           <button
             type="button"

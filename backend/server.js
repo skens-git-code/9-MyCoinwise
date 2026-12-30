@@ -654,7 +654,7 @@ connectToMongo()
     // Fail fast and loud: the API cannot serve any authenticated request
     // without MongoDB, so starting a half-working server would be worse than
     // not starting at all. Documented in README "Known Limitations".
-    logger.error(`Failed to start server due to DB connection error: ${err.message}`);
+    logger.error("Failed to start server due to a database connection error.", { errorType: err.name });
     logger.error('The API will not start without a reachable MongoDB. Fix MONGO_URI or start MongoDB, then retry.');
     process.exit(1);
   });

@@ -49,7 +49,11 @@ export default function LandingNavbar() {
       window.matchMedia?.('(prefers-color-scheme: dark)').matches);
 
   const handleToggleTheme = () => {
-    if (typeof actionsCtx?.toggleTheme === 'function') {
+    if (typeof actionsCtx?.setThemeDirect === 'function') {
+      actionsCtx.setThemeDirect(isDark ? 'light' : 'amoled');
+    } else if (typeof legacyCtx?.setThemeDirect === 'function') {
+      legacyCtx.setThemeDirect(isDark ? 'light' : 'amoled');
+    } else if (typeof actionsCtx?.toggleTheme === 'function') {
       actionsCtx.toggleTheme();
     } else if (typeof legacyCtx?.toggleTheme === 'function') {
       legacyCtx.toggleTheme();
@@ -125,9 +129,9 @@ export default function LandingNavbar() {
 
         {/* Desktop & Mobile Actions */}
         <div className="landing-nav-cta">
-          <div className="nav-status-badge d-none-mobile" title="End-to-End Cryptographic Security">
+          <div className="nav-status-badge d-none-mobile" title="Security">
             <ShieldCheck size={14} className="status-shield-icon" aria-hidden="true" />
-            <span>256-bit Secure</span>
+            <span>Security</span>
           </div>
 
           {/* Theme Switch Toggle (Desktop quick access; mobile handled inside drawer) */}

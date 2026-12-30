@@ -1,11 +1,13 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { ToastProvider, useToast } from '../components/ToastProvider';
 
 vi.mock('framer-motion', () => ({
   motion: {
     div: ({ children, layout, transition, ...props }) => <div {...props}>{children}</div>,
+    button: ({ children, whileHover, whileTap, ...props }) => <button {...props}>{children}</button>,
   },
   AnimatePresence: ({ children }) => <>{children}</>,
 }));
@@ -136,6 +138,31 @@ describe('Wave 5 — Notifications & Toasts (Glitches #12 & #13)', () => {
 });
 
 describe('Enterprise Notification Manager & Architecture', () => {
+  it('opens the Notification Center and supports dismiss, archive, and restore', async () => {
+    const AlertsCenter = (await import('../components/AlertsCenter')).default;
+    const alerts = [
+      { id: 'center-alert-1', type: 'warning', category: 'budget', title: 'Budget check', message: 'Spending is above pace.' },
+    ];
+    const onClose = vi.fn();
+
+    render(
+      <MemoryRouter>
+        <AlertsCenter alerts={alerts} onClose={onClose} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('heading', { name: 'Notification Center' })).toBeTruthy();
+    expect(screen.getByText('Budget check')).toBeTruthy();
+
+    fireEvent.click(screen.getByLabelText('Dismiss: Budget check'));
+    fireEvent.click(screen.getByRole('tab', { name: /Archived/ }));
+    expect(screen.getByText('Budget check')).toBeTruthy();
+
+    fireEvent.click(screen.getByLabelText('Restore notification'));
+    fireEvent.click(screen.getByRole('tab', { name: 'All' }));
+    expect(screen.getByText('Budget check')).toBeTruthy();
+  });
+
   it('manages read, archived, pinned statuses and relative time correctly', async () => {
     const { notificationManager } = await import('../utils/notificationManager');
 
@@ -158,6 +185,25 @@ describe('Enterprise Notification Manager & Architecture', () => {
     expect(notificationManager.formatRelativeTime(Date.now() - 30000)).toBe('Just now');
     expect(notificationManager.formatRelativeTime(Date.now() - 300000)).toBe('5m ago');
     expect(notificationManager.formatRelativeTime(Date.now() - 7200000)).toBe('2h ago');
+  });
+
+  it('scopes read and pinned state to the active user', async () => {
+    const { notificationManager } = await import('../utils/notificationManager');
+    notificationManager.setUserScope('notifications-user-a');
+    notificationManager.markAsRead('scoped-alert');
+    notificationManager.togglePin('scoped-alert');
+    expect(notificationManager.getPinnedIds().has('scoped-alert')).toBe(true);
+
+    notificationManager.setUserScope('notifications-user-b');
+    expect(notificationManager.isRead('scoped-alert')).toBe(false);
+    expect(notificationManager.isPinned('scoped-alert')).toBe(false);
+
+    notificationManager.setUserScope('notifications-user-a');
+    expect(notificationManager.isRead('scoped-alert')).toBe(true);
+    expect(notificationManager.isPinned('scoped-alert')).toBe(true);
+    notificationManager.setUserScope('anonymous');
+    localStorage.removeItem('mcw_read_notifications:notifications-user-a');
+    localStorage.removeItem('mcw_pinned_notifications:notifications-user-a');
   });
 
   it('correctly calculates quiet hours spans', async () => {

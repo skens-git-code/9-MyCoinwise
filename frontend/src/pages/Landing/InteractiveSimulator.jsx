@@ -63,7 +63,6 @@ export default function InteractiveSimulator() {
   // Derived metrics
   const monthlySavings = (monthlyIncome * savingsRate) / 100;
   const annualSavings = monthlySavings * 12;
-  const annualIncome = monthlyIncome * 12;
 
   // Wealth accumulation assuming 10% annual compound return on invested monthly savings
   // Future value of a monthly annuity: FV = P * [ ((1 + r)^n - 1) / r ]
@@ -76,8 +75,6 @@ export default function InteractiveSimulator() {
   const totalPrincipalInvested = monthlySavings * 60;
   const pureCompoundGrowth = Math.max(0, Math.round(fiveYearCorpus - totalPrincipalInvested));
 
-  // Estimated annual tax optimization via MyCoinwise regime comparison & deduction planning (~8% of annual income)
-  const estimatedTaxSaved = Math.round(annualIncome * 0.08);
 
   // Slider track fill percentages for dynamic gradient styling
   const incomePct = Math.min(100, Math.max(0, ((monthlyIncome - 25000) / (1000000 - 25000)) * 100));
@@ -113,11 +110,12 @@ export default function InteractiveSimulator() {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(url);
       }
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
       setCopied(true);
       if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
       copyTimeoutRef.current = setTimeout(() => setCopied(false), 2400);
     } catch {
-      setCopied(true);
+      setCopied(false);
       if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
       copyTimeoutRef.current = setTimeout(() => setCopied(false), 2400);
     }
@@ -130,7 +128,7 @@ export default function InteractiveSimulator() {
           <span className="section-pill">Interactive Wealth Engine</span>
           <h2>See Your Future Wealth Unfold</h2>
           <p>
-            Adjust your monthly income and targeted savings rate to instantly preview the compounding trajectory enabled by MyCoinwise.
+            Adjust your income and savings rate to explore an illustrative five-year projection. This assumes a 10% annual return; actual returns vary and are not guaranteed.
           </p>
         </div>
 
@@ -244,7 +242,7 @@ export default function InteractiveSimulator() {
             <div className="simulator-tip">
               <Award className="tip-icon" aria-hidden="true" size={20} />
               <p>
-                <strong>The Coinwise Edge:</strong> Members who track budgets with our automated rollover save an average of <strong>18% more</strong> every single quarter.
+                <strong>The Coinwise Edge:</strong> Small, consistent contributions can add up over time. Adjust the sliders to explore a scenario that works for you.
               </p>
             </div>
           </motion.div>
@@ -305,9 +303,9 @@ export default function InteractiveSimulator() {
               </div>
 
               <div className="result-metric">
-                <span className="metric-label">Est. Annual Tax Optimization</span>
-                <div className="metric-value small accent">{formatINR(estimatedTaxSaved)}</div>
-                <span className="metric-sub">Via optimal regime & 80C/80D planning</span>
+                <span className="metric-label">Total Contributions</span>
+                <div className="metric-value small accent">{formatINR(totalPrincipalInvested)}</div>
+                <span className="metric-sub">Monthly contributions over five years</span>
               </div>
             </div>
 

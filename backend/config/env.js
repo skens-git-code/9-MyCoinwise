@@ -29,6 +29,8 @@ dotenv.config({ path: path.join(__dirname, '..', '.env') });
  * @property {string}  NODE_ENV
  * @property {number}  PORT
  * @property {string}  MONGO_URI
+ * @property {number}  MONGO_MAX_POOL_SIZE
+ * @property {number}  MONGO_MIN_POOL_SIZE
  * @property {string}  JWT_SECRET
  * @property {string}  GEMINI_API_KEY
  * @property {string}  GEMINI_MODEL
@@ -62,6 +64,8 @@ const config = cleanEnv(process.env, {
   }),
   PORT: port({ default: 5001, desc: 'HTTP port the server listens on.' }),
   MONGO_URI: str({ desc: 'MongoDB connection string URI (required).' }),
+  MONGO_MAX_POOL_SIZE: num({ default: 20, desc: 'Maximum connections in the MongoDB pool per API process.' }),
+  MONGO_MIN_POOL_SIZE: num({ default: 2, desc: 'Minimum warm connections in the MongoDB pool per API process.' }),
   JWT_SECRET: str({ desc: 'Secret used to sign JSON Web Tokens (required).' }),
 
   // ── AI (Google Gemini) ────────────────────────────────────────────────────
@@ -117,6 +121,12 @@ const config = cleanEnv(process.env, {
     desc: 'Express trust proxy value: "false", a hop count such as "1", or "loopback".',
   }),
 });
+
+if (!Number.isInteger(config.MONGO_MIN_POOL_SIZE) || !Number.isInteger(config.MONGO_MAX_POOL_SIZE) ||
+  config.MONGO_MIN_POOL_SIZE < 0 || config.MONGO_MAX_POOL_SIZE < 1 ||
+  config.MONGO_MIN_POOL_SIZE > config.MONGO_MAX_POOL_SIZE) {
+  throw new Error('MongoDB pool sizes must be whole numbers with 0 <= MONGO_MIN_POOL_SIZE <= MONGO_MAX_POOL_SIZE and MONGO_MAX_POOL_SIZE >= 1.');
+}
 
 /**
  * Parse `TRUST_PROXY` into a value Express accepts.
