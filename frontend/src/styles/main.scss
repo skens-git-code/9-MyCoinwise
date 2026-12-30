@@ -22,6 +22,9 @@
 @use 'responsive-fixes';
 @use 'protection-perf';
 @use 'dashboard-refined';
+@use 'financial-tokens';
+@use 'mobile-navigation-refined';
+@use 'mobile-dashboard';
 
 @media print {
   body {

@@ -1589,6 +1589,9 @@ const Header = React.memo(({
                   exit={{ opacity: 0, y: -10, scale: 0.95 }}
                   onClick={e => e.stopPropagation()}
                 >
+                  <button type="button" className="hpd-item mobile-utility-action" onClick={toggleSync} disabled={isBackgroundSyncing} aria-pressed={syncEnabled}>
+                    <Cloud size={20} /> Cloud sync · {syncCopy}
+                  </button>
                   {/* ── User card ── */}
                   <div className="hpd-user-card">
                     <div className="hpd-avatar" style={{ background: userInfo.avatarColor }}>
@@ -1785,7 +1788,8 @@ const MobileBottomNav = React.memo(({ t, onOpenDrawer }) => {
                     />
                   )}
                   <item.icon
-                    size={20}
+                    size={22}
+                    strokeWidth={1.75}
                     className={`dock-icon nav-icon-${item.labelKey}`}
                     style={{ position: 'relative', zIndex: 10 }}
                   />
@@ -1806,7 +1810,7 @@ const MobileBottomNav = React.memo(({ t, onOpenDrawer }) => {
         aria-label={t?.('open_menu') || 'Open navigation menu'}
       >
         <motion.div className="dock-icon-wrapper" whileTap={{ scale: 0.88 }}>
-          <MoreVertical size={20} className="dock-icon nav-icon-menu" />
+          <MoreVertical size={22} strokeWidth={1.75} className="dock-icon nav-icon-menu" />
         </motion.div>
         <span className="dock-label">{t?.('more') || 'More'}</span>
       </button>

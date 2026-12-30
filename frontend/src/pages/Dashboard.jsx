@@ -26,6 +26,7 @@ import React, {
 import { NavLink, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import {
   TrendingUp, TrendingDown, Target,
   Download, Plus, ArrowUpRight, ArrowDownRight,
@@ -45,6 +46,7 @@ import {
   BarChart, Bar,
 } from 'recharts';
 import AnimatedNumber from '../components/AnimatedNumber';
+import MobileDashboardOverview from '../components/MobileDashboardOverview';
 import { useToast } from '../components/ToastProvider';
 import {
   convertCurrency,
@@ -650,6 +652,7 @@ ConfirmDeleteModal.propTypes = {
  * Main Component
  * ============================================================ */
 export default function Dashboard() {
+  const isMobileOverview = useMediaQuery('(max-width: 767px)');
   const {
     user = null,
     transactions: rawTransactions = [],
@@ -1869,6 +1872,30 @@ export default function Dashboard() {
   return (
     <ErrorBoundary>
       <div className="bento-dashboard">
+        {isMobileOverview && <MobileDashboardOverview
+          balance={formatCurrencyText(rawBalance, safeFmt, currencySymbol)}
+          balanceValue={rawBalance}
+          income={formatCurrencyText(rawIncome, safeFmt, currencySymbol)}
+          expenses={formatCurrencyText(rawExpense, safeFmt, currencySymbol)}
+          cashflow={`${netSavings > 0 ? '+' : ''}${formatCurrencyText(netSavings, safeFmt, currencySymbol)}`}
+          cashflowValue={netSavings}
+          retention={rawIncome > 0 ? netSavings / rawIncome * 100 : null}
+          spent={rawIncome > 0 ? rawExpense / rawIncome * 100 : 0}
+          dailyAverage={formatCurrencyText(dailyAverageSpend, safeFmt, currencySymbol)}
+          topExpense={topExpenseCategory?.name}
+          topExpenseShare={topExpenseCategory?.pct}
+          savingsRate={periodIncome > 0 ? `${savingsRate.toFixed(1)}%` : '—'}
+          savingsRateValue={periodIncome > 0 ? savingsRate : null}
+          showBalance={showBalance}
+          onToggleBalance={toggleShowBalance}
+          onAdd={handleOpenAddForm}
+          onRefresh={handleRefresh}
+          onShare={handleShare}
+          onExport={handleExportCSV}
+          refreshing={isRefreshing}
+          exporting={isExporting}
+        />}
+        {!isMobileOverview && <>
         {/* ===================== Top Header Section ===================== */}
         <div className="bento-header">
           <div className="bento-title-wrap">
@@ -1983,7 +2010,7 @@ export default function Dashboard() {
 
         {/* ===================== Available Balance Bento Hero Card ===================== */}
         <motion.div
-          className="dashboard-balance-hero glass"
+          className="dashboard-balance-hero"
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
           style={{
@@ -2061,7 +2088,7 @@ export default function Dashboard() {
               </div>
 
               {/* Middle Row: Large authoritative balance numeral */}
-              <div className="bento-balance-number">
+              <div className={`bento-balance-number finance-${rawBalance > 0 ? 'positive' : rawBalance < 0 ? 'negative' : 'neutral'}`}>
                 {loading && !hasLoadedOnce ? (
                   <span style={{ opacity: 0.6 }}>--</span>
                 ) : !showBalance ? (
@@ -2116,7 +2143,7 @@ export default function Dashboard() {
                   </span>
                 </div>
                 <div className={`bento-subcard-metric font-tabular ${netSavings >= 0 ? 'pos' : 'neg'}`}>
-                  {netSavings >= 0 ? '+' : ''}{formatCurrencyText(netSavings, safeFmt, currencySymbol)}
+                  {netSavings > 0 ? '+' : ''}{formatCurrencyText(netSavings, safeFmt, currencySymbol)}
                 </div>
                 <div className="bento-status-chip-row">
                   <span className={`bento-status-chip ${netSavings >= 0 ? 'pos' : 'neg'}`}>
@@ -2185,22 +2212,22 @@ export default function Dashboard() {
         >
           <div className="dqs-pill">
             <span className="dqs-label">
-              <TrendingUp size={14} style={{ color: savingsRate < 0 ? '#ef4444' : '#10b981' }} strokeWidth={2.4} aria-hidden="true" />
+              <TrendingUp size={14} style={{ color: savingsRate < 0 ? 'var(--finance-expense)' : 'var(--finance-positive)' }} strokeWidth={2.4} aria-hidden="true" />
               Savings Rate:
             </span>
-            <span className={`dqs-val ${savingsRate < 0 ? 'neg' : savingsRate >= 20 ? 'pos' : ''}`} style={{ color: savingsRate < 0 ? negativeTextColor : positiveTextColor }}>
+            <span className={`dqs-val ${periodIncome <= 0 || savingsRate === 0 ? '' : savingsRate < 0 ? 'neg' : 'pos'}`} style={{ color: periodIncome <= 0 || savingsRate === 0 ? 'var(--finance-text)' : savingsRate < 0 ? 'var(--finance-expense)' : 'var(--finance-positive)' }}>
               {periodIncome > 0 ? `${savingsRate.toFixed(1)}%` : '—'}
             </span>
             <span
-              className={`dqs-badge ${savingsRate < 0 ? 'neg' : savingsRate >= 20 ? 'pos' : 'neutral'}`}
+              className={`dqs-badge ${periodIncome <= 0 || savingsRate === 0 ? 'neutral' : savingsRate < 0 ? 'neg' : 'pos'}`}
               style={{
-                background: savingsRate < 0 ? 'rgba(239, 68, 68, 0.16)' : 'rgba(16, 185, 129, 0.16)',
-                color: savingsRate < 0 ? '#ef4444' : '#059669',
-                border: `1px solid ${savingsRate < 0 ? 'rgba(239, 68, 68, 0.35)' : 'rgba(16, 185, 129, 0.35)'}`,
+                background: periodIncome <= 0 || savingsRate === 0 ? 'var(--finance-page)' : savingsRate < 0 ? 'var(--finance-expense-tint)' : 'var(--finance-positive-tint)',
+                color: periodIncome <= 0 || savingsRate === 0 ? 'var(--finance-muted)' : savingsRate < 0 ? 'var(--finance-expense)' : 'var(--finance-positive)',
+                border: '1px solid var(--finance-border)',
                 fontWeight: 700,
               }}
             >
-              {periodIncome <= 0 ? 'No income' : savingsRate < 0 ? 'Deficit' : savingsRate >= 20 ? 'Healthy' : savingsRate > 0 ? 'Active' : 'Low'}
+              {periodIncome <= 0 ? 'No income' : savingsRate < 0 ? 'Deficit' : savingsRate > 0 ? 'Positive' : 'Break-even'}
             </span>
           </div>
 
@@ -2208,19 +2235,19 @@ export default function Dashboard() {
 
           <div className="dqs-pill">
             <span className="dqs-label">
-              <Tag size={14} style={{ color: '#8b5cf6' }} strokeWidth={2.4} aria-hidden="true" />
+              <Tag size={14} style={{ color: 'var(--finance-category)' }} strokeWidth={2.4} aria-hidden="true" />
               Top Expense:
             </span>
-            <span className="dqs-val" style={{ color: isDark ? '#f8fafc' : '#0f172a' }}>
+            <span className="dqs-val" style={{ color: topExpenseCategory ? 'var(--finance-category)' : 'var(--finance-text)' }}>
               {topExpenseCategory ? topExpenseCategory.name : '—'}
             </span>
             {topExpenseCategory ? (
               <span
                 className="dqs-badge"
                 style={{
-                  background: 'rgba(139, 92, 246, 0.14)',
-                  color: '#7c3aed',
-                  border: '1px solid rgba(139, 92, 246, 0.32)',
+                  background: 'var(--finance-category-tint)',
+                  color: 'var(--finance-category)',
+                  border: '1px solid var(--finance-border)',
                   fontWeight: 700,
                 }}
               >
@@ -2235,18 +2262,18 @@ export default function Dashboard() {
 
           <div className="dqs-pill">
             <span className="dqs-label">
-              <Zap size={14} style={{ color: '#f59e0b' }} strokeWidth={2.4} aria-hidden="true" />
+              <Zap size={14} style={{ color: 'var(--finance-spending)' }} strokeWidth={2.4} aria-hidden="true" />
               Daily Avg Spend:
             </span>
-            <span className="dqs-val" style={{ color: isDark ? '#f8fafc' : '#0f172a' }}>
+            <span className="dqs-val" style={{ color: 'var(--finance-spending)' }}>
               {formatCurrencyNode(dailyAverageSpend, safeFmt, currencySymbol)}
             </span>
             <span
               className="dqs-badge"
               style={{
-                background: 'rgba(245, 158, 11, 0.14)',
-                color: '#d97706',
-                border: '1px solid rgba(245, 158, 11, 0.32)',
+                background: 'var(--finance-spending-tint)',
+                color: 'var(--finance-spending)',
+                border: '1px solid var(--finance-border)',
                 fontWeight: 700,
               }}
             >
@@ -2254,6 +2281,8 @@ export default function Dashboard() {
             </span>
           </div>
         </motion.div>
+
+        </>}
 
         {/* ===================== Filters ===================== */}
         <motion.div

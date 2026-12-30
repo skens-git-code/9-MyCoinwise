@@ -1,0 +1,145 @@
+.mobile-utility-action { display: none; }
+
+/* The dock remains visible on tablets, so its icon system must extend past
+   the compact-dashboard breakpoint. */
+@media (max-width: 1024px) {
+  .mobile-bottom-dock .dock-item .dock-icon { color: var(--finance-muted) !important; stroke: currentColor !important; }
+  .mobile-bottom-dock .dock-item.active .dock-icon,
+  .mobile-bottom-dock .dock-item.active .dock-label { color: var(--finance-retained) !important; }
+  .mobile-bottom-dock .dock-active-dot { background: var(--finance-retained-tint) !important; box-shadow: inset 0 0 0 1px var(--finance-border) !important; }
+  .mobile-bottom-dock .dock-item:focus-visible { outline: 2px solid var(--finance-retained); outline-offset: -2px; }
+}
+
+@media (max-width: 767px) {
+  .portfolio-header {
+    padding-inline: 12px !important;
+  }
+
+  .portfolio-header .nav-container {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    gap: 8px !important;
+    min-height: 64px !important;
+    padding: 8px 16px !important;
+    border-radius: 18px !important;
+    background: var(--surface-1) !important;
+    box-shadow: none !important;
+  }
+
+  .portfolio-header .nav-brand-group {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    overflow: hidden;
+  }
+
+  .portfolio-header .mobile-header-title {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .portfolio-header .nav-container .nav-brand-group .mobile-header-title { font-size: 20px !important; font-weight: 600 !important; }
+  [data-theme='amoled'] .portfolio-header .nav-container,
+  [data-theme='dark'] .portfolio-header .nav-container { background: #0f1218 !important; border-color: #29313c !important; }
+
+  .portfolio-header .nav-actions {
+    flex: 0 0 auto !important;
+    gap: 2px !important;
+  }
+
+  .portfolio-header .nav-actions #themeToggle,
+  .portfolio-header .nav-actions .nav-btn-sync { display: none !important; }
+
+  .mobile-utility-action { display: flex; align-items: center; gap: 12px; min-height: 48px; width: 100%; padding: 12px 16px; border: 0; background: transparent; color: var(--text-primary); text-align: left; }
+
+  .portfolio-header .nav-actions > button,
+  .portfolio-header .nav-actions > .dropdown-container > button {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    border-radius: 14px !important;
+  }
+
+  .mobile-bottom-dock {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    box-sizing: border-box;
+    gap: 0 !important;
+    height: auto !important;
+    min-height: 68px !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .mobile-bottom-dock .dock-item {
+    min-width: 0 !important;
+    min-height: 52px !important;
+    padding: 4px 2px !important;
+    max-width: none !important;
+    width: 100% !important;
+    height: 56px !important;
+  }
+
+  .mobile-bottom-dock .dock-icon-wrapper {
+    width: 48px !important;
+    height: 30px !important;
+    padding: 4px !important;
+  }
+
+  .mobile-bottom-dock .dock-label {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+  }
+
+  .mobile-bottom-dock .dock-item .dock-icon { color: var(--text-secondary) !important; stroke: currentColor !important; }
+  .mobile-bottom-dock .dock-item.active .dock-icon { color: var(--brand-primary) !important; }
+
+  .mobile-bottom-dock .dock-item:focus-visible,
+  .portfolio-header .nav-actions button:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: -2px;
+  }
+
+  .mobile-bottom-dock .dock-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobile-drawer {
+    width: min(330px, calc(100vw - 32px));
+    height: 100dvh;
+    padding-top: max(20px, env(safe-area-inset-top, 0px));
+  }
+
+  .ac-panel { max-height: min(88dvh, 760px); }
+  .ac-list { min-height: 0; overscroll-behavior: contain; }
+  .ac-toolbar { flex-wrap: wrap; }
+  .ac-item-body { min-width: 0; overflow-wrap: anywhere; }
+  .ac-header { min-width: 0; }
+  .ac-title-group { min-width: 0; }
+}
+
+@media (max-width: 360px) {
+  .portfolio-header .nav-actions { gap: 0 !important; }
+  .portfolio-header .mobile-header-title { font-size: .9rem !important; }
+  .ac-header { padding-inline: 12px; gap: 6px; }
+  .ac-title-icon { display: none; }
+  .ac-mode-text { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-bottom-dock *, .mobile-drawer * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

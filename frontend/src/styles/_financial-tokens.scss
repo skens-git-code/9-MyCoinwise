@@ -1,0 +1,64 @@
+/* Dashboard financial semantics. Presentation only; values come from Dashboard. */
+:root {
+  --finance-page: #f8fafc;
+  --finance-surface: #ffffff;
+  --finance-border: #e2e8f0;
+  --finance-text: #0f172a;
+  --finance-muted: #475569;
+  --finance-positive: #047857;
+  --finance-expense: #be123c;
+  --finance-retained: #0f766e;
+  --finance-spending: #b45309;
+  --finance-category: #7c3aed;
+  --finance-analytics: #2563eb;
+  --finance-positive-tint: #e9f8f2;
+  --finance-expense-tint: #fff0f3;
+  --finance-retained-tint: #e6f6f3;
+  --finance-spending-tint: #fff5e3;
+  --finance-category-tint: #f2ecff;
+  --finance-track: #fae6e9;
+  --finance-action: #0f766e;
+  --finance-action-hover: #115e59;
+}
+
+[data-theme='amoled'],
+[data-theme='dark'] {
+  --finance-page: #0b1017;
+  --finance-surface: #131c26;
+  --finance-border: #263342;
+  --finance-text: #f1f5f9;
+  --finance-muted: #a3b2c5;
+  --finance-positive: #34d399;
+  --finance-expense: #fb7185;
+  --finance-retained: #2dd4bf;
+  --finance-spending: #fbbf24;
+  --finance-category: #a78bfa;
+  --finance-analytics: #60a5fa;
+  --finance-positive-tint: #113a34;
+  --finance-expense-tint: #3a2431;
+  --finance-retained-tint: #103a3b;
+  --finance-spending-tint: #3a321e;
+  --finance-category-tint: #302b43;
+  --finance-track: #452731;
+  --finance-action: #0f766e;
+  --finance-action-hover: #115e59;
+}
+
+.bento-dashboard {
+  --dash-card: var(--finance-surface);
+  --dash-border: var(--finance-border);
+  --dash-muted: var(--finance-muted);
+  --dash-positive-text: var(--finance-positive);
+  --dash-negative-text: var(--finance-expense);
+  .bento-balance-number.finance-positive { color: var(--finance-positive) !important; }
+  .bento-balance-number.finance-negative { color: var(--finance-expense) !important; }
+  .bento-balance-number.finance-neutral { color: var(--finance-text) !important; }
+  .bento-subcard-metric.pos { color: var(--finance-positive) !important; }
+  .bento-subcard-metric.neg { color: var(--finance-expense) !important; }
+  .bento-retention-meter .bento-subcard-metric.pos { color: var(--finance-retained) !important; }
+  .bento-retention-meter .bento-subcard-metric.neg { color: var(--finance-expense) !important; }
+  .bento-dual-track { background: var(--finance-track) !important; }
+  .bento-track-retained { background: var(--finance-positive) !important; }
+  .dashboard-quick-stats-strip .dqs-pill:nth-of-type(3) .dqs-val { color: var(--finance-category) !important; }
+  .dashboard-quick-stats-strip .dqs-pill:nth-of-type(5) .dqs-val { color: var(--finance-spending) !important; }
+}
