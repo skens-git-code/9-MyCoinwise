@@ -3,7 +3,6 @@ import React, { useState, useEffect, useMemo, useCallback, useRef, Suspense, laz
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { I18nextProvider } from 'react-i18next';
 import { MotionConfig } from 'framer-motion';
-import AppLayout from './components/AppLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 import Loader from './components/Loader';
 import { api, CURRENCIES, getStoredToken, getStoredUser } from './services/api';
@@ -41,6 +40,7 @@ const Privacy = lazy(() => import('./pages/Privacy'));
 const Reports = lazy(() => import('./pages/Reports'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const Landing = lazy(() => import('./pages/Landing/Landing'));
+const AppLayout = lazy(() => import('./components/AppLayout'));
 
 import ScrollToTop from './components/ScrollToTop';
 

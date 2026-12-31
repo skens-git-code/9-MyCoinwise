@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Cookie, ShieldCheck, X, Check, Ban } from 'lucide-react';
 import Modal from './Modal';
 import {
@@ -211,16 +210,11 @@ export default function CookieBanner() {
 
   return (
     <>
-      <AnimatePresence>
-        {showBanner && (
-          <motion.div
+      {showBanner && (
+          <div
             role="region"
             aria-label="Cookie consent banner"
             className="cookie-consent-banner"
-            initial={{ opacity: 0, y: 30, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.96 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 280 }}
             style={{
               position: 'fixed',
               zIndex: 9999,
@@ -357,9 +351,8 @@ export default function CookieBanner() {
                 </button>
               </div>
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
 
       {/* Preferences Modal (invoked from link in banner, footer, or settings) */}
       <CookiePreferencesModal

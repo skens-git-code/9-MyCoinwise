@@ -18,6 +18,7 @@
  * ————————————————————————————————————— */
 
 import React, { useState, useMemo, useCallback, useEffect, useRef, Suspense, lazy } from 'react';
+import '../styles/authenticated.scss';
 import { NavLink, useLocation, useNavigate, Outlet } from 'react-router-dom';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import throttle from 'lodash.throttle';
