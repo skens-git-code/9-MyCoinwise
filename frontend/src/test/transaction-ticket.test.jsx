@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { AppContext } from '../contexts/AppContext';
 import { ToastProvider } from '../components/ToastProvider';
 import Transactions, { cleanNoteText, formatPaymentMethod } from '../pages/Transactions';
+import * as mediaQuery from '../hooks/useMediaQuery';
 
 vi.mock('../services/api', () => ({
   api: {
@@ -49,6 +50,31 @@ describe('Paytm Transaction Ticket Component & Mobile Polish', () => {
     t: () => null,
     theme: 'light',
   };
+
+  it.each([
+    ['Edit', 'Edit Transaction'],
+    ['Duplicate', 'New Transaction'],
+  ])('closes the mobile receipt before opening the %s form', async (action, title) => {
+    const query = vi.spyOn(mediaQuery, 'useMediaQuery').mockImplementation((value) => value === '(max-width: 768px)');
+    try {
+      const { container } = render(
+        <MemoryRouter>
+          <ToastProvider>
+            <AppContext.Provider value={mockContext}>
+              <Transactions />
+            </AppContext.Provider>
+          </ToastProvider>
+        </MemoryRouter>
+      );
+      fireEvent.click(container.querySelector('.il-item'));
+      const receipt = await screen.findByRole('dialog', { name: 'Transaction Details' });
+      fireEvent.click(receipt.querySelector(`.tx-ticket-btn.${action.toLowerCase()}`));
+      expect(screen.queryByRole('dialog', { name: 'Transaction Details' })).toBeNull();
+      expect(await screen.findByRole('dialog', { name: title })).toBeInTheDocument();
+    } finally {
+      query.mockRestore();
+    }
+  });
 
   it('renders ticket receipt with notches, breakdown rows, and 2x2 action buttons when transaction is clicked', async () => {
     const { container } = render(

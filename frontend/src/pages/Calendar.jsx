@@ -837,6 +837,7 @@ export default function Calendar() {
           error?.message ||
             formatText('tx_update_failed', 'Failed to update transaction.')
         );
+        throw error;
       }
     },
     [updateTransaction, editingTransaction, showToast, closeEditTransactionModal, formatText]

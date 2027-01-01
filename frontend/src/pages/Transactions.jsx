@@ -2462,6 +2462,7 @@ export default function Transactions() {
                       onClick={() => {
                         setFormInstanceId((prev) => prev + 1);
                         setEditingTx(tx);
+                        if (isMobileModal) setSelectedTxId(null);
                       }}
                       title={tr('edit', 'Edit')}
                     >
@@ -2472,7 +2473,10 @@ export default function Transactions() {
                     <button
                       type="button"
                       className="tx-ticket-btn duplicate"
-                      onClick={() => prepareDuplicate(tx)}
+                      onClick={() => {
+                        prepareDuplicate(tx);
+                        if (isMobileModal) setSelectedTxId(null);
+                      }}
                       title={tr('duplicate', 'Duplicate')}
                     >
                       <Copy size={15} aria-hidden />

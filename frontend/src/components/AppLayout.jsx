@@ -45,6 +45,7 @@ import { CoinwiseMark } from './CoinwiseBrand';
 import NavigationProgressBar from './NavigationProgressBar';
 import { preloadRoute, getPrefetchHandlers } from '../utils/routePrefetch';
 import { notificationManager } from '../utils/notificationManager';
+import { useToast } from './ToastProvider';
 
 const CurrencyConverter = lazy(() => import('./CurrencyConverter'));
 const AlertsCenter = lazy(() => import('./AlertsCenter'));
@@ -440,6 +441,7 @@ class ErrorBoundary extends React.Component {
  * ============================== */
 
 export default function AppLayout({ children }) {
+  const { showToast } = useToast();
   const stateData = useAppState() || {};
   const actionData = useAppActions() || {};
   const contextData = { ...stateData, ...actionData };
@@ -802,11 +804,12 @@ export default function AppLayout({ children }) {
       await addTransaction(txData);
       setShowAddTx(false);
       setAddTxInstanceKey((k) => k + 1);
+      showToast('success', t?.('tx_added') || 'Transaction added.');
     } catch (err) {
       console.error('addTransaction failed:', err);
       throw err;
     }
-  }, [addTransaction]);
+  }, [addTransaction, showToast, t]);
 
   return (
     <ErrorBoundary>

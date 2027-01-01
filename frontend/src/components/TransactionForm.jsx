@@ -13,7 +13,7 @@
  * ————————————————————————————————————— */
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import {
   X,
@@ -37,6 +37,7 @@ import { useAppState, useAppActions } from '../contexts/AppContext';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import Modal from './Modal';
 import { rafThrottle } from '../utils/performanceOptimizer';
+import '../styles/_transaction-form-redesign.scss';
 
 /* —————————————————————————————————————
  * Category Options & Emojis
@@ -160,6 +161,7 @@ const formatDateForInput = (dateInput) => {
 const isTruthyBool = (v) => v === true || v === 'true' || v === 1 || v === '1';
 
 export default function TransactionForm({ isOpen = true, onClose, onSubmit, initialData = null }) {
+  const prefersReducedMotion = useReducedMotion();
   // ── Context: currency, accounts, i18n ──
   const { currency, currencyInfo, accounts = [], budgets = [] } = useAppState();
   const { t } = useAppActions();
@@ -253,6 +255,7 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
   const [showUnsavedModal, setShowUnsavedModal] = useState(false);
   const modalRef = useRef(null);
   const overlayPointerDownRef = useRef(false);
+  const errorRef = useRef(null);
   const isMountedRef = useRef(true);
 
   useEffect(() => {
@@ -439,6 +442,24 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
     containerRef: modalRef,
     closeOnEscape: !isSubmitting && !showUnsavedModal,
   });
+
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
+
+  const handleRadioKeys = useCallback((event) => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+    const options = Array.from(event.currentTarget.querySelectorAll('[role="radio"]:not(:disabled)'));
+    const current = options.indexOf(document.activeElement);
+    if (current < 0 || options.length === 0) return;
+    event.preventDefault();
+    let next = current;
+    if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = options.length - 1;
+    else next = (current + (['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : -1) + options.length) % options.length;
+    options[next].focus();
+    options[next].click();
+  }, []);
 
   /* —————————————————————————————————————
    * Amount Normalization & Preset Increments
@@ -691,6 +712,7 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
               onMouseDown={handleOverlayPointerDown}
               onTouchStart={handleOverlayPointerDown}
               onClick={handleOverlayClick}
@@ -706,10 +728,10 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                     : t?.('new_transaction') || 'New Transaction'
                 }
                 className={`modal-box glass transaction-modal type-${type}`}
-                initial={{ scale: 0.9, y: 20, opacity: 0 }}
+                initial={prefersReducedMotion ? false : { y: 12, opacity: 0 }}
                 animate={{ scale: 1, y: 0, opacity: 1 }}
-                exit={{ scale: 0.9, y: 20, opacity: 0 }}
-                transition={{ type: 'spring', damping: 24, stiffness: 320 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { y: 8, opacity: 0 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.2, ease: 'easeOut' }}
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* ── Modern Header ── */}
@@ -719,6 +741,7 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                       {isExpense ? <ArrowDownRight size={20} /> : <ArrowUpRight size={20} />}
                     </div>
                     <div className="tx-title-text">
+                      <span className="tx-header-eyebrow">TRANSACTION ENTRY</span>
                       <h3>
                         {isEditMode
                           ? t?.('edit_transaction') || 'Edit Transaction'
@@ -746,13 +769,16 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                     <AnimatePresence>
                       {error && (
                         <motion.div
+                          ref={errorRef}
+                          id="tx-form-error"
+                          tabIndex={-1}
                           role="alert"
                           aria-live="assertive"
                           aria-atomic="true"
-                          initial={{ opacity: 0, height: 0 }}
+                          initial={prefersReducedMotion ? false : { opacity: 0, height: 0 }}
                           animate={{ opacity: 1, height: 'auto' }}
                           exit={{ opacity: 0, height: 0 }}
-                          transition={{ duration: 0.18 }}
+                          transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
                           className="feedback-msg error"
                           style={{
                             background: 'rgba(239, 68, 68, 0.12)',
@@ -770,13 +796,15 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                     </AnimatePresence>
 
                     {/* ── Segmented Type Toggle ── */}
-                    <div className="tx-segmented-control" role="radiogroup" aria-label="Transaction type">
+                    <div className="tx-segmented-control" role="radiogroup" aria-label="Transaction type" onKeyDown={handleRadioKeys}>
                       <button
                         type="button"
                         role="radio"
                         aria-checked={type === 'expense'}
+                        tabIndex={type === 'expense' ? 0 : -1}
                         className={`tx-segmented-btn ${type === 'expense' ? 'active' : ''}`}
                         onClick={() => handleTypeToggle('expense')}
+                        disabled={isSubmitting}
                       >
                         <ArrowDownRight size={16} aria-hidden="true" />
                         <span>{t?.('expense_label') || 'Expense'}</span>
@@ -785,8 +813,10 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                         type="button"
                         role="radio"
                         aria-checked={type === 'income'}
+                        tabIndex={type === 'income' ? 0 : -1}
                         className={`tx-segmented-btn ${type === 'income' ? 'active' : ''}`}
                         onClick={() => handleTypeToggle('income')}
+                        disabled={isSubmitting}
                       >
                         <ArrowUpRight size={16} aria-hidden="true" />
                         <span>{t?.('income_label') || 'Income'}</span>
@@ -796,16 +826,18 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                         className={`tx-segmented-slider ${type}`}
                         style={{
                           width: 'calc(50% - 4px)',
+                          left: 4,
                         }}
-                        animate={{ left: isExpense ? 4 : 'calc(50%)' }}
-                        transition={{ type: 'spring', damping: 28, stiffness: 380 }}
+                        initial={false}
+                        animate={{ x: isExpense ? '0%' : '100%' }}
+                        transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: 'easeOut' }}
                       />
                     </div>
 
                     {/* ── Hero Amount Card ── */}
                     <div className={`tx-hero-amount ${type}`}>
                       <div className="tx-amount-label-row">
-                        <span className="tx-field-label">{t?.('amount') || 'Amount'}</span>
+                        <label htmlFor="tx-amount" className="tx-field-label">{t?.('amount') || 'Amount'}</label>
                         <span className="tx-currency-badge">
                           {currSymbol} {currency}
                         </span>
@@ -815,6 +847,7 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                           {currSymbol}
                         </span>
                         <input
+                          id="tx-amount"
                           type="text"
                           value={amount}
                           onChange={handleAmountChange}
@@ -823,6 +856,8 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                           disabled={isSubmitting}
                           aria-label={`${t?.('amount') || 'Amount'} in ${currSymbol}`}
                           aria-required="true"
+                          aria-invalid={Boolean(error && /amount|number/i.test(error))}
+                          aria-describedby={error && /amount|number/i.test(error) ? 'tx-form-error' : undefined}
                           className="tx-amount-input"
                           inputMode="decimal"
                         />
@@ -894,6 +929,8 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                           }}
                           disabled={isSubmitting}
                           aria-required="true"
+                          aria-invalid={Boolean(error && /category/i.test(error))}
+                          aria-describedby={error && /category/i.test(error) ? 'tx-form-error' : undefined}
                           className="tx-select-input"
                         >
                           <option value="">
@@ -943,6 +980,7 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                         className="tx-cat-chips-scroll"
                         role="radiogroup"
                         aria-label="Quick presets"
+                        onKeyDown={handleRadioKeys}
                       >
                         {popularCategories.map((catName) => {
                           const isSelected = !isCustomCategory && category === catName;
@@ -952,6 +990,7 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                               type="button"
                               role="radio"
                               aria-checked={isSelected}
+                              tabIndex={isSelected || (!category && !isCustomCategory && catName === popularCategories[0]) ? 0 : -1}
                               className={`tx-cat-chip ${isSelected ? 'active' : ''} ${type}`}
                               onClick={() => {
                                 setIsCustomCategory(false);
@@ -970,6 +1009,7 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                           type="button"
                           role="radio"
                           aria-checked={isCustomCategory}
+                          tabIndex={isCustomCategory ? 0 : -1}
                           className={`tx-cat-chip ${isCustomCategory ? 'active' : ''} ${type}`}
                           onClick={() => {
                             setIsCustomCategory(true);
@@ -1013,11 +1053,12 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                         </div>
 
                         {/* Quick preset chips */}
-                        <div className="tx-cat-chips-scroll" role="radiogroup" aria-label="Budget Link presets" style={{ marginBottom: 8 }}>
+                        <div className="tx-cat-chips-scroll" role="radiogroup" aria-label="Budget Link presets" onKeyDown={handleRadioKeys} style={{ marginBottom: 8 }}>
                           <button
                             type="button"
                             role="radio"
                             aria-checked={!budgetCategory || budgetCategory === 'auto'}
+                            tabIndex={!budgetCategory || !['Wealth', 'Subscription', 'Subscriptions', 'none'].includes(budgetCategory) ? 0 : -1}
                             className={`tx-cat-chip ${(!budgetCategory || budgetCategory === 'auto') ? 'active' : ''} expense`}
                             onClick={() => { setBudgetCategory('auto'); setBudgetId(''); }}
                             disabled={isSubmitting}
@@ -1030,6 +1071,7 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                             type="button"
                             role="radio"
                             aria-checked={budgetCategory === 'Wealth'}
+                            tabIndex={budgetCategory === 'Wealth' ? 0 : -1}
                             className={`tx-cat-chip ${budgetCategory === 'Wealth' ? 'active' : ''} expense`}
                             onClick={() => { setBudgetCategory('Wealth'); setBudgetId(''); }}
                             disabled={isSubmitting}
@@ -1043,6 +1085,7 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                             type="button"
                             role="radio"
                             aria-checked={budgetCategory === 'Subscription' || budgetCategory === 'Subscriptions'}
+                            tabIndex={budgetCategory === 'Subscription' || budgetCategory === 'Subscriptions' ? 0 : -1}
                             className={`tx-cat-chip ${budgetCategory === 'Subscription' || budgetCategory === 'Subscriptions' ? 'active' : ''} expense`}
                             onClick={() => { setBudgetCategory('Subscriptions'); setBudgetId(''); }}
                             disabled={isSubmitting}
@@ -1056,6 +1099,7 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                             type="button"
                             role="radio"
                             aria-checked={budgetCategory === 'none'}
+                            tabIndex={budgetCategory === 'none' ? 0 : -1}
                             className={`tx-cat-chip ${budgetCategory === 'none' ? 'active' : ''} expense`}
                             onClick={() => { setBudgetCategory('none'); setBudgetId(''); }}
                             disabled={isSubmitting}
@@ -1127,6 +1171,7 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                           <button
                             type="button"
                             className={`tx-date-ghost-btn ${isToday ? 'active' : ''}`}
+                            aria-pressed={isToday}
                             onClick={handleSetToday}
                             disabled={isSubmitting}
                           >
@@ -1135,6 +1180,7 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                           <button
                             type="button"
                             className={`tx-date-ghost-btn ${isYesterday ? 'active' : ''}`}
+                            aria-pressed={isYesterday}
                             onClick={handleSetYesterday}
                             disabled={isSubmitting}
                           >
@@ -1143,7 +1189,6 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                         </div>
                       </div>
                       <div className="tx-input-with-icon">
-                        <CalendarIcon size={16} className="tx-input-lead-icon" aria-hidden="true" />
                         <input
                           id="tx-date-input"
                           type="date"
@@ -1152,7 +1197,9 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                           onChange={(e) => setDate(e.target.value)}
                           disabled={isSubmitting}
                           aria-required="true"
-                          className="date-input tx-input-pl"
+                          aria-invalid={Boolean(error && /date/i.test(error))}
+                          aria-describedby={error && /date/i.test(error) ? 'tx-form-error' : undefined}
+                          className="date-input"
                         />
                       </div>
                     </div>
@@ -1192,6 +1239,8 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                         className={`tx-more-toggle-btn ${isMoreOpen ? 'open' : ''}`}
                         onClick={() => setIsMoreOpen((prev) => !prev)}
                         aria-expanded={isMoreOpen}
+                        aria-controls="tx-more-details"
+                        disabled={isSubmitting}
                       >
                         <div className="tx-more-toggle-left">
                           <SlidersHorizontal size={14} />
@@ -1211,11 +1260,12 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                       <AnimatePresence>
                         {isMoreOpen && (
                           <motion.div
+                            id="tx-more-details"
                             className="tx-more-content"
-                            initial={{ height: 0, opacity: 0 }}
+                            initial={prefersReducedMotion ? false : { height: 0, opacity: 0 }}
                             animate={{ height: 'auto', opacity: 1 }}
                             exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                            transition={{ duration: prefersReducedMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
                           >
                             <div className="tx-more-grid">
                               {/* Account */}
@@ -1399,6 +1449,7 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
                       type="submit"
                       className={`btn-submit-tx ${type}`}
                       disabled={isSubmitting}
+                      aria-busy={isSubmitting}
                     >
                       {isSubmitting ? (
                         <div className="spinner-dots" />

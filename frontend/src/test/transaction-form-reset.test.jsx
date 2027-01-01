@@ -297,4 +297,37 @@ describe('TransactionForm Reset on Reopen (Bug #1 Fix)', () => {
     expect(screen.getByLabelText(/category/i).value).toBe('');
     expect(screen.getByText('Choose Category')).toBeInTheDocument();
   });
+
+  it('supports keyboard selection of transaction type', () => {
+    render(
+      <AppStateContext.Provider value={mockState}>
+        <AppActionsContext.Provider value={mockActions}>
+          <TransactionForm isOpen onClose={vi.fn()} onSubmit={vi.fn()} />
+        </AppActionsContext.Provider>
+      </AppStateContext.Provider>
+    );
+
+    const expense = screen.getByRole('radio', { name: /expense/i });
+    expense.focus();
+    fireEvent.keyDown(expense, { key: 'ArrowRight' });
+    const income = screen.getByRole('radio', { name: /income/i });
+    expect(income).toHaveAttribute('aria-checked', 'true');
+    expect(income).toHaveFocus();
+  });
+
+  it('focuses the validation message and associates it with the amount', async () => {
+    render(
+      <AppStateContext.Provider value={mockState}>
+        <AppActionsContext.Provider value={mockActions}>
+          <TransactionForm isOpen onClose={vi.fn()} onSubmit={vi.fn()} />
+        </AppActionsContext.Provider>
+      </AppStateContext.Provider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /add expense/i }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveFocus();
+    expect(screen.getByPlaceholderText('0.00')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByPlaceholderText('0.00')).toHaveAttribute('aria-describedby', 'tx-form-error');
+  });
 });
