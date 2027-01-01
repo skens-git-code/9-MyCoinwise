@@ -71,6 +71,14 @@ const auth = require('../middleware/auth');
 const { logger } = require('../utils/logger');
 const { dedupeTransactions } = require('../utils/transactionIntegrity');
 const { normalizeCurrency, convertToCurrency } = require('../utils/currency');
+const { toMinorUnits, fromMinorUnits, roundMoney } = require('../utils/money');
+const { reconcileUserLedger } = require('../services/ledgerReconciliation');
+const { withMongoTransaction } = require('../utils/withTransaction');
+const {
+  IdempotencyKey,
+  hashIdempotencyPayload,
+  sanitizeIdempotencyKey,
+} = require('../models/IdempotencyKey');
 const { parseStatement, IMPORT_LIMIT, toIsoDay } = require('../services/statementParser');
 const { sanitizeReceiptUrl } = require('../services/statement/receiptStorage');
 
@@ -343,8 +351,9 @@ const getTransactionBalance = async (userId, { session } = {}) => {
   const transactionQuery = Transaction.find({
       user_id: new mongoose.Types.ObjectId(String(userId)),
       is_deleted: { $ne: true },
+      entry_kind: { $ne: 'transfer' },
     })
-      .select('type amount currency account_id date import_fingerprint recurrence_instance_key category merchant note')
+      .select('type amount amount_minor currency account_id date entry_kind import_fingerprint recurrence_instance_key category merchant note')
       .lean();
   const accountQuery = Account.find({ user_id: userId }).select('_id currency').lean();
   // MongoDB transactions do not support parallel operations on one session.
@@ -355,16 +364,22 @@ const getTransactionBalance = async (userId, { session } = {}) => {
   const accountCurrencies = new Map(
     (accounts || []).map((account) => [String(account._id), normalizeCurrency(account.currency, displayCurrency)])
   );
-  const balance = dedupeTransactions(transactions, { excludeFuture: true }).reduce((sum, transaction) => {
+  // Sum in integer minor units to prevent IEEE 754 drift across large ledgers.
+  let balanceMinor = 0;
+  for (const transaction of dedupeTransactions(transactions, { excludeFuture: true })) {
+    if (transaction.entry_kind === 'transfer') continue;
     const sourceCurrency = normalizeCurrency(
       transaction.currency || accountCurrencies.get(String(transaction.account_id || '')),
       displayCurrency
     );
-    const amount = convertToCurrency(transaction.amount, sourceCurrency, displayCurrency);
+    const minor = transaction.amount_minor != null && sourceCurrency === displayCurrency
+      ? transaction.amount_minor
+      : toMinorUnits(convertToCurrency(transaction.amount, sourceCurrency, displayCurrency), displayCurrency);
     const type = String(transaction.type || '').trim().toLowerCase();
-    return sum + (type === 'income' ? amount : type === 'expense' ? -amount : 0);
-  }, 0);
-  return Number(balance.toFixed(2));
+    if (type === 'income') balanceMinor += minor;
+    else if (type === 'expense') balanceMinor -= minor;
+  }
+  return fromMinorUnits(balanceMinor, displayCurrency);
 };
 
 // ── Calculate signed amount in user's display currency ──
@@ -390,30 +405,68 @@ const getTransactionSignedAmountForUser = async (
 // Future-dated transactions (allowed up to the 1-day grace window) are not
 // counted until their day arrives — matching getTransactionBalance,
 // which uses excludeFuture: true.
-const adjustUserBalanceIncrementally = async (userId, signedDelta, txnDate = null) => {
+const adjustUserBalanceIncrementally = async (userId, signedDelta, txnDate = null, { session, currency = 'INR' } = {}) => {
   if (!mongoose.isValidObjectId(userId)) return 0;
+  const queryOpts = session ? { session } : {};
   if (txnDate && txnDate.getTime() > Date.now()) {
-    // Do not adjust the cached balance for future transactions yet.
-    const user = await User.findById(userId).select('balance').lean();
-    return Number((user?.balance || 0).toFixed(2));
+    const user = await User.findById(userId).select('balance').session(session || null).lean();
+    return roundMoney(user?.balance || 0, currency);
   }
-  if (!Number.isFinite(signedDelta) || Math.abs(signedDelta) < 1e-9) {
-    const user = await User.findById(userId).select('balance').lean();
-    return Number((user?.balance || 0).toFixed(2));
+  const deltaMinor = toMinorUnits(signedDelta, currency);
+  const delta = fromMinorUnits(deltaMinor, currency);
+  if (!Number.isFinite(delta) || deltaMinor === 0) {
+    const user = await User.findById(userId).select('balance').session(session || null).lean();
+    return roundMoney(user?.balance || 0, currency);
   }
-  const delta = Math.round(signedDelta * 100) / 100;
-  const updatedUser = await User.findByIdAndUpdate(
-    userId,
-    { $inc: { balance: delta } },
-    { new: true }
-  ).select('balance').lean();
-  return Number((updatedUser?.balance || 0).toFixed(2));
+  // Keep authoritative minor-unit field aligned alongside legacy Number field.
+  const current = await User.findById(userId).select('balance balance_minor').session(session || null).lean();
+  const baseMinor = current?.balance_minor != null
+    ? current.balance_minor
+    : toMinorUnits(current?.balance || 0, currency);
+  const nextMinor = baseMinor + deltaMinor;
+  const nextMajor = fromMinorUnits(nextMinor, currency);
+  await User.updateOne(
+    { _id: userId },
+    { $set: { balance: nextMajor, balance_minor: nextMinor } },
+    queryOpts
+  );
+  return nextMajor;
+};
+
+// ── Exact minor-unit balance adjustment for an Account (no float $inc) ──
+const adjustAccountBalanceMinor = async (accountId, userId, signedDelta, accountCurrency, { session } = {}) => {
+  const acc = await Account.findOne({ _id: accountId, user_id: userId })
+    .select('current_balance current_balance_minor currency')
+    .session(session || null)
+    .lean();
+  if (!acc) return null;
+  const cur = normalizeCurrency(accountCurrency || acc.currency);
+  const deltaMinor = toMinorUnits(signedDelta, cur);
+  if (deltaMinor === 0) return acc.current_balance;
+  const baseMinor = acc.current_balance_minor != null
+    ? acc.current_balance_minor
+    : toMinorUnits(acc.current_balance || 0, cur);
+  const nextMinor = baseMinor + deltaMinor;
+  const nextMajor = fromMinorUnits(nextMinor, cur);
+  await Account.updateOne(
+    { _id: accountId, user_id: userId },
+    { $set: { current_balance: nextMajor, current_balance_minor: nextMinor } },
+    session ? { session } : {}
+  );
+  return nextMajor;
 };
 
 // ── Recalculate and persist the user's cached balance (Reconciliation) ──
 const syncUserBalance = async (userId, { session } = {}) => {
+  const owner = await User.findById(userId).select('currency').session(session || null).lean();
+  const displayCurrency = normalizeCurrency(owner?.currency);
   const balance = await getTransactionBalance(userId, { session });
-  await User.findByIdAndUpdate(userId, { $set: { balance } }, session ? { session } : {});
+  const balanceMinor = toMinorUnits(balance, displayCurrency);
+  await User.findByIdAndUpdate(
+    userId,
+    { $set: { balance, balance_minor: balanceMinor } },
+    session ? { session } : {}
+  );
   return balance;
 };
 
@@ -421,7 +474,7 @@ const syncUserBalance = async (userId, { session } = {}) => {
 // Runs in parallel; skips invalid ids instead of throwing.
 // Converts each transaction's amount into the account's currency so mixed-currency
 // accounts reconcile with accurate balances matching incremental adjustments.
-const syncAccountBalances = async (userId, accountIds = []) => {
+const syncAccountBalances = async (userId, accountIds = [], { session } = {}) => {
   if (!userId) throw new Error('syncAccountBalances requires a userId.');
   if (!mongoose.isValidObjectId(userId)) return;
 
@@ -429,50 +482,63 @@ const syncAccountBalances = async (userId, accountIds = []) => {
     (id) => mongoose.isValidObjectId(id)
   );
 
-  await Promise.all(
-    uniqueIds.map(async (accountId) => {
-      const account = await Account.findOne({
-        _id: accountId,
-        user_id: userId,
-      }).select('initial_balance currency');
-      if (!account) return;
-
-      const accountCurrency = normalizeCurrency(account.currency);
-
-      const transactions = await Transaction.find({
-        account_id: accountId,
-        user_id: userId,
-        is_deleted: { $ne: true },
-        date: { $lte: new Date() }, // keep account balance consistent with user balance
-      }).select('type amount currency').lean();
-
-      let income = 0;
-      let expense = 0;
-
-      for (const t of transactions) {
-        const txCurrency = normalizeCurrency(t.currency, accountCurrency);
-        const amt = convertToCurrency(Number(t.amount) || 0, txCurrency, accountCurrency);
-        const lowerType = String(t.type || '').toLowerCase();
-        if (lowerType === 'income') {
-          income += amt;
-        } else if (lowerType === 'expense') {
-          expense += amt;
-        }
-      }
-
-      const balance = Number(
-        (
-          Number(account.initial_balance || 0) +
-          income -
-          expense
-        ).toFixed(2)
-      );
-      await Account.updateOne(
-        { _id: accountId, user_id: userId },
-        { $set: { current_balance: balance } }
-      );
+  const syncOne = async (accountId) => {
+    const account = await Account.findOne({
+      _id: accountId,
+      user_id: userId,
     })
-  );
+      .select('initial_balance currency')
+      .session(session || null)
+      .lean();
+    if (!account) return;
+
+    const accountCurrency = normalizeCurrency(account.currency);
+
+    const transactions = await Transaction.find({
+      account_id: accountId,
+      user_id: userId,
+      is_deleted: { $ne: true },
+    })
+      .select('type amount currency account_id date import_fingerprint recurrence_instance_key category merchant note')
+      .session(session || null)
+      .lean();
+
+    const deduped = dedupeTransactions(transactions, { excludeFuture: true });
+    let incomeMinor = 0;
+    let expenseMinor = 0;
+
+    for (const t of deduped) {
+      const txCurrency = normalizeCurrency(t.currency, accountCurrency);
+      const amt = convertToCurrency(Number(t.amount) || 0, txCurrency, accountCurrency);
+      const minor = toMinorUnits(amt, accountCurrency);
+      const lowerType = String(t.type || '').toLowerCase();
+      if (lowerType === 'income') {
+        incomeMinor += minor;
+      } else if (lowerType === 'expense') {
+        expenseMinor += minor;
+      }
+    }
+
+    const initialMinor = account.initial_balance_minor != null
+      ? account.initial_balance_minor
+      : toMinorUnits(Number(account.initial_balance || 0), accountCurrency);
+    const nextMinor = initialMinor + incomeMinor - expenseMinor;
+    const balance = fromMinorUnits(nextMinor, accountCurrency);
+    await Account.updateOne(
+      { _id: accountId, user_id: userId },
+      { $set: { current_balance: balance, current_balance_minor: nextMinor } },
+      session ? { session } : {}
+    );
+  };
+
+  // MongoDB transactions prohibit parallel ops on a single session.
+  if (session) {
+    for (const accountId of uniqueIds) {
+      await syncOne(accountId);
+    }
+  } else {
+    await Promise.all(uniqueIds.map(syncOne));
+  }
 };
 
 /* —————————————————————————————————————
@@ -517,13 +583,16 @@ const nextOccurrence = (date, interval) => {
 // index on { user_id, recurrence_instance_key } in models/Transaction.js
 // strengthens the guarantee at the DB level.
 const processRecurringForUser = async (userId) => {
+  const { result } = await withMongoTransaction(async (session) => {
+  // Serialize ledger writers that use this lock before taking their snapshot.
+  await User.updateOne({ _id: userId }, { $inc: { ledger_revision: 1 } }, { session });
   const now = new Date();
   const templates = await Transaction.find({
     user_id: userId,
     is_recurring: true,
     is_deleted: { $ne: true },
     recurrence_interval: { $ne: null },
-  }).select('+recurrence_instance_key');
+  }).select('+recurrence_instance_key').session(session);
 
   let created = 0;
   let hasMore = false;
@@ -531,7 +600,7 @@ const processRecurringForUser = async (userId) => {
   let userTxCount = await Transaction.countDocuments({
     user_id: userId,
     is_deleted: { $ne: true },
-  });
+  }).session(session);
 
   for (const template of templates) {
     if (userTxCount >= USER_TRANSACTION_LIMIT) break;
@@ -548,7 +617,7 @@ const processRecurringForUser = async (userId) => {
         .toISOString()
         .slice(0, 10)}`;
 
-      try {
+      {
         const result = await Transaction.updateOne(
           { user_id: userId, recurrence_instance_key: instanceKey },
           {
@@ -577,17 +646,13 @@ const processRecurringForUser = async (userId) => {
               ],
             },
           },
-          { upsert: true }
+          { upsert: true, session }
         );
 
         if (result.upsertedCount > 0) {
           created += 1;
           userTxCount += 1;
         }
-      } catch (err) {
-        // Duplicate key on recurrence_instance_key: another request
-        // won the race. Not an error.
-        if (err?.code !== 11000) throw err;
       }
 
       occurrence = nextOccurrence(occurrence, template.recurrence_interval);
@@ -606,10 +671,12 @@ const processRecurringForUser = async (userId) => {
   }
 
   if (created > 0) {
-    await syncUserBalance(userId);
-    await syncAccountBalances(userId, [...affectedAccountIds]);
+    await syncUserBalance(userId, { session });
+    await syncAccountBalances(userId, [...affectedAccountIds], { session });
   }
   return { created, hasMore };
+  });
+  return result;
 };
 
 /* —————————————————————————————————————
@@ -763,7 +830,11 @@ router.post('/statement/import', async (req, res) => {
       .map((item) => String(item.import_fingerprint || ''))
       .filter(Boolean);
 
-    const [existingDocs, owner] = await Promise.all([
+    const requestedAccountIds = [...new Set(requested
+      .map((item) => item?.account_id)
+      .filter((id) => mongoose.isValidObjectId(id))
+      .map(String))];
+    const [existingDocs, owner, ownedAccounts] = await Promise.all([
       Transaction.find({
         user_id: req.userId,
         import_fingerprint: { $in: fingerprints },
@@ -771,11 +842,14 @@ router.post('/statement/import', async (req, res) => {
         .select('import_fingerprint')
         .lean(),
       User.findById(req.userId).select('currency').lean(),
+      Account.find({ _id: { $in: requestedAccountIds }, user_id: req.userId })
+        .select('_id').lean(),
     ]);
     const existing = new Set(existingDocs.map((tx) => tx.import_fingerprint));
+    const ownedAccountIds = new Set(ownedAccounts.map((account) => String(account._id)));
 
     // ── Filter and normalize the batch ──
-    const batchKeys = new Set();
+    const batchFingerprints = new Set();
     const accepted = [];
     const defaultCurrency = normalizeCurrency(owner?.currency);
     let skipped = 0;
@@ -791,20 +865,14 @@ router.post('/statement/import', async (req, res) => {
       const validation = validateTransactionPayload(safeItem);
       const merchant = cleanText(item.merchant || item.receiver_name).slice(0, 150) || null;
       const fingerprint = String(item.import_fingerprint || '').slice(0, 64);
-      const itemAccountId = validation.account_id || (mongoose.isValidObjectId(item.account_id) ? item.account_id : null);
-      const key = [
-        validation.parsedDate?.toISOString().slice(0, 10),
-        item.type,
-        validation.numericAmount?.toFixed(2),
-        normalizeForMatch(merchant || item.note),
-        itemAccountId || '',
-      ].join('|');
+      const itemAccountId = validation.account_id || null;
 
       if (
         validation.error ||
         !fingerprint ||
         existing.has(fingerprint) ||
-        batchKeys.has(key)
+        batchFingerprints.has(fingerprint) ||
+        (itemAccountId && !ownedAccountIds.has(String(itemAccountId)))
       ) {
         skipped += 1;
         continue;
@@ -815,7 +883,7 @@ router.post('/statement/import', async (req, res) => {
         continue;
       }
 
-      batchKeys.add(key);
+      batchFingerprints.add(fingerprint);
       accepted.push({
         user_id: req.userId,
         account_id: itemAccountId,
@@ -834,6 +902,7 @@ router.post('/statement/import', async (req, res) => {
         transaction_number: cleanText(item.transaction_number || item.external_reference).slice(0, 100) || null,
         external_reference: cleanText(item.external_reference || item.transaction_number).slice(0, 150) || null,
         import_fingerprint: fingerprint,
+        import_identity_version: item.import_identity_version === 1 ? 1 : null,
         import_source: cleanText(item.import_source || 'bank_statement').slice(0, 40),
         receipt_url: validation.receipt_url || null,
         audit_logs: [{ action: 'Imported from bank statement', timestamp: new Date() }],
@@ -850,45 +919,9 @@ router.post('/statement/import', async (req, res) => {
       });
     }
 
-    // ── Second-pass dedup against existing rows in the same window (scoped to account) ──
-    const dates = accepted.map((tx) => tx.date.getTime());
-    const existingTransactions = await Transaction.find({
-      user_id: req.userId,
-      is_deleted: { $ne: true },
-      date: {
-        $gte: new Date(Math.min(...dates) - 24 * 60 * 60 * 1000),
-        $lte: new Date(Math.max(...dates) + 24 * 60 * 60 * 1000),
-      },
-    })
-      .select('date type amount merchant note account_id')
-      .lean();
-
-    const existingKeys = new Set(
-      existingTransactions.map((tx) =>
-        [
-          String(tx.account_id || ''),
-          new Date(tx.date).toISOString().slice(0, 10),
-          tx.type,
-          Number(tx.amount).toFixed(2),
-          normalizeForMatch(tx.merchant || tx.note),
-        ].join('|')
-      )
-    );
-
-    const newTransactions = accepted.filter((tx) => {
-      const key = [
-        String(tx.account_id || ''),
-        tx.date.toISOString().slice(0, 10),
-        tx.type,
-        tx.amount.toFixed(2),
-        normalizeForMatch(tx.merchant || tx.note),
-      ].join('|');
-      if (existingKeys.has(key)) {
-        skipped += 1;
-        return false;
-      }
-      return true;
-    });
+    // A matching date, amount, and merchant is not a duplicate. Two real bank
+    // entries can share all three; only the row fingerprint is an identity.
+    const newTransactions = accepted;
 
     if (!newTransactions.length) {
       return res.json({
@@ -898,45 +931,32 @@ router.post('/statement/import', async (req, res) => {
       });
     }
 
-    // ── Insert and refresh balances ──
-    let created = [];
-    try {
-      created = await Transaction.insertMany(newTransactions, { ordered: false });
-    } catch (insertError) {
-      if (Array.isArray(insertError.insertedDocs)) {
-        created = insertError.insertedDocs;
-      }
-      logger.warn('Statement import: insertMany encountered partial failure', {
-        userId: req.userId,
-        err: insertError.message,
-      });
-    }
-
-    const insertFailures = newTransactions.length - created.length;
-    if (insertFailures > 0) {
-      skipped += insertFailures;
-      logger.warn('Statement import: insertMany partially failed', {
-        userId: req.userId,
-        insertFailures,
-      });
-    }
-
-    const balance = await syncUserBalance(req.userId);
-
-    // Sync current_balance for all accounts touched by this import
-    const affectedAccountIds = [
-      ...new Set(created.map((tx) => tx.account_id).filter(Boolean).map(String)),
-    ];
-    if (affectedAccountIds.length > 0) {
-      await syncAccountBalances(req.userId, affectedAccountIds);
-    }
+    // Lock the user's ledger before rechecking fingerprints. Concurrent imports
+    // conflict on this document and retry against the committed ledger.
+    const { result: committed } = await withMongoTransaction(async (session) => {
+      await User.updateOne({ _id: req.userId }, { $inc: { ledger_revision: 1 } }, { session });
+      const latestCount = await Transaction.countDocuments({ user_id: req.userId, is_deleted: { $ne: true } }).session(session);
+      const latest = await Transaction.find({
+        user_id: req.userId,
+        import_fingerprint: { $in: newTransactions.map((tx) => tx.import_fingerprint) },
+      }).select('import_fingerprint').session(session).lean();
+      const seen = new Set(latest.map((tx) => tx.import_fingerprint));
+      const pending = newTransactions.filter((tx) => !seen.has(tx.import_fingerprint))
+        .slice(0, Math.max(0, USER_TRANSACTION_LIMIT - latestCount));
+      const created = pending.length ? await Transaction.insertMany(pending, { session, ordered: true }) : [];
+      const balance = created.length ? await syncUserBalance(req.userId, { session }) : null;
+      const affectedAccountIds = [...new Set(created.map((tx) => tx.account_id).filter(Boolean).map(String))];
+      if (affectedAccountIds.length) await syncAccountBalances(req.userId, affectedAccountIds, { session });
+      return { created: created.length, balance, count: latestCount + created.length };
+    });
+    skipped += newTransactions.length - committed.created;
 
     return res.status(201).json({
-      created: created.length,
+      created: committed.created,
       skipped,
-      balance,
-      userLimitReached: (currentCount + created.length) >= USER_TRANSACTION_LIMIT,
-      message: `${created.length} transaction(s) added to wallet.${skipped ? ` (${skipped} skipped)` : ''}`,
+      balance: committed.balance,
+      userLimitReached: committed.count >= USER_TRANSACTION_LIMIT,
+      message: `${committed.created} transaction(s) added to wallet.${skipped ? ` (${skipped} skipped)` : ''}`,
     });
   } catch (error) {
     logger.error('Statement import failed:', error);
@@ -1029,29 +1049,371 @@ router.post('/bulk-delete', async (req, res) => {
       return res.status(400).json({ error: 'No valid transaction IDs provided' });
     }
 
-    // ── Snapshot affected accounts before removal ──
-    const affectedAccountIds = await Transaction.find({
-      _id: { $in: validIds },
-      user_id: req.userId,
-    }).distinct('account_id');
+    // ── Snapshot affected accounts, delete, and reconcile atomically ──
+    const { result: committed } = await withMongoTransaction(async (session) => {
+      const sOpt = session ? { session } : {};
+      const affectedAccountIds = await Transaction.find({
+        _id: { $in: validIds },
+        user_id: req.userId,
+      })
+        .session(session || null)
+        .distinct('account_id');
 
-    // ── Permanently delete all matching documents ──
-    const result = await Transaction.deleteMany(
-      { _id: { $in: validIds }, user_id: req.userId }
-    );
+      const result = await Transaction.deleteMany(
+        { _id: { $in: validIds }, user_id: req.userId },
+        sOpt
+      );
 
-    // ── Refresh balances ──
-    const balance = await syncUserBalance(req.userId);
-    await syncAccountBalances(req.userId, affectedAccountIds);
+      const balance = await syncUserBalance(req.userId, { session });
+      await syncAccountBalances(req.userId, affectedAccountIds, { session });
 
-    return res.json({
-      balance,
-      deletedCount: result.deletedCount,
-      message: `${result.deletedCount} transactions permanently deleted`,
+      return {
+        balance,
+        deletedCount: result.deletedCount,
+        message: `${result.deletedCount} transactions permanently deleted`,
+      };
     });
+
+    return res.json(committed);
   } catch (error) {
     logger.error('[Transactions] bulk-delete error:', error);
     return res.status(500).json({ error: 'Unable to delete transactions.' });
+  }
+});
+
+// A missing key is not proof that an in-flight transaction rolled back. The
+// caller must keep the same key when retrying an uncertain operation.
+const OPERATION_STATUS_SCOPES = new Set([
+  'POST:/api/transactions',
+  'POST:/api/transactions/transfer',
+  'POST:/api/transactions/:id/reverse',
+]);
+
+router.get('/operation-status/:key', async (req, res) => {
+  const key = sanitizeIdempotencyKey(req.params.key);
+  if (!key) return res.status(400).json({ error: 'Invalid operation key.' });
+  const requestedScope = String(req.query.scope || 'POST:/api/transactions');
+  if (!OPERATION_STATUS_SCOPES.has(requestedScope)) {
+    return res.status(400).json({ error: 'Invalid operation scope.' });
+  }
+  try {
+    const record = await IdempotencyKey.findOne({
+      user_id: req.userId, scope: requestedScope, key,
+    }).select('status status_code response_body expires_at').lean();
+    if (!record) return res.status(404).json({ status: 'unknown', message: 'No completed operation was found. An in-flight operation may still commit; retry only with the same key.' });
+    return res.json({ status: record.status, statusCode: record.status_code, result: record.status === 'completed' ? record.response_body : null, expiresAt: record.expires_at });
+  } catch (error) {
+    logger.error('[Transactions] operation status lookup error:', { errorType: error.name });
+    return res.status(503).json({ error: 'Unable to determine operation status.' });
+  }
+});
+
+/* —————————————————————————————————————
+ * GET /reconcile/:userId
+ * Read-only exact minor-unit ledger reconciliation report.
+ * Never mutates stored records.
+ * ————————————————————————————————————— */
+router.get('/reconcile/:userId', checkOwnership('userId'), async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.userId)) {
+    return res.status(400).json({ error: 'Invalid user ID.' });
+  }
+  if (String(req.userId) !== String(req.params.userId)) {
+    return res.status(403).json({ error: 'Forbidden.' });
+  }
+  try {
+    const report = await reconcileUserLedger(req.params.userId);
+    return res.json(report);
+  } catch (error) {
+    logger.error('[Transactions] reconcile error:', error);
+    return res.status(500).json({ error: 'Unable to reconcile ledger.' });
+  }
+});
+
+/* —————————————————————————————————————
+ * POST /transfer
+ * Atomic two-sided account transfer (debit source, credit destination).
+ * Excluded from user income/expense/net balance totals.
+ * Supports durable Idempotency-Key inside the same MongoDB transaction.
+ * ————————————————————————————————————— */
+router.post('/transfer', async (req, res) => {
+  const idempKey = sanitizeIdempotencyKey(req.header('Idempotency-Key'));
+  if (req.header('Idempotency-Key') && !idempKey) {
+    return res.status(400).json({ error: 'Invalid Idempotency-Key.' });
+  }
+  const { from_account_id, to_account_id, amount, date, note } = req.body || {};
+  const numericAmount = parseTransactionAmount(amount);
+  if (!from_account_id || !to_account_id || !mongoose.isValidObjectId(from_account_id) || !mongoose.isValidObjectId(to_account_id)) {
+    return res.status(400).json({ error: 'Valid source and destination account IDs are required.' });
+  }
+  if (String(from_account_id) === String(to_account_id)) {
+    return res.status(400).json({ error: 'Source and destination accounts must be different.' });
+  }
+  if (numericAmount === null) {
+    return res.status(400).json({ error: 'Amount must be a positive number with at most 2 decimals.' });
+  }
+  const parsedDate = parseTransactionDate(date);
+  if (!parsedDate || isFutureDate(parsedDate)) {
+    return res.status(400).json({ error: 'Transfer date must be valid and not in the future.' });
+  }
+
+  const scope = 'POST:/api/transactions/transfer';
+  const requestHash = idempKey ? hashIdempotencyPayload({ from_account_id, to_account_id, amount: numericAmount, date: parsedDate.toISOString(), note: note ? String(note).trim() : null }) : null;
+  const idempQuery = { user_id: req.userId, scope, key: idempKey };
+  const replayExisting = async () => {
+    const existing = await IdempotencyKey.findOne(idempQuery).lean();
+    if (!existing) return false;
+    if (existing.request_hash !== requestHash) {
+      res.status(422).json({ error: 'Idempotency-Key was already used with a different request payload.', code: 'IDEMPOTENCY_KEY_REUSED' });
+    } else if (existing.status === 'completed' && existing.response_body) {
+      res.status(existing.status_code || 200).json({ ...existing.response_body, idempotentReplay: true });
+    } else {
+      res.status(409).json({ error: 'A matching transfer is already being processed.', code: 'IDEMPOTENCY_CONFLICT' });
+    }
+    return true;
+  };
+
+  try {
+    if (idempKey && await replayExisting()) return;
+
+    const { result: outcome } = await withMongoTransaction(async (session) => {
+      const sOpt = session ? { session } : {};
+      let idempRecordId = null;
+      if (idempKey) {
+        const [record] = await IdempotencyKey.create([{ ...idempQuery, request_hash: requestHash, status: 'processing' }], sOpt);
+        idempRecordId = record._id;
+      }
+
+      const fromAcc = await Account.findOne({ _id: from_account_id, user_id: req.userId }).session(session || null).lean();
+      const toAcc = await Account.findOne({ _id: to_account_id, user_id: req.userId }).session(session || null).lean();
+      if (!fromAcc || !toAcc) {
+        return { abort: true, status: 404, body: { error: 'Source or destination account not found.' } };
+      }
+
+      const fromCurrency = normalizeCurrency(fromAcc.currency);
+      const toCurrency = normalizeCurrency(toAcc.currency);
+      const debitMinor = toMinorUnits(numericAmount, fromCurrency);
+      const creditAmount = roundMoney(convertToCurrency(numericAmount, fromCurrency, toCurrency), toCurrency);
+      const creditMinor = toMinorUnits(creditAmount, toCurrency);
+      const transferGroupId = `TRF-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+      const cleanNote = note ? String(note).trim().slice(0, 500) : null;
+
+      await User.updateOne({ _id: req.userId }, { $inc: { ledger_revision: 1 } }, sOpt);
+
+      const [debitTx] = await Transaction.create([{
+        user_id: req.userId,
+        account_id: fromAcc._id,
+        counterparty_account_id: toAcc._id,
+        type: 'expense',
+        entry_kind: 'transfer',
+        transfer_group_id: transferGroupId,
+        category: 'Transfer',
+        amount: numericAmount,
+        amount_minor: debitMinor,
+        currency: fromCurrency,
+        date: parsedDate,
+        note: cleanNote || `Transfer to ${toAcc.name}`,
+        payment_method: 'bank_transfer',
+        transaction_number: `${transferGroupId}-OUT`,
+        audit_logs: [{ action: 'Transfer Out', timestamp: new Date() }],
+      }], sOpt);
+
+      const [creditTx] = await Transaction.create([{
+        user_id: req.userId,
+        account_id: toAcc._id,
+        counterparty_account_id: fromAcc._id,
+        type: 'income',
+        entry_kind: 'transfer',
+        transfer_group_id: transferGroupId,
+        category: 'Transfer',
+        amount: creditAmount,
+        amount_minor: creditMinor,
+        currency: toCurrency,
+        date: parsedDate,
+        note: cleanNote || `Transfer from ${fromAcc.name}`,
+        payment_method: 'bank_transfer',
+        transaction_number: `${transferGroupId}-IN`,
+        audit_logs: [{ action: 'Transfer In', timestamp: new Date() }],
+      }], sOpt);
+
+      if (parsedDate.getTime() <= Date.now()) {
+        const fromBaseMinor = fromAcc.current_balance_minor != null ? fromAcc.current_balance_minor : toMinorUnits(fromAcc.current_balance || 0, fromCurrency);
+        const toBaseMinor = toAcc.current_balance_minor != null ? toAcc.current_balance_minor : toMinorUnits(toAcc.current_balance || 0, toCurrency);
+        const nextFromMinor = fromBaseMinor - debitMinor;
+        const nextToMinor = toBaseMinor + creditMinor;
+        await Account.updateOne(
+          { _id: fromAcc._id, user_id: req.userId },
+          { $set: { current_balance: fromMinorUnits(nextFromMinor, fromCurrency), current_balance_minor: nextFromMinor } },
+          sOpt
+        );
+        await Account.updateOne(
+          { _id: toAcc._id, user_id: req.userId },
+          { $set: { current_balance: fromMinorUnits(nextToMinor, toCurrency), current_balance_minor: nextToMinor } },
+          sOpt
+        );
+      }
+
+      const payload = {
+        transfer_group_id: transferGroupId,
+        debit_transaction: typeof debitTx.toJSON === 'function' ? debitTx.toJSON() : debitTx,
+        credit_transaction: typeof creditTx.toJSON === 'function' ? creditTx.toJSON() : creditTx,
+        message: 'Transfer completed',
+      };
+
+      if (idempRecordId) {
+        await IdempotencyKey.updateOne(
+          { _id: idempRecordId },
+          { $set: { status: 'completed', status_code: 201, response_body: payload } },
+          sOpt
+        );
+      }
+
+      return { abort: false, status: 201, body: payload };
+    });
+
+    if (outcome.abort && idempKey) {
+      await IdempotencyKey.deleteOne({ ...idempQuery, status: 'processing' }).catch(() => {});
+    }
+    return res.status(outcome.status).json(outcome.body);
+  } catch (error) {
+    if (idempKey && error?.code === 11000) {
+      if (await replayExisting()) return;
+    }
+    logger.error('[Transactions] transfer error:', error);
+    return res.status(500).json({ error: 'Unable to complete transfer.' });
+  }
+});
+
+/* —————————————————————————————————————
+ * POST /:id/reverse
+ * Atomic reversal entry linked to an original standard/refund transaction.
+ * Prevents double reversal at both app and DB index levels.
+ * ————————————————————————————————————— */
+router.post('/:id/reverse', async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ error: 'Invalid transaction ID.' });
+  }
+  const idempKey = sanitizeIdempotencyKey(req.header('Idempotency-Key'));
+  if (req.header('Idempotency-Key') && !idempKey) {
+    return res.status(400).json({ error: 'Invalid Idempotency-Key.' });
+  }
+  const reason = req.body?.reason ? String(req.body.reason).trim().slice(0, 300) : null;
+  const scope = 'POST:/api/transactions/:id/reverse';
+  const requestHash = idempKey ? hashIdempotencyPayload({ target_id: String(req.params.id), reason }) : null;
+  const idempQuery = { user_id: req.userId, scope, key: idempKey };
+  const replayExisting = async () => {
+    const existing = await IdempotencyKey.findOne(idempQuery).lean();
+    if (!existing) return false;
+    if (existing.request_hash !== requestHash) {
+      res.status(422).json({ error: 'Idempotency-Key was already used with a different request payload.', code: 'IDEMPOTENCY_KEY_REUSED' });
+    } else if (existing.status === 'completed' && existing.response_body) {
+      res.status(existing.status_code || 200).json({ ...existing.response_body, idempotentReplay: true });
+    } else {
+      res.status(409).json({ error: 'A matching reversal is already being processed.', code: 'IDEMPOTENCY_CONFLICT' });
+    }
+    return true;
+  };
+
+  try {
+    if (idempKey && await replayExisting()) return;
+
+    const { result: outcome } = await withMongoTransaction(async (session) => {
+      const sOpt = session ? { session } : {};
+      let idempRecordId = null;
+      if (idempKey) {
+        const [record] = await IdempotencyKey.create([{ ...idempQuery, request_hash: requestHash, status: 'processing' }], sOpt);
+        idempRecordId = record._id;
+      }
+
+      const original = await Transaction.findOne({ _id: req.params.id, user_id: req.userId, is_deleted: { $ne: true } })
+        .session(session || null)
+        .lean();
+      if (!original) {
+        return { abort: true, status: 404, body: { error: 'Transaction not found.' } };
+      }
+      if (original.entry_kind === 'transfer') {
+        return { abort: true, status: 400, body: { error: 'Transfer legs must be reversed as a paired transfer group, not individually.' } };
+      }
+      if (original.entry_kind === 'reversal') {
+        return { abort: true, status: 400, body: { error: 'A reversal entry cannot be reversed again.' } };
+      }
+      const alreadyReversed = await Transaction.exists({ user_id: req.userId, reversal_of: original._id }).session(session || null);
+      if (alreadyReversed) {
+        return { abort: true, status: 409, body: { error: 'This transaction has already been reversed.', code: 'ALREADY_REVERSED' } };
+      }
+
+      const owner = await User.findById(req.userId).select('currency').session(session || null).lean();
+      const userCurrency = normalizeCurrency(owner?.currency);
+      const txCurrency = normalizeCurrency(original.currency, userCurrency);
+      const revType = original.type === 'income' ? 'expense' : 'income';
+      const revMinor = original.amount_minor != null ? original.amount_minor : toMinorUnits(original.amount, txCurrency);
+
+      await User.updateOne({ _id: req.userId }, { $inc: { ledger_revision: 1 } }, sOpt);
+
+      const [reversalTx] = await Transaction.create([{
+        user_id: req.userId,
+        account_id: original.account_id || null,
+        type: revType,
+        entry_kind: 'reversal',
+        reversal_of: original._id,
+        category: original.category,
+        amount: original.amount,
+        amount_minor: revMinor,
+        currency: txCurrency,
+        date: new Date(),
+        note: reason || `Reversal of ${original.transaction_number || original.category}`,
+        merchant: original.merchant || null,
+        payment_method: original.payment_method || 'other',
+        transaction_number: `REV-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+        audit_logs: [{ action: 'Reversal Created', timestamp: new Date(), details: { reversal_of: String(original._id) } }],
+      }], sOpt);
+
+      const signed = await getTransactionSignedAmountForUser(req.userId, reversalTx, userCurrency);
+      const balance = await adjustUserBalanceIncrementally(req.userId, signed, reversalTx.date, { session, currency: userCurrency });
+
+      if (reversalTx.account_id) {
+        const acc = await Account.findOne({ _id: reversalTx.account_id, user_id: req.userId }).select('currency current_balance current_balance_minor').session(session || null).lean();
+        if (acc) {
+          const accCurrency = normalizeCurrency(acc.currency, userCurrency);
+          const accDeltaMinor = toMinorUnits(convertToCurrency(reversalTx.amount, txCurrency, accCurrency), accCurrency) * (revType === 'income' ? 1 : -1);
+          const accBaseMinor = acc.current_balance_minor != null ? acc.current_balance_minor : toMinorUnits(acc.current_balance || 0, accCurrency);
+          const nextAccMinor = accBaseMinor + accDeltaMinor;
+          await Account.updateOne(
+            { _id: acc._id, user_id: req.userId },
+            { $set: { current_balance: fromMinorUnits(nextAccMinor, accCurrency), current_balance_minor: nextAccMinor } },
+            sOpt
+          );
+        }
+      }
+
+      const payload = {
+        transaction: typeof reversalTx.toJSON === 'function' ? reversalTx.toJSON() : reversalTx,
+        reversal_of: String(original._id),
+        balance,
+        message: 'Transaction reversed',
+      };
+
+      if (idempRecordId) {
+        await IdempotencyKey.updateOne(
+          { _id: idempRecordId },
+          { $set: { status: 'completed', status_code: 201, response_body: payload } },
+          sOpt
+        );
+      }
+
+      return { abort: false, status: 201, body: payload };
+    });
+
+    if (outcome.abort && idempKey) {
+      await IdempotencyKey.deleteOne({ ...idempQuery, status: 'processing' }).catch(() => {});
+    }
+    return res.status(outcome.status).json(outcome.body);
+  } catch (error) {
+    if (error?.code === 11000) {
+      if (idempKey && await replayExisting()) return;
+      return res.status(409).json({ error: 'This transaction has already been reversed.', code: 'ALREADY_REVERSED' });
+    }
+    logger.error('[Transactions] reverse error:', error);
+    return res.status(500).json({ error: 'Unable to reverse transaction.' });
   }
 });
 
@@ -1197,47 +1559,62 @@ router.get('/:userId', checkOwnership('userId'), async (req, res) => {
  * Create a new transaction.
  * ————————————————————————————————————— */
 router.post('/', async (req, res) => {
+  const idempKey = sanitizeIdempotencyKey(req.header('Idempotency-Key'));
+  if (req.header('Idempotency-Key') && !idempKey) {
+    return res.status(400).json({ error: 'Invalid Idempotency-Key.' });
+  }
+  const requestHash = idempKey ? hashIdempotencyPayload(req.body) : null;
+  const idempQuery = { user_id: req.userId, scope: 'POST:/api/transactions', key: idempKey };
+  const replayExisting = async () => {
+    const existing = await IdempotencyKey.findOne(idempQuery).lean();
+    if (!existing) return false;
+    if (existing.request_hash !== requestHash) {
+      res.status(422).json({ error: 'Idempotency-Key was already used with a different request payload.', code: 'IDEMPOTENCY_KEY_REUSED' });
+    } else if (existing.status === 'completed' && existing.response_body) {
+      res.status(existing.status_code || 200).json({ ...existing.response_body, idempotentReplay: true });
+    } else {
+      res.status(409).json({ error: 'A matching request is already being processed. Please wait.', code: 'IDEMPOTENCY_CONFLICT' });
+    }
+    return true;
+  };
+
   try {
-    // ── Validate the payload ──
+    // ── Validate payload before reserving idempotency lock ──
     const validation = validateTransactionPayload(req.body);
     if (validation.error) return res.status(400).json({ error: validation.error });
 
-    // ── Enforce 1,000 transactions limit per user ──
-    const userTxCount = await Transaction.countDocuments({
-      user_id: req.userId,
-      is_deleted: { $ne: true },
-    });
+    if (idempKey && await replayExisting()) return;
+
+    // ── Pre-validate ownership/limit in parallel OUTSIDE the transaction ──
+    const [userTxCount, selectedAccount, selectedBudget, owner] = await Promise.all([
+      Transaction.countDocuments({
+        user_id: req.userId,
+        is_deleted: { $ne: true },
+      }),
+      validation.account_id
+        ? Account.findOne({ _id: validation.account_id, user_id: req.userId }).select('currency').lean()
+        : Promise.resolve(null),
+      validation.budget_id
+        ? Budget.findOne({ _id: validation.budget_id, user_id: req.userId }).select('_id').lean()
+        : Promise.resolve(null),
+      User.findById(req.userId).select('currency').lean(),
+    ]);
+
     if (userTxCount >= USER_TRANSACTION_LIMIT) {
       return res.status(400).json({
         error: `Maximum limit of ${USER_TRANSACTION_LIMIT} transactions per user reached. Please delete older transactions to create new ones.`,
       });
     }
 
-    // ── Resolve the account (when provided) ──
-    let selectedAccount = null;
-    if (validation.account_id) {
-      selectedAccount = await Account.findOne({
-        _id: validation.account_id,
-        user_id: req.userId,
-      }).select('currency').lean();
-      if (!selectedAccount) {
-        return res.status(400).json({ error: 'Selected account was not found.' });
-      }
+    if (validation.account_id && !selectedAccount) {
+      return res.status(400).json({ error: 'Selected account was not found.' });
     }
 
-    // ── Resolve the budget (when provided) ──
-    if (validation.budget_id) {
-      const selectedBudget = await Budget.findOne({
-        _id: validation.budget_id,
-        user_id: req.userId,
-      }).lean();
-      if (!selectedBudget) {
-        return res.status(400).json({ error: 'Selected budget was not found.' });
-      }
+    if (validation.budget_id && !selectedBudget) {
+      return res.status(400).json({ error: 'Selected budget was not found.' });
     }
 
-    // ── Determine the effective currency ──
-    const owner = await User.findById(req.userId).select('currency').lean();
+    const userDisplayCurrency = normalizeCurrency(owner?.currency);
     const transactionCurrency = normalizeCurrency(
       validation.currency || selectedAccount?.currency || owner?.currency
     );
@@ -1245,12 +1622,12 @@ router.post('/', async (req, res) => {
     const generatedTxNumber = validation.transaction_number ||
       `CW-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 
-    // ── Persist the transaction ──
-    const transaction = await Transaction.create({
+    const txDocPayload = {
       user_id: req.userId,
       type: req.body.type,
       category: req.body.category.trim(),
       amount: validation.numericAmount,
+      amount_minor: toMinorUnits(validation.numericAmount, transactionCurrency),
       currency: transactionCurrency,
       date: validation.parsedDate,
       note: req.body.note ? String(req.body.note).trim() : null,
@@ -1271,30 +1648,72 @@ router.post('/', async (req, res) => {
       is_split: validation.is_split,
       split_details: validation.split_details,
       audit_logs: [{ action: 'Created', timestamp: new Date() }],
+    };
+
+    // ── Atomic MongoDB multi-document transaction (sequential ops per driver spec) ──
+    const { result: committed } = await withMongoTransaction(async (session) => {
+      // Reservation and completed response commit with the ledger mutation.
+      // An aborted transaction leaves no new processing reservation behind.
+      let idempRecordId = null;
+      if (idempKey) {
+        const [record] = await IdempotencyKey.create([{ ...idempQuery, request_hash: requestHash, status: 'processing' }], { session });
+        idempRecordId = record._id;
+      }
+      const createdDocs = session
+        ? await Transaction.create([txDocPayload], { session })
+        : await Transaction.create([txDocPayload]);
+      const transaction = createdDocs[0];
+
+      const signedAmount = await getTransactionSignedAmountForUser(
+        req.userId,
+        transaction,
+        userDisplayCurrency
+      );
+      const balance = await adjustUserBalanceIncrementally(
+        req.userId,
+        signedAmount,
+        transaction.date,
+        { session, currency: userDisplayCurrency }
+      );
+
+      if (transaction.account_id && transaction.date.getTime() <= Date.now()) {
+        const accountCurrency = normalizeCurrency(selectedAccount?.currency, userDisplayCurrency);
+        const convertedToAccount = convertToCurrency(transaction.amount, transactionCurrency, accountCurrency);
+        const accountSigned = transaction.type === 'income' ? convertedToAccount : -convertedToAccount;
+        await adjustAccountBalanceMinor(
+          transaction.account_id,
+          req.userId,
+          accountSigned,
+          accountCurrency,
+          { session }
+        );
+      }
+
+      const serializedTx = typeof transaction.toJSON === 'function' ? transaction.toJSON() : transaction;
+      const payload = { transaction: serializedTx, balance, message: 'Transaction added' };
+
+      if (idempRecordId) {
+        await IdempotencyKey.updateOne(
+          { _id: idempRecordId },
+          { $set: { status: 'completed', status_code: 201, response_body: payload } },
+          session ? { session } : {}
+        );
+      }
+
+      return payload;
     });
 
-    // ── Refresh cached balances incrementally (O(1)) ──
-    const userDisplayCurrency = normalizeCurrency(owner?.currency);
-    const signedAmount = await getTransactionSignedAmountForUser(
-      req.userId,
-      transaction,
-      userDisplayCurrency
-    );
-    const balance = await adjustUserBalanceIncrementally(req.userId, signedAmount, transaction.date);
-    if (transaction.account_id && transaction.date.getTime() <= Date.now()) {
-      const accountCurrency = normalizeCurrency(selectedAccount?.currency, userDisplayCurrency);
-      const convertedToAccount = convertToCurrency(transaction.amount, transactionCurrency, accountCurrency);
-      const accountDelta = transaction.type === 'income' ? convertedToAccount : -convertedToAccount;
-      // Scoped by user_id: `account_id` is ownership-verified above, but the
-      // filter keeps the write safe even if that check ever regresses.
-      await Account.updateOne(
-        { _id: transaction.account_id, user_id: req.userId },
-        { $inc: { current_balance: Math.round(accountDelta * 100) / 100 } }
-      );
-    }
-
-    return res.status(201).json({ transaction, balance, message: 'Transaction added' });
+    return res.status(201).json(committed);
   } catch (error) {
+    const unknownCommit = typeof error?.hasErrorLabel === 'function' && error.hasErrorLabel('UnknownTransactionCommitResult');
+    if (idempKey && (error?.code === 11000 || unknownCommit)) {
+      try {
+        if (await replayExisting()) return;
+      } catch (lookupError) {
+        logger.warn('[Transactions] idempotency lookup failed', { errorType: lookupError.name });
+      }
+      if (unknownCommit) return res.status(503).json({ error: 'The save outcome is still being determined. Retry with the same idempotency key.', code: 'IDEMPOTENCY_OUTCOME_UNKNOWN' });
+    }
     logger.error('[Transactions] create error:', error);
     if (error?.name === 'ValidationError') {
       const details = Object.values(error.errors || {}).map((e) => e.message).filter(Boolean);
@@ -1318,174 +1737,159 @@ router.put('/:id', async (req, res) => {
   }
 
   try {
-    // ── Load the transaction ──
-    const t = await Transaction.findOne({
-      _id: req.params.id,
-      is_deleted: { $ne: true },
-    });
-    if (!t) return res.status(404).json({ error: 'Transaction not found' });
+    // ── Execute read + validation + write + balance delta inside ONE snapshot-isolated transaction ──
+    const { result: outcome } = await withMongoTransaction(async (session) => {
+      const sOpt = session ? { session } : {};
+      const t = await Transaction.findOne({
+        _id: req.params.id,
+        is_deleted: { $ne: true },
+      }).session(session || null);
+      if (!t) return { status: 404, body: { error: 'Transaction not found' } };
 
-    // ── Verify ownership (String vs String handles ObjectId ids) ──
-    if (String(t.user_id) !== String(req.userId)) {
-      return res.status(403).json({ error: 'Access denied' });
-    }
-
-    // Merge incoming fields with existing values so partial updates
-    // still pass full-payload validation.
-    const next = { ...req.body };
-    if (next.type === undefined) next.type = t.type;
-    if (next.category === undefined) next.category = t.category;
-    if (next.amount === undefined) next.amount = t.amount;
-    if (next.date === undefined) next.date = t.date;
-    if (next.account_id === undefined) next.account_id = t.account_id;
-
-    const validation = validateTransactionPayload(next);
-    if (validation.error) return res.status(400).json({ error: validation.error });
-
-    // ── Resolve the (possibly changed) account ──
-    let selectedAccount = null;
-    if (validation.account_id) {
-      selectedAccount = await Account.findOne({
-        _id: validation.account_id,
-        user_id: req.userId,
-      }).select('currency').lean();
-      if (!selectedAccount) {
-        return res.status(400).json({ error: 'Selected account was not found.' });
+      if (String(t.user_id) !== String(req.userId)) {
+        return { status: 403, body: { error: 'Access denied' } };
       }
-    }
 
-    // ── Resolve the budget (when provided) ──
-    if (validation.budget_id) {
-      const selectedBudget = await Budget.findOne({
-        _id: validation.budget_id,
-        user_id: req.userId,
-      }).lean();
-      if (!selectedBudget) {
-        return res.status(400).json({ error: 'Selected budget was not found.' });
+      const next = { ...req.body };
+      if (next.type === undefined) next.type = t.type;
+      if (next.category === undefined) next.category = t.category;
+      if (next.amount === undefined) next.amount = t.amount;
+      if (next.date === undefined) next.date = t.date;
+      if (next.account_id === undefined) next.account_id = t.account_id;
+
+      const validation = validateTransactionPayload(next);
+      if (validation.error) return { status: 400, body: { error: validation.error } };
+
+      // Sequential session reads (MongoDB prohibits parallel ops on a single session)
+      const selectedAccount = validation.account_id
+        ? await Account.findOne({ _id: validation.account_id, user_id: req.userId })
+            .select('currency')
+            .session(session || null)
+            .lean()
+        : null;
+      if (validation.account_id && !selectedAccount) {
+        return { status: 400, body: { error: 'Selected account was not found.' } };
       }
-    }
 
-    // ── Determine the effective currency ──
-    const owner = await User.findById(req.userId).select('currency').lean();
-    const transactionCurrency = normalizeCurrency(
-      validation.currency || selectedAccount?.currency || t.currency || owner?.currency
-    );
+      if (validation.budget_id) {
+        const selectedBudget = await Budget.findOne({ _id: validation.budget_id, user_id: req.userId })
+          .select('_id')
+          .session(session || null)
+          .lean();
+        if (!selectedBudget) {
+          return { status: 400, body: { error: 'Selected budget was not found.' } };
+        }
+      }
 
-    const previousDate = t.date;
-    const previousAccountId = t.account_id;
-    const oldType = t.type;
-    const oldAmount = t.amount;
-    const oldCurrency = t.currency;
+      const owner = await User.findById(req.userId)
+        .select('currency')
+        .session(session || null)
+        .lean();
 
-    // ── Apply the changes ──
-    t.type = next.type;
-    t.amount = validation.numericAmount;
-    t.currency = transactionCurrency;
-    t.category = next.category.trim();
-    t.note =
-      next.note !== undefined ? (next.note ? String(next.note).trim() : null) : t.note;
-    t.date = validation.parsedDate;
-    t.account_id = validation.account_id || null;
+      const transactionCurrency = normalizeCurrency(
+        validation.currency || selectedAccount?.currency || t.currency || owner?.currency
+      );
 
-    if (validation.merchant !== undefined) t.merchant = validation.merchant;
-    if (validation.bank_name !== undefined) t.bank_name = validation.bank_name;
-    if (validation.sender_name !== undefined) t.sender_name = validation.sender_name;
-    if (validation.receiver_name !== undefined) t.receiver_name = validation.receiver_name;
-    if (validation.tags !== undefined) t.tags = validation.tags;
-    if (validation.payment_method !== undefined) t.payment_method = validation.payment_method;
-    if (validation.transaction_number !== undefined) t.transaction_number = validation.transaction_number;
-    if (validation.is_recurring !== undefined) t.is_recurring = validation.is_recurring;
-    if (validation.recurrence_interval !== undefined) t.recurrence_interval = validation.recurrence_interval;
-    if (validation.recurrence_ends_at !== undefined) t.recurrence_ends_at = validation.recurrence_ends_at;
-    if (validation.is_split !== undefined) t.is_split = validation.is_split;
-    if (validation.split_details !== undefined) t.split_details = validation.split_details;
-    if (validation.budget_category !== undefined) t.budget_category = validation.budget_category;
-    if (validation.budget_id !== undefined) t.budget_id = validation.budget_id;
-    if (validation.receipt_url !== undefined) t.receipt_url = validation.receipt_url;
+      const previousDate = t.date;
+      const previousAccountId = t.account_id;
+      const oldType = t.type;
+      const oldAmount = t.amount;
+      const oldCurrency = t.currency;
 
-    // Defensive: legacy documents may not have audit_logs yet.
-    if (!Array.isArray(t.audit_logs)) t.audit_logs = [];
-    t.audit_logs.push({ action: 'Updated', timestamp: new Date() });
-    if (t.audit_logs.length > 50) {
-      t.audit_logs = t.audit_logs.slice(-50);
-    }
+      t.type = next.type;
+      t.amount = validation.numericAmount;
+      t.amount_minor = toMinorUnits(validation.numericAmount, transactionCurrency);
+      t.currency = transactionCurrency;
+      t.category = next.category.trim();
+      t.note =
+        next.note !== undefined ? (next.note ? String(next.note).trim() : null) : t.note;
+      t.date = validation.parsedDate;
+      t.account_id = validation.account_id || null;
 
-    await t.save();
+      if (validation.merchant !== undefined) t.merchant = validation.merchant;
+      if (validation.bank_name !== undefined) t.bank_name = validation.bank_name;
+      if (validation.sender_name !== undefined) t.sender_name = validation.sender_name;
+      if (validation.receiver_name !== undefined) t.receiver_name = validation.receiver_name;
+      if (validation.tags !== undefined) t.tags = validation.tags;
+      if (validation.payment_method !== undefined) t.payment_method = validation.payment_method;
+      if (validation.transaction_number !== undefined) t.transaction_number = validation.transaction_number;
+      if (validation.is_recurring !== undefined) t.is_recurring = validation.is_recurring;
+      if (validation.recurrence_interval !== undefined) t.recurrence_interval = validation.recurrence_interval;
+      if (validation.recurrence_ends_at !== undefined) t.recurrence_ends_at = validation.recurrence_ends_at;
+      if (validation.is_split !== undefined) t.is_split = validation.is_split;
+      if (validation.split_details !== undefined) t.split_details = validation.split_details;
+      if (validation.budget_category !== undefined) t.budget_category = validation.budget_category;
+      if (validation.budget_id !== undefined) t.budget_id = validation.budget_id;
+      if (validation.receipt_url !== undefined) t.receipt_url = validation.receipt_url;
 
-    // ── Refresh cached balances incrementally (O(1)) ──
-    const userDisplayCurrency = normalizeCurrency(owner?.currency);
-    const oldWasPast = previousDate.getTime() <= Date.now();
-    const newIsPast = t.date.getTime() <= Date.now();
+      if (!Array.isArray(t.audit_logs)) t.audit_logs = [];
+      t.audit_logs.push({ action: 'Updated', timestamp: new Date() });
+      if (t.audit_logs.length > 50) {
+        t.audit_logs = t.audit_logs.slice(-50);
+      }
 
-    const oldSigned = await getTransactionSignedAmountForUser(
-      req.userId,
-      {
-        type: oldType,
-        amount: oldAmount,
-        currency: oldCurrency,
-      },
-      userDisplayCurrency
-    );
-    const newSigned = await getTransactionSignedAmountForUser(
-      req.userId,
-      t,
-      userDisplayCurrency
-    );
+      const userDisplayCurrency = normalizeCurrency(owner?.currency);
+      const oldWasPast = previousDate.getTime() <= Date.now();
+      const newIsPast = t.date.getTime() <= Date.now();
 
-    const effOldSigned = oldWasPast ? oldSigned : 0;
-    const effNewSigned = newIsPast ? newSigned : 0;
-    const delta = effNewSigned - effOldSigned;
-    const balance = await adjustUserBalanceIncrementally(req.userId, delta, null);
+      const oldSigned = await getTransactionSignedAmountForUser(
+        req.userId,
+        { type: oldType, amount: oldAmount, currency: oldCurrency },
+        userDisplayCurrency
+      );
+      const newSigned = await getTransactionSignedAmountForUser(req.userId, t, userDisplayCurrency);
+      const delta = roundMoney((newIsPast ? newSigned : 0) - (oldWasPast ? oldSigned : 0), userDisplayCurrency);
 
-    // Update account balances incrementally with currency conversion and past/future transition tracking
-    const oldAccId = previousAccountId ? String(previousAccountId) : null;
-    const newAccId = t.account_id ? String(t.account_id) : null;
+      const oldAccId = previousAccountId ? String(previousAccountId) : null;
+      const newAccId = t.account_id ? String(t.account_id) : null;
 
-    let oldAccountCurrency = userDisplayCurrency;
-    if (oldAccId) {
-      if (oldAccId === newAccId && selectedAccount) {
-        oldAccountCurrency = normalizeCurrency(selectedAccount.currency, userDisplayCurrency);
+      let oldAccountCurrency = userDisplayCurrency;
+      if (oldAccId) {
+        if (oldAccId === newAccId && selectedAccount) {
+          oldAccountCurrency = normalizeCurrency(selectedAccount.currency, userDisplayCurrency);
+        } else {
+          const oldAccDoc = await Account.findOne({ _id: oldAccId, user_id: req.userId })
+            .select('currency')
+            .session(session || null)
+            .lean();
+          oldAccountCurrency = normalizeCurrency(oldAccDoc?.currency, userDisplayCurrency);
+        }
+      }
+      const newAccountCurrency = normalizeCurrency(selectedAccount?.currency, userDisplayCurrency);
+
+      const oldConverted = convertToCurrency(oldAmount, oldCurrency, oldAccountCurrency);
+      const oldAccSigned = oldType === 'income' ? oldConverted : -oldConverted;
+      const newConverted = convertToCurrency(t.amount, t.currency, newAccountCurrency);
+      const newAccSigned = t.type === 'income' ? newConverted : -newConverted;
+
+      await t.save(sOpt);
+      // Exclude transfer legs from User.balance adjustments.
+      const isTransferLeg = t.entry_kind === 'transfer';
+      const balance = isTransferLeg
+        ? roundMoney((await User.findById(req.userId).select('balance').session(session || null).lean())?.balance || 0, userDisplayCurrency)
+        : await adjustUserBalanceIncrementally(req.userId, delta, null, {
+            session,
+            currency: userDisplayCurrency,
+          });
+
+      if (oldAccId === newAccId && oldAccId) {
+        const accDelta = (newIsPast ? newAccSigned : 0) - (oldWasPast ? oldAccSigned : 0);
+        if (toMinorUnits(accDelta, oldAccountCurrency) !== 0) {
+          await adjustAccountBalanceMinor(oldAccId, req.userId, accDelta, oldAccountCurrency, { session });
+        }
       } else {
-        const oldAccDoc = await Account.findOne({ _id: oldAccId, user_id: req.userId }).select('currency').lean();
-        oldAccountCurrency = normalizeCurrency(oldAccDoc?.currency, userDisplayCurrency);
+        if (oldAccId && oldWasPast) {
+          await adjustAccountBalanceMinor(oldAccId, req.userId, -oldAccSigned, oldAccountCurrency, { session });
+        }
+        if (newAccId && newIsPast) {
+          await adjustAccountBalanceMinor(newAccId, req.userId, newAccSigned, newAccountCurrency, { session });
+        }
       }
-    }
-    const newAccountCurrency = normalizeCurrency(selectedAccount?.currency, userDisplayCurrency);
 
-    const oldConverted = convertToCurrency(oldAmount, oldCurrency, oldAccountCurrency);
-    const oldAccSigned = oldType === 'income' ? oldConverted : -oldConverted;
+      return { status: 200, body: { transaction: t, balance, message: 'Transaction updated' } };
+    });
 
-    const newConverted = convertToCurrency(t.amount, t.currency, newAccountCurrency);
-    const newAccSigned = t.type === 'income' ? newConverted : -newConverted;
-
-    if (oldAccId === newAccId && oldAccId) {
-      const effOldAcc = oldWasPast ? oldAccSigned : 0;
-      const effNewAcc = newIsPast ? newAccSigned : 0;
-      const accDelta = Math.round((effNewAcc - effOldAcc) * 100) / 100;
-      if (accDelta !== 0) {
-        await Account.updateOne(
-          { _id: oldAccId, user_id: req.userId },
-          { $inc: { current_balance: accDelta } }
-        );
-      }
-    } else {
-      if (oldAccId && oldWasPast) {
-        // SECURITY: the PREVIOUS account id comes from the stored document and
-        // was never ownership-checked, so it must be scoped here.
-        await Account.updateOne(
-          { _id: oldAccId, user_id: req.userId },
-          { $inc: { current_balance: Math.round(-oldAccSigned * 100) / 100 } }
-        );
-      }
-      if (newAccId && newIsPast) {
-        await Account.updateOne(
-          { _id: newAccId, user_id: req.userId },
-          { $inc: { current_balance: Math.round(newAccSigned * 100) / 100 } }
-        );
-      }
-    }
-
-    return res.json({ transaction: t, balance, message: 'Transaction updated' });
+    return res.status(outcome.status).json(outcome.body);
   } catch (error) {
     logger.error('[Transactions] update error:', error);
     if (error?.name === 'ValidationError') {
@@ -1511,9 +1915,58 @@ router.delete('/:id', async (req, res) => {
   }
 
   try {
-    // ── Atomically remove the document with ownership check ──
-    const t = await Transaction.findOneAndDelete({ _id: req.params.id, user_id: req.userId });
-    if (!t) {
+    // ── Pre-fetch owner currency for minor-unit precision ──
+    const ownerDoc = await User.findById(req.userId).select('currency').lean();
+    const userDisplayCurrency = normalizeCurrency(ownerDoc?.currency);
+
+    // ── Atomically delete transaction + reverse user/account balances ──
+    const { result: txOutcome } = await withMongoTransaction(async (session) => {
+      const sOpt = session ? { session } : {};
+      const deleted = await Transaction.findOneAndDelete(
+        { _id: req.params.id, user_id: req.userId },
+        sOpt
+      );
+      if (!deleted) return { notFound: true };
+
+      const isTransferLeg = deleted.entry_kind === 'transfer';
+      const oldSigned = isTransferLeg
+        ? 0
+        : await getTransactionSignedAmountForUser(
+            req.userId,
+            deleted,
+            userDisplayCurrency
+          );
+
+      if (deleted.account_id && deleted.date && deleted.date.getTime() <= Date.now()) {
+        const accountDoc = await Account.findOne({ _id: deleted.account_id, user_id: req.userId })
+          .select('currency')
+          .session(session || null)
+          .lean();
+        const accountCurrency = normalizeCurrency(accountDoc?.currency, deleted.currency);
+        const converted = convertToCurrency(deleted.amount, deleted.currency, accountCurrency);
+        const accDelta = deleted.type === 'income' ? -converted : converted;
+        await adjustAccountBalanceMinor(
+          deleted.account_id,
+          req.userId,
+          accDelta,
+          accountCurrency,
+          { session }
+        );
+      }
+
+      const balance = isTransferLeg
+        ? roundMoney((await User.findById(req.userId).select('balance').session(session || null).lean())?.balance || 0, userDisplayCurrency)
+        : await adjustUserBalanceIncrementally(
+            req.userId,
+            -oldSigned,
+            deleted.date,
+            { session, currency: userDisplayCurrency }
+          );
+
+      return { notFound: false, balance };
+    });
+
+    if (txOutcome.notFound) {
       const existsOther = await Transaction.exists({ _id: req.params.id });
       if (existsOther) {
         return res.status(403).json({ error: 'Access denied' });
@@ -1521,23 +1974,7 @@ router.delete('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Transaction not found' });
     }
 
-    // ── Adjust balances now that removal is guaranteed ──
-    const oldSigned = await getTransactionSignedAmountForUser(req.userId, t);
-
-    if (t.account_id && t.date && t.date.getTime() <= Date.now()) {
-      const accountDoc = await Account.findOne({ _id: t.account_id, user_id: req.userId }).select('currency').lean();
-      const accountCurrency = normalizeCurrency(accountDoc?.currency, t.currency);
-      const converted = convertToCurrency(t.amount, t.currency, accountCurrency);
-      const accDelta = t.type === 'income' ? -converted : converted;
-      await Account.updateOne(
-        { _id: t.account_id, user_id: req.userId },
-        { $inc: { current_balance: Math.round(accDelta * 100) / 100 } }
-      );
-    }
-
-    const balance = await adjustUserBalanceIncrementally(req.userId, -oldSigned, t.date);
-
-    return res.json({ balance, message: 'Transaction permanently deleted' });
+    return res.json({ balance: txOutcome.balance, message: 'Transaction permanently deleted' });
   } catch (error) {
     logger.error('[Transactions] delete error:', error);
     return res.status(500).json({ error: 'Unable to delete transaction.' });

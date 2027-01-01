@@ -26,8 +26,9 @@ const SCHEMA_VERSION_KEY = 'schema_version';
  *   1 — backfill household_id on legacy root accounts
  *   2 — repair balances zeroed by the missing-`date` projection bug
  *   3 — drop obsolete unique index on username_1 to allow full name editing
+ *   4 — ensure durable IdempotencyKey unique & TTL indexes exist
  */
-const LATEST_VERSION = 3;
+const LATEST_VERSION = 4;
 
 /**
  * Tiny key/value collection holding migration bookkeeping.
@@ -45,6 +46,21 @@ const MetaSchema = new mongoose.Schema(
 
 const Meta = mongoose.models.Meta || mongoose.model('Meta', MetaSchema);
 
+async function verifyIdempotencyIndexes() {
+  const { IdempotencyKey } = require('../models/IdempotencyKey');
+  const indexes = await IdempotencyKey.collection.indexes();
+  const unique = indexes.find((index) => index.name === 'user_scope_idempotency_key_unique');
+  const ttl = indexes.find((index) => index.name === 'idempotency_key_ttl');
+  if (
+    !unique?.unique ||
+    JSON.stringify(unique.key) !== JSON.stringify({ user_id: 1, scope: 1, key: 1 }) ||
+    !ttl || ttl.expireAfterSeconds !== 0 ||
+    JSON.stringify(ttl.key) !== JSON.stringify({ expires_at: 1 })
+  ) {
+    throw new Error('Required durable idempotency indexes are missing or invalid.');
+  }
+}
+
 /**
  * Apply every pending migration.
  *
@@ -60,6 +76,7 @@ async function runMigrations() {
   }
 
   if (from >= LATEST_VERSION) {
+    await verifyIdempotencyIndexes();
     logger.info(`Migrations up to date (schema v${from}).`);
     return { from, to: from, applied: [] };
   }
@@ -74,7 +91,8 @@ async function runMigrations() {
     const User = require('../models/User');
     const result = await User.updateMany(
       { $or: [{ household_id: null }, { household_id: { $exists: false } }] },
-      [{ $set: { household_id: '$_id' } }]
+      [{ $set: { household_id: '$_id' } }],
+      { updatePipeline: true }
     );
     logger.info(`Migration v1: backfilled household_id on ${result.modifiedCount} user(s).`);
     applied.push(1);
@@ -117,6 +135,16 @@ async function runMigrations() {
     }
     applied.push(3);
   }
+
+  if (from < 4) {
+    // ── v4: ensure durable IdempotencyKey unique + TTL indexes exist ──
+    const { IdempotencyKey } = require('../models/IdempotencyKey');
+    await IdempotencyKey.createIndexes();
+    logger.info('Migration v4: IdempotencyKey indexes created.');
+    applied.push(4);
+  }
+
+  await verifyIdempotencyIndexes();
 
   await Meta.updateOne(
     { key: SCHEMA_VERSION_KEY },

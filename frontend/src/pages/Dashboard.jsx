@@ -1675,12 +1675,12 @@ export default function Dashboard() {
   const handleAddTransaction = useCallback(async (tx) => {
     if (typeof addTransaction !== 'function') {
       showToast('error', 'Transaction service unavailable');
-      return;
+      throw new Error('Transaction service unavailable');
     }
     const validation = validateTransaction(tx);
     if (!validation.isValid) {
       showToast('error', `Validation failed: ${validation.errors.join(', ')}`);
-      return;
+      throw new Error(`Validation failed: ${validation.errors.join(', ')}`);
     }
     setIsLoadingAction(true);
     try {
@@ -1695,6 +1695,7 @@ export default function Dashboard() {
         err?.message ||
         'Failed to add transaction.';
       showToast('error', errorMsg);
+      throw err;
     } finally {
       setIsLoadingAction(false);
     }

@@ -35,6 +35,7 @@ import {
   Home as HomeIcon, Cloud, FileCheck, MoreHorizontal, Plus
 } from 'lucide-react';
 import { useAppState, useAppActions } from '../contexts/AppContext';
+import { resolveEffectiveTheme } from '../utils/themeController';
 import { CURRENCIES } from '../services/api';
 import { LANGUAGES } from '../services/i18n';
 import Breadcrumbs from './Breadcrumbs';
@@ -458,10 +459,11 @@ export default function AppLayout({ children }) {
   const actionData = useAppActions() || {};
   const contextData = { ...stateData, ...actionData };
   const {
-    user, theme, toggleTheme, currencyInfo, alerts = [], transactions = [],
+    user, theme, effectiveTheme, toggleTheme, currencyInfo, alerts = [], transactions = [],
     accounts = [], addTransaction, t, lang, setLanguage, logout, fmt, refetch, isBackgroundSyncing,
     globalError, clearGlobalError
   } = contextData;
+  const resolvedTheme = effectiveTheme || resolveEffectiveTheme(theme);
 
   // ── Overlay visibility state ──
   const [showConverter, setShowConverter] = useState(false);
@@ -827,7 +829,7 @@ export default function AppLayout({ children }) {
     <ErrorBoundary>
       {/* App.jsx wraps the full tree in <MotionConfig reducedMotion="user">,
           so we deliberately do not nest a second one here. */}
-      <div className="app-island-layout" data-theme={theme}>
+      <div className="app-island-layout" data-theme={resolvedTheme} data-theme-preference={theme || resolvedTheme}>
         <NavigationProgressBar isActive={isBackgroundSyncing} />
         {/* ── Ambient background layers (Desktop only) ── */}
         <div className="portfolio-bg-layer" aria-hidden="true" />
@@ -884,7 +886,7 @@ export default function AppLayout({ children }) {
             totalUnreadCount={totalUnreadCount}
             readAlertIds={readAlertIds}
             formattedBalance={formattedBalance}
-            theme={theme}
+            theme={resolvedTheme}
             onToggleTheme={handleToggleTheme}
             lang={lang}
             t={t}
@@ -984,7 +986,7 @@ export default function AppLayout({ children }) {
                 userInfo={userInfo}
                 currencyInfo={currencyInfo}
                 formattedBalance={formattedBalance}
-                theme={theme}
+                theme={resolvedTheme}
                 onToggleTheme={handleToggleTheme}
                 lang={lang}
                 onLanguageChange={handleLanguageChange}

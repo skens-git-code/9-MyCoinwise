@@ -30,7 +30,8 @@ import {
   TrendingUp, TrendingDown, CheckCircle2,
   Calendar, Download, Share2, Sparkles, ShieldAlert,
   ArrowUpRight, ArrowDownRight, X, Filter, RotateCcw, Loader2,
-  ChevronDown, Check,
+  ChevronDown, Check, Car, Receipt, Utensils, ShoppingBag, Repeat,
+  ArrowLeftRight, Zap, Briefcase, Heart, Home, Smartphone, PieChart as PieIcon,
 } from 'lucide-react';
 import { useToast } from '../components/ToastProvider';
 import { useFocusTrap } from '../hooks/useFocusTrap';
@@ -497,7 +498,26 @@ export default function Analytics() {
   const [evolutionGranularity, setEvolutionGranularity] = useState('auto');
   const [customRange, setCustomRange] = useState({ start: '', end: '' });
   const [showCustomRange, setShowCustomRange] = useState(false);
+const EA_PALETTE = ['#a99af5', '#67dcc3', '#dafc88', '#ffd18a', '#fb7185', '#818cf8'];
+
+const getAllocationIcon = (name) => {
+  const c = String(name || '').toLowerCase();
+  if (c.includes('transport') || c.includes('travel') || c.includes('fuel') || c.includes('cab')) return Car;
+  if (c.includes('bill') || c.includes('rent') || c.includes('tax') || c.includes('emi')) return Receipt;
+  if (c.includes('food') || c.includes('dining') || c.includes('cafe')) return Utensils;
+  if (c.includes('grocer') || c.includes('shop') || c.includes('mart')) return ShoppingBag;
+  if (c.includes('subscri') || c.includes('recurring')) return Repeat;
+  if (c.includes('transfer')) return ArrowLeftRight;
+  if (c.includes('utilit') || c.includes('electric') || c.includes('internet')) return Zap;
+  if (c.includes('recharge') || c.includes('phone') || c.includes('mobile')) return Smartphone;
+  if (c.includes('health') || c.includes('medical')) return Heart;
+  if (c.includes('home') || c.includes('house')) return Home;
+  if (c.includes('salary') || c.includes('income')) return Briefcase;
+  return PieIcon;
+};
+
   const [isPeriodDropdownOpen, setIsPeriodDropdownOpen] = useState(false);
+  const [selectedAllocCategory, setSelectedAllocCategory] = useState(null);
 
   // ── Drill-down modal state ──
   const [drillData, setDrillData] = useState({ isOpen: false, title: '', transactions: [] });
@@ -1230,7 +1250,6 @@ export default function Analytics() {
   /* ============================================================
    * Theme colours
    * ============================================================ */
-  const pieColors = isDark ? PIE_COLORS_DARK : PIE_COLORS_LIGHT;
   const categoryColors = isDark ? CATEGORY_COLORS_DARK : CATEGORY_COLORS_LIGHT;
 
   /* ============================================================
@@ -1771,11 +1790,14 @@ export default function Analytics() {
           </ResponsiveContainer>
         </motion.div>
 
-        {/* ── Expense Allocation ── */}
-        <motion.div className="chart-card glass" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          <div className="chart-header">
-            <h3>Expense Allocation</h3>
-            <span className="chart-badge">
+        {/* ── Premium Futuristic Expense Allocation Widget ── */}
+        <motion.div className="chart-card glass ea-widget" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+          <div className="ea-header">
+            <div>
+              <h3 className="ea-title">Expense allocation</h3>
+              <p className="ea-subtitle">Understand where your money goes</p>
+            </div>
+            <span className="ea-period-pill">
               {periodFilter === 'all'
                 ? 'All Time'
                 : periodFilter === 'month'
@@ -1787,35 +1809,138 @@ export default function Analytics() {
                 : 'Selected Period'}
             </span>
           </div>
-          {expenseCategories.length > 0 ? (
-            <ResponsiveContainer width="100%" height={260} minWidth={1} minHeight={1} initialDimension={{ width: 320, height: 240 }}>
-              <PieChart>
-                <Pie
-                  isAnimationActive={!prefersReducedMotion && !loading}
-                  data={expenseCategories}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={55}
-                  outerRadius={90}
-                  cornerRadius={5}
-                  paddingAngle={3}
-                  dataKey="value"
-                  nameKey="name"
-                  onClick={handlePieClick}
-                  cursor="pointer"
-                >
-                  {expenseCategories.map((entry, index) => (
-                    <Cell
-                      key={`cell-${entry.name.replace(/\s+/g, '-')}-${index}`}
-                      fill={pieColors[index % pieColors.length]}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip content={<CustomTooltip isDark={isDark} fmt={fmt} />} />
-                <Legend wrapperStyle={{ fontSize: '0.72rem' }} />
-              </PieChart>
-            </ResponsiveContainer>
-          ) : (
+
+          {expenseCategories.length > 0 ? (() => {
+            const sortedCats = [...expenseCategories].sort((a, b) => (Number(b.value) || 0) - (Number(a.value) || 0));
+            const totalSpent = sortedCats.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
+            const activeCat = sortedCats.find((c) => c.name === selectedAllocCategory) || null;
+            const activePct = activeCat && totalSpent > 0 ? Math.round((activeCat.value / totalSpent) * 100) : null;
+            const topCat = sortedCats[0];
+            const topPct = topCat && totalSpent > 0 ? Math.round((topCat.value / totalSpent) * 100) : 0;
+
+            return (
+              <>
+                <div className="ea-body">
+                  <div className="ea-donut-wrap">
+                    <ResponsiveContainer width="100%" height={248} minWidth={1} minHeight={220} initialDimension={{ width: 260, height: 248 }}>
+                      <PieChart>
+                        <Pie
+                          isAnimationActive={!prefersReducedMotion && !loading}
+                          animationDuration={720}
+                          animationEasing="ease-out"
+                          data={sortedCats}
+                          cx="50%"
+                          cy="50%"
+                          startAngle={90}
+                          endAngle={-270}
+                          innerRadius="64%"
+                          outerRadius="84%"
+                          cornerRadius={12}
+                          paddingAngle={sortedCats.length > 1 ? 5 : 0}
+                          stroke="none"
+                          dataKey="value"
+                          nameKey="name"
+                          onClick={(entry) => {
+                            if (entry?.name) {
+                              setSelectedAllocCategory((prev) => (prev === entry.name ? null : entry.name));
+                              handlePieClick(entry);
+                            }
+                          }}
+                          cursor="pointer"
+                        >
+                          {sortedCats.map((entry, index) => (
+                            <Cell
+                              key={`cell-${entry.name.replace(/\s+/g, '-')}-${index}`}
+                              fill={EA_PALETTE[index % EA_PALETTE.length]}
+                              fillOpacity={activeCat && activeCat.name !== entry.name ? 0.35 : 1}
+                            />
+                          ))}
+                        </Pie>
+                        <Tooltip content={<CustomTooltip isDark={isDark} fmt={fmt} />} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="ea-donut-center" aria-live="polite">
+                      <span className="ea-center-label">
+                        {activeCat ? activeCat.name : 'Total expenses'}
+                      </span>
+                      <strong className="ea-center-amount">
+                        {fmt(activeCat ? activeCat.value : totalSpent)}
+                      </strong>
+                      <span className="ea-center-meta">
+                        {activeCat
+                          ? `${activePct}% of total`
+                          : `${sortedCats.length} ${sortedCats.length === 1 ? 'expense category' : 'expense categories'}`}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="ea-breakdown">
+                    <div className="ea-breakdown-head">
+                      <span>Category</span>
+                      <span>Allocation</span>
+                    </div>
+                    <div className="ea-list" role="list" aria-label="Expense category allocation">
+                      {sortedCats.slice(0, 6).map((entry, idx) => {
+                        const rawPct = totalSpent > 0 ? (entry.value / totalSpent) * 100 : 0;
+                        const pct = Math.round(rawPct);
+                        const color = EA_PALETTE[idx % EA_PALETTE.length];
+                        const Icon = getAllocationIcon(entry.name);
+                        const isSelected = activeCat?.name === entry.name;
+                        return (
+                          <button
+                            key={`ea-row-${entry.name}-${idx}`}
+                            type="button"
+                            role="listitem"
+                            className={`ea-row ${isSelected ? 'is-selected' : ''}`}
+                            aria-pressed={isSelected}
+                            onClick={() => {
+                              setSelectedAllocCategory((prev) => (prev === entry.name ? null : entry.name));
+                            }}
+                          >
+                            <span className="ea-row-icon" style={{ background: color }} aria-hidden="true">
+                              <Icon size={16} strokeWidth={2.2} />
+                            </span>
+                            <span className="ea-row-main">
+                              <span className="ea-row-top">
+                                <span className="ea-row-name">{entry.name}</span>
+                                <span className="ea-row-amt">{fmt(entry.value)}</span>
+                              </span>
+                              <span className="ea-row-track" aria-hidden="true">
+                                <span
+                                  className="ea-row-fill"
+                                  style={{
+                                    width: `${Math.max(rawPct > 0 ? 3 : 0, Math.min(100, rawPct))}%`,
+                                    background: color,
+                                  }}
+                                />
+                              </span>
+                            </span>
+                            <span className="ea-row-pct">{pct === 0 && entry.value > 0 ? '<1%' : `${pct}%`}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {topCat && (
+                  <div className="ea-insight-strip">
+                    <div className="ea-insight-left">
+                      <PieIcon size={18} strokeWidth={2.2} className="ea-insight-icon" aria-hidden="true" />
+                      <div style={{ minWidth: 0 }}>
+                        <span className="ea-insight-label">Highest spending category</span>
+                        <strong className="ea-insight-name">{topCat.name}</strong>
+                      </div>
+                    </div>
+                    <div className="ea-insight-right">
+                      <span className="ea-insight-pct">{topPct}%</span>
+                      <span className="ea-insight-amt">{fmt(topCat.value)}</span>
+                    </div>
+                  </div>
+                )}
+              </>
+            );
+          })() : (
             <div className="chart-empty"><p>No expense data available.</p></div>
           )}
         </motion.div>

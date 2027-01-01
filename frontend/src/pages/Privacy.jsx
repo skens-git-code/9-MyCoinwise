@@ -18,6 +18,12 @@ import {
 } from 'lucide-react';
 import Footer from '../components/Footer';
 import { AppStateContext, AppActionsContext, AppContext } from '../contexts/AppContext';
+import {
+  readStoredTheme,
+  persistTheme,
+  applyThemeToDocument,
+  resolveEffectiveTheme,
+} from '../utils/themeController';
 import { openCookiePreferences } from '../services/clarity';
 import { CoinwiseBadge } from '../components/CoinwiseBrand';
 
@@ -30,24 +36,10 @@ export default function Privacy() {
   const actionsCtx = useContext(AppActionsContext);
   const legacyCtx = useContext(AppContext);
 
-  const [localTheme, setLocalTheme] = useState(() => {
-    if (typeof localStorage !== 'undefined') {
-      const stored = localStorage.getItem('mcw-theme');
-      if (stored) return stored;
-    }
-    if (typeof document !== 'undefined') {
-      return document.documentElement.getAttribute('data-theme') || 'light';
-    }
-    return 'light';
-  });
+  const [localTheme, setLocalTheme] = useState(() => readStoredTheme('light'));
 
   const effectiveTheme = stateCtx?.theme || legacyCtx?.theme || localTheme;
-  const isDark =
-    effectiveTheme === 'amoled' ||
-    effectiveTheme === 'dark' ||
-    (effectiveTheme === 'auto' &&
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+  const isDark = resolveEffectiveTheme(effectiveTheme) === 'amoled';
 
   const isAuthenticated = Boolean(stateCtx?.user || stateCtx?.token || legacyCtx?.user || legacyCtx?.token);
 
@@ -75,12 +67,8 @@ export default function Privacy() {
     } else {
       const next = isDark ? 'light' : 'amoled';
       setLocalTheme(next);
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem('mcw-theme', next);
-      }
-      if (typeof document !== 'undefined') {
-        document.documentElement.setAttribute('data-theme', next);
-      }
+      persistTheme(next);
+      applyThemeToDocument(next);
     }
   };
 

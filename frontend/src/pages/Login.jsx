@@ -43,6 +43,12 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { api } from '../services/api';
 import { useAppState, useAppActions, AppContext } from '../contexts/AppContext';
+import {
+  readStoredTheme,
+  persistTheme,
+  applyThemeToDocument,
+  resolveEffectiveTheme,
+} from '../utils/themeController';
 import { LANGUAGES } from '../services/i18n';
 import { openCookiePreferences } from '../services/clarity';
 import {
@@ -161,16 +167,7 @@ function LoginForm() {
 
   /* ---------------- Theme ---------------- */
 
-  const [localTheme, setLocalTheme] = useState(() => {
-    if (typeof localStorage !== 'undefined') {
-      const stored = localStorage.getItem('mcw-theme');
-      if (stored) return stored;
-    }
-    if (typeof document !== 'undefined') {
-      return document.documentElement.getAttribute('data-theme') || 'dark';
-    }
-    return 'dark';
-  });
+  const [localTheme, setLocalTheme] = useState(() => readStoredTheme('amoled'));
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -185,12 +182,7 @@ function LoginForm() {
   }, []);
 
   const activeTheme = contextTheme || legacyCtx?.theme || localTheme;
-  const isDark =
-    activeTheme === 'amoled' ||
-    activeTheme === 'dark' ||
-    (activeTheme === 'auto' &&
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+  const isDark = resolveEffectiveTheme(activeTheme) === 'amoled';
 
   const handleToggleTheme = useCallback(() => {
     if (typeof toggleTheme === 'function') {
@@ -200,12 +192,8 @@ function LoginForm() {
     } else {
       const next = isDark ? 'light' : 'amoled';
       setLocalTheme(next);
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem('mcw-theme', next);
-      }
-      if (typeof document !== 'undefined') {
-        document.documentElement.setAttribute('data-theme', next);
-      }
+      persistTheme(next);
+      applyThemeToDocument(next);
     }
   }, [toggleTheme, legacyCtx, isDark]);
 

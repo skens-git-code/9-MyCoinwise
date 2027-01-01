@@ -1,0 +1,856 @@
+/* ================================================================
+   MYCOINWISE — SIGNATURE EXPERIENCES STYLESHEET
+   1. Premium Futuristic Expense Allocation Widget (.ea-widget)
+   2. MyCoinwise Signature Receipt (.tx-ticket-card.sig-receipt)
+   3. Financial Intelligence Notification Center (.ac-panel.fi-notif)
+      + Dynamic Notification Bell Toggle (.nav-btn-alerts)
+   Uses centralized tokens from _financial-tokens.scss & _themes.scss.
+   ================================================================ */
+
+/* ════════════════════════════════════════════════════════════════
+   1. EXPENSE ALLOCATION WIDGET (Analytics & Intelligence)
+   ════════════════════════════════════════════════════════════════ */
+.chart-card.ea-widget {
+  background: var(--finance-surface) !important;
+  border: 1px solid var(--finance-border) !important;
+  border-radius: 26px !important;
+  padding: clamp(18px, 2.2vw, 24px) !important;
+  box-shadow: none !important;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ea-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ea-title {
+  margin: 0 !important;
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif) !important;
+  font-size: 1.18rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+  color: var(--finance-text) !important;
+}
+
+.ea-subtitle {
+  margin: 3px 0 0;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--finance-muted);
+}
+
+.ea-period-pill {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  background: var(--finance-surface-elevated);
+  border: 1px solid var(--finance-border);
+  color: var(--finance-text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ea-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+
+@container (min-width: 620px) {
+  .ea-body {
+    grid-template-columns: minmax(220px, 0.92fr) minmax(0, 1.18fr);
+    gap: 24px;
+  }
+}
+
+.ea-donut-wrap {
+  position: relative;
+  width: 100%;
+  height: 248px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ea-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  text-align: center;
+  padding: 0 36px;
+  gap: 3px;
+}
+
+.ea-center-label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--finance-muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ea-center-amount {
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif);
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: var(--finance-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ea-center-meta {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--finance-muted);
+  margin-top: 2px;
+}
+
+.ea-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ea-breakdown-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--finance-muted);
+  padding: 0 4px;
+}
+
+.ea-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ea-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--finance-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 150ms ease;
+
+  &:hover {
+    background: var(--finance-surface-elevated);
+  }
+
+  &.is-selected {
+    background: var(--finance-surface-elevated);
+    border-color: var(--finance-border);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mcw-lime);
+    outline-offset: 2px;
+  }
+}
+
+.ea-row-icon {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #101010;
+  flex-shrink: 0;
+}
+
+.ea-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ea-row-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ea-row-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--finance-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ea-row-amt {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--finance-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ea-row-track {
+  display: block;
+  width: 100%;
+  height: 5px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--finance-text) 10%, transparent);
+  overflow: hidden;
+}
+
+.ea-row-fill {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ea-row-pct {
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif);
+  font-size: 0.9rem;
+  font-weight: 700;
+  min-width: 38px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--finance-text);
+}
+
+/* Electric Lime Highest-Spending Insight Strip */
+.ea-insight-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 18px;
+  background: #dafc88;
+  color: #101010;
+}
+
+.ea-insight-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ea-insight-icon {
+  color: #101010;
+  flex-shrink: 0;
+}
+
+.ea-insight-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #262e18;
+  line-height: 1.2;
+}
+
+.ea-insight-name {
+  display: block;
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif);
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #101010;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ea-insight-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.ea-insight-pct {
+  display: block;
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #101010;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.ea-insight-amt {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #262e18;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   2. MYCOINWISE SIGNATURE RECEIPT (.tx-ticket-card.sig-receipt)
+      Neo-brutalist hero + Swiss editorial grid + Action dock
+   ════════════════════════════════════════════════════════════════ */
+.tx-ticket-card.sig-receipt {
+  padding: 0 !important;
+  border-radius: 26px !important;
+  overflow: hidden !important;
+  background: var(--finance-surface) !important;
+  border: 1px solid var(--finance-border) !important;
+  box-shadow: 0 24px 56px -18px rgba(0, 0, 0, 0.45) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+[data-theme='amoled'] .tx-ticket-card.sig-receipt,
+[data-theme='dark'] .tx-ticket-card.sig-receipt {
+  background: #090909 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Sculptural Diagonal-Cut Hero */
+.sig-hero {
+  position: relative;
+  padding: 20px 22px 28px;
+  color: #101010 !important;
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 34px), calc(100% - 38px) 100%, 0 100%);
+  isolation: isolate;
+
+  &.tone-lime { background: #d8ff78; }
+  &.tone-lavender { background: #b3a2ff; }
+  &.tone-teal { background: #67dcc3; }
+  &.tone-amber { background: #ffd18a; }
+  &.tone-rose { background: #fb7185; }
+}
+
+/* Subtle concentric architectural rings */
+.sig-hero-rings {
+  position: absolute;
+  top: -54px;
+  right: -54px;
+  width: 240px;
+  height: 240px;
+  border-radius: 9999px;
+  border: 22px solid rgba(16, 16, 16, 0.08);
+  pointer-events: none;
+  z-index: 0;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 24px;
+    border-radius: 9999px;
+    border: 1.5px solid rgba(16, 16, 16, 0.12);
+  }
+}
+
+.sig-topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(16, 16, 16, 0.16);
+}
+
+.sig-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif);
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #101010;
+}
+
+.sig-top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sig-record-label {
+  font-family: 'Fira Code', ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #101010;
+}
+
+.sig-hero .tx-ticket-close-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  border-radius: 9999px !important;
+  background: rgba(16, 16, 16, 0.12) !important;
+  color: #101010 !important;
+  border: 0 !important;
+}
+
+.sig-hero-body {
+  position: relative;
+  z-index: 2;
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sig-flow-label {
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #101010;
+}
+
+.sig-hero .tx-ticket-amount.sig-amount {
+  margin: 0 !important;
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif) !important;
+  font-size: clamp(2.6rem, 9vw, 3.8rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.045em !important;
+  line-height: 0.98 !important;
+  color: #101010 !important;
+  -webkit-text-fill-color: #101010 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.sig-hero-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.sig-payee {
+  margin: 0;
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #101010;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.sig-cat-method {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: rgba(16, 16, 16, 0.78);
+}
+
+.sig-dir-arrow {
+  color: #101010;
+  flex-shrink: 0;
+}
+
+/* Transaction Anatomy Architectural Grid */
+.sig-anatomy {
+  position: relative;
+  padding: 20px 22px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--finance-text) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--finance-text) 5%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.sig-eyebrow {
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--finance-muted);
+}
+
+.sig-date-pay-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--finance-border);
+}
+
+.sig-date-block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sig-day {
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif);
+  font-size: clamp(2.1rem, 7vw, 2.75rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: var(--finance-retained);
+  font-variant-numeric: tabular-nums;
+}
+
+.sig-month-year {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sig-month {
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif);
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--finance-text);
+}
+
+.sig-year {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--finance-muted);
+}
+
+.sig-v-divider {
+  width: 1px;
+  height: 36px;
+  background: var(--finance-border);
+}
+
+.sig-pay-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sig-pay-val {
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--finance-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sig-detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--finance-border);
+
+  &.inline {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+}
+
+.sig-detail-val {
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--finance-text);
+  overflow-wrap: anywhere;
+
+  &.accent {
+    color: var(--mcw-lime-ink);
+    background: #dafc88;
+    padding: 2px 10px;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+  }
+}
+
+[data-theme='amoled'] .sig-detail-val.accent-text,
+[data-theme='dark'] .sig-detail-val.accent-text {
+  color: #dafc88;
+}
+
+[data-theme='light'] .sig-detail-val.accent-text {
+  color: #047857;
+}
+
+.sig-ref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sig-ref-code {
+  font-family: 'Fira Code', ui-monospace, monospace;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--finance-retained);
+  word-break: break-all;
+}
+
+.sig-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--finance-border);
+  background: var(--finance-surface-elevated);
+  color: var(--finance-text);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.sig-record-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px dashed var(--finance-border);
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--finance-muted);
+}
+
+.sig-record-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: #dafc88;
+}
+
+/* Integrated Signature Action Dock */
+.sig-action-dock {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr) auto;
+  gap: 8px;
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--finance-surface);
+  border-top: 1px solid var(--finance-border);
+  position: relative;
+}
+
+.sig-dock-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 140ms ease, filter 140ms ease;
+
+  &:active { transform: scale(0.96); }
+
+  &.primary {
+    background: #dafc88;
+    color: #101010;
+  }
+
+  &.secondary {
+    background: #a99af5;
+    color: #101010;
+  }
+
+  &.more {
+    width: 46px;
+    padding: 0;
+    background: var(--finance-surface-elevated);
+    color: var(--finance-text);
+    border-color: var(--finance-border);
+  }
+}
+
+.sig-overflow-menu {
+  position: absolute;
+  right: 14px;
+  bottom: calc(100% + 8px);
+  min-width: 185px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--finance-surface);
+  border: 1px solid var(--finance-border);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 50;
+}
+
+.sig-overflow-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 0;
+  background: transparent;
+  color: var(--finance-text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+
+  &:hover { background: var(--finance-surface-elevated); }
+  &.danger { color: var(--finance-expense); }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   3. FINANCIAL INTELLIGENCE NOTIFICATION CENTER (.ac-panel.fi-notif)
+   ════════════════════════════════════════════════════════════════ */
+.ac-panel.fi-notif {
+  background: var(--finance-page) !important;
+  border: 1px solid var(--finance-border) !important;
+  border-radius: 26px !important;
+  padding: 18px !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5) !important;
+}
+
+[data-theme='amoled'] .ac-panel.fi-notif,
+[data-theme='dark'] .ac-panel.fi-notif {
+  background: #000000 !important;
+  border-color: #242424 !important;
+}
+
+.fi-eyebrow {
+  display: block;
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--finance-retained);
+  margin-bottom: 2px;
+}
+
+.fi-bento-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.fi-stat-card {
+  padding: 12px 14px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #101010 !important;
+
+  &.tone-lime { background: #dafc88; }
+  &.tone-amber { background: #ffd18a; }
+  &.tone-lavender { background: #a99af5; }
+
+  svg {
+    color: #101010 !important;
+    stroke: #101010 !important;
+  }
+
+  .fi-stat-num {
+    font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif);
+    font-size: 1.55rem;
+    font-weight: 800;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+    color: #101010 !important;
+    margin-top: 2px;
+  }
+
+  .fi-stat-label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: rgba(16, 16, 16, 0.78) !important;
+  }
+}
+
+.ac-panel.fi-notif .ac-tab-btn.active {
+  background: #dafc88 !important;
+  color: #101010 !important;
+  border-color: transparent !important;
+  font-weight: 700 !important;
+}
+
+.ac-panel.fi-notif .ac-item {
+  border-radius: 20px !important;
+  background: var(--finance-surface) !important;
+  border: 1px solid var(--finance-border) !important;
+  border-left-width: 1px !important;
+  box-shadow: none !important;
+}
+
+[data-theme='amoled'] .ac-panel.fi-notif .ac-item,
+[data-theme='dark'] .ac-panel.fi-notif .ac-item {
+  background: #121212 !important;
+  border-color: #262626 !important;
+}
+
+/* Dynamic Notification Bell active state */
+.nav-island-utilities .nav-btn-alerts[aria-expanded='true'] {
+  background: #dafc88 !important;
+  color: #101010 !important;
+
+  svg {
+    color: #101010 !important;
+    stroke: #101010 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ea-row,
+  .ea-row-fill,
+  .sig-dock-btn {
+    transition-duration: 0.01ms !important;
+  }
+}

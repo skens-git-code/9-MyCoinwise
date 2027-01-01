@@ -283,7 +283,7 @@ const budgetSchema = new mongoose.Schema(
  * ————————————————————————————————————— */
 
 // Pre-validate hook executes on save() where `this` is the full document
-budgetSchema.pre('validate', function (next) {
+budgetSchema.pre('validate', function () {
   if (this.period_start && this.period_end && this.period_end < this.period_start) {
     this.invalidate('period_end', 'period_end must be on or after period_start.');
   }
@@ -296,21 +296,19 @@ budgetSchema.pre('validate', function (next) {
       this.invalidate('categories', 'Sum of category limits cannot exceed total_limit.');
     }
   }
-  next();
 });
 
 // Pre-findOneAndUpdate hook validates partial updates that include date or rollover changes
-budgetSchema.pre('findOneAndUpdate', async function (next) {
+budgetSchema.pre('findOneAndUpdate', function () {
   const update = this.getUpdate();
-  if (!update) return next();
+  if (!update) return;
   const set = update.$set || update;
   if (set.rollover_enabled === false && set.rollover_amount !== undefined && set.rollover_amount !== 0) {
-    return next(new Error('rollover_amount must be 0 when rollover_enabled is false.'));
+    throw new Error('rollover_amount must be 0 when rollover_enabled is false.');
   }
   if (set.period_start && set.period_end && new Date(set.period_end) < new Date(set.period_start)) {
-    return next(new Error('period_end must be on or after period_start.'));
+    throw new Error('period_end must be on or after period_start.');
   }
-  next();
 });
 
 /* —————————————————————————————————————

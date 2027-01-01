@@ -110,9 +110,16 @@ const userSchema = new mongoose.Schema({
    * ————————————————————————————————————— */
 
   // ── Cached account balance ──
+  // Serializes concurrent bulk ledger operations for this user.
+  ledger_revision: { type: Number, default: 0, select: false },
   balance: {
     type: Number,
     default: 0.00
+  },
+  // Backward-compatible exact integer minor-unit balance (null until backfilled/written).
+  balance_minor: {
+    type: Number,
+    default: null,
   },
 
   // ── Monthly savings goal ──
@@ -433,16 +440,11 @@ userSchema.index({ reset_password_token: 1 }, { sparse: true });
  * ————————————————————————————————————— */
 
 // ── Pre-save: hash password when it changes (cost 12 per OWASP recommendations) ──
-userSchema.pre('save', async function(next) {
-  if (!this.isModified('password')) return next();
-  try {
-    const salt = await bcrypt.genSalt(12);
-    this.password = await bcrypt.hash(this.password, salt);
-    this.password_changed_at = new Date();
-    next();
-  } catch (err) {
-    next(err);
-  }
+userSchema.pre('save', async function() {
+  if (!this.isModified('password')) return;
+  const salt = await bcrypt.genSalt(12);
+  this.password = await bcrypt.hash(this.password, salt);
+  this.password_changed_at = new Date();
 });
 
 /* —————————————————————————————————————

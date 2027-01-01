@@ -400,7 +400,7 @@ loginLogSchema.index({ email: 1, status: 1, created_at: -1 });
  * ————————————————————————————————————— */
 
 // ── Pre-save: compute risk score and normalize fields ──
-loginLogSchema.pre('save', function(next) {
+loginLogSchema.pre('save', function() {
   // ── Boost risk for flagged suspicious entries (idempotent, only on modification) ──
   if (this.isModified('is_suspicious') && this.is_suspicious) {
     this.risk_score = Math.min(100, (this.risk_score || 0) + 50);
@@ -427,7 +427,6 @@ loginLogSchema.pre('save', function(next) {
     this.user_agent = this.user_agent.substring(0, 500);
   }
 
-  next();
 });
 
 // ── Post-save: emit real-time security events safely (decoupled from save lifecycle) ──

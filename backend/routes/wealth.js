@@ -60,6 +60,7 @@ const { takeSnapshot } = require('../services/snapshotEngine');
 const auth = require('../middleware/auth');
 const { logger } = require('../utils/logger');
 const rateLimit = require('express-rate-limit');
+const { LRUCache } = require('lru-cache');
 
 /* —————————————————————————————————————
  * Rate Limiting
@@ -99,7 +100,7 @@ const DEPRECIATION_RATES = {
 
 // ── AI response cache timings ──
 const AI_CACHE_TTL_MS = 5 * 60 * 1000;
-const AI_CACHE_CLEANUP_MS = 60 * 1000;
+const AI_CACHE_MAX_ENTRIES = 1000;
 
 /* —————————————————————————————————————
  * Helpers
@@ -224,21 +225,13 @@ const fetchGeminiInsight = async (prompt, retries = 2) => {
 };
 
 /* —————————————————————————————————————
- * AI Response Cache
+ * AI Response Cache (Bounded LRU)
  * ————————————————————————————————————— */
 
-const aiCache = new Map();
-
-// Periodic cleanup so entries don't accumulate forever. Without this,
-// a long-running server would eventually exhaust memory for users with
-// changing metrics. `.unref()` keeps the timer from holding the
-// process alive.
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, value] of aiCache.entries()) {
-    if (now - value.timestamp >= AI_CACHE_TTL_MS) aiCache.delete(key);
-  }
-}, AI_CACHE_CLEANUP_MS).unref();
+const aiCache = new LRUCache({
+  max: AI_CACHE_MAX_ENTRIES,
+  ttl: AI_CACHE_TTL_MS,
+});
 
 /* —————————————————————————————————————
  * Router Middleware
@@ -267,8 +260,8 @@ router.use((req, res, next) => {
  * ————————————————————————————————————— */
 router.get('/items', async (req, res) => {
   try {
-    // ── Load the user's items ──
-    const items = await WealthItem.find({ user_id: req.userId });
+    // ── Load the user's items (lean for lower memory & faster reads) ──
+    const items = await WealthItem.find({ user_id: req.userId }).lean();
 
     // Build the list of symbols to fetch prices for. Duplicate symbols
     // are de-duplicated by the market data service (or here if not).
@@ -318,7 +311,8 @@ router.get('/items', async (req, res) => {
       }
 
       return {
-        ...item.toObject(),
+        ...item,
+        id: String(item._id),
         current_value: currentValue,
         live_price: livePrices[item.symbol] ?? null,
       };
@@ -617,7 +611,8 @@ router.get('/history', async (req, res) => {
     // reverse into ascending order for the chart.
     const history = await NetWorthHistory.find(filter)
       .sort({ snapshot_date: -1 })
-      .limit(24);
+      .limit(24)
+      .lean();
 
     return res.json(
       history.reverse().map((h) => ({
@@ -689,15 +684,15 @@ router.post(
 
       // ── Return a cached insight when fresh ──
       const cached = aiCache.get(cacheKey);
-      if (cached && Date.now() - cached.timestamp < AI_CACHE_TTL_MS) {
-        return res.json({ insight: cached.insight, cached: true });
+      if (cached) {
+        return res.json({ insight: cached, cached: true });
       }
 
       // ── Call Gemini and cache the result ──
       const prompt = buildAIPrompt(metrics, currencySymbol);
       const insight = await fetchGeminiInsight(prompt);
 
-      aiCache.set(cacheKey, { insight, timestamp: Date.now() });
+      aiCache.set(cacheKey, insight);
 
       return res.json({ insight, cached: false });
     } catch (error) {

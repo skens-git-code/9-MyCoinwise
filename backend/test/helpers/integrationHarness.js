@@ -113,6 +113,11 @@ async function waitForHealth(attempts = 60) {
 async function start() {
   // Load the validated config (also loads .env) before touching mongoose.
   const { config } = require(path.join(BACKEND_DIR, 'config', 'env'));
+  let databaseName = '';
+  try { databaseName = decodeURIComponent(new URL(config.MONGO_URI).pathname.slice(1)); } catch { /* rejected below */ }
+  if (process.env.NODE_ENV !== 'test' || !/_test$/.test(databaseName)) {
+    throw new Error('Integration harness requires NODE_ENV=test and an isolated database ending in _test.');
+  }
   const mongoose = require(path.join(BACKEND_DIR, 'node_modules', 'mongoose'));
   mongooseRef = mongoose;
 

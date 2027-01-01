@@ -82,6 +82,10 @@ const accountSchema = new mongoose.Schema(
       min: -MAX_BALANCE,
       max: MAX_BALANCE,
     },
+    initial_balance_minor: {
+      type: Number,
+      default: null,
+    },
 
     // ── Current balance ──
     current_balance: {
@@ -89,6 +93,10 @@ const accountSchema = new mongoose.Schema(
       default: 0,
       min: -MAX_BALANCE,
       max: MAX_BALANCE,
+    },
+    current_balance_minor: {
+      type: Number,
+      default: null,
     },
 
     // ── Active flag (false = "archived" in the UI) ──

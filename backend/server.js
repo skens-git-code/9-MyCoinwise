@@ -212,7 +212,7 @@ const corsOptions = {
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID', 'Idempotency-Key'],
   exposedHeaders: ['X-Request-ID', 'RateLimit', 'RateLimit-Policy', 'Retry-After'],
   optionsSuccessStatus: 200,
   maxAge: 86400,
@@ -294,14 +294,30 @@ const healthLimiter = rateLimit({
 });
 
 const healthCheckHandler = (req, res) => {
-  const databaseReady = mongoose.connection.readyState === 1;
+  const readyState = mongoose.connection.readyState;
+  const databaseReady = readyState === 1;
   res.status(databaseReady ? 200 : 503).json({
     status: databaseReady ? 'OK' : 'DEGRADED',
     database: databaseReady ? 'connected' : 'disconnected',
+    readyState,
+    uptimeSeconds: Math.round(process.uptime()),
+    memoryRssMB: Math.round(process.memoryUsage().rss / (1024 * 1024)),
     timestamp: new Date().toISOString(),
     requestId: req.id,
   });
 };
+
+// Lightweight liveness probe: never touches MongoDB so orchestrators can
+// distinguish a hung Node event loop from a transient DB outage.
+app.get('/api/health/live', healthLimiter, (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(200).json({
+    status: 'LIVE',
+    uptimeSeconds: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+    requestId: req.id,
+  });
+});
 
 app.get('/api/health', healthLimiter, healthCheckHandler);
 app.get('/health', healthLimiter, healthCheckHandler);
@@ -457,9 +473,9 @@ app.use('/api/accounts', apiLimiter, auth, writeLimiter, require('./routes/accou
 app.use('/api/calculations', apiLimiter, calcLimiter, auth, writeLimiter, require('./routes/calculations'));
 
 // Sensitive / expensive surfaces get their own budget as well as the baseline.
-app.use('/api/tax', apiLimiter, taxLimiter, auth, taxRoutes);
-app.use('/api/wealth', apiLimiter, auth, wealthRoutes);
-app.use('/api/cashflow', apiLimiter, auth, cashflowRoutes);
+app.use('/api/tax', apiLimiter, taxLimiter, auth, writeLimiter, taxRoutes);
+app.use('/api/wealth', apiLimiter, auth, writeLimiter, wealthRoutes);
+app.use('/api/cashflow', apiLimiter, auth, writeLimiter, cashflowRoutes);
 app.use('/api/ai', apiLimiter, aiLimiter, auth, aiRoutes);
 app.use('/api/security', apiLimiter, securityLimiter, auth, securityRoutes);
 
@@ -591,23 +607,8 @@ connectToMongo()
       throw migErr;
     }
 
-    // ── Tax index reconciliation ──
-    try {
-      await reconcileTaxIndexes();
-    } catch (taxIndexErr) {
-      logger.warn(`Could not reconcile tax indexes: ${taxIndexErr.message}`);
-    }
-
-    // ── User index reconciliation ──
-    try {
-      await reconcileUserIndexes();
-    } catch (userIndexErr) {
-      logger.warn(`Could not reconcile user indexes: ${userIndexErr.message}`);
-    }
-
-    // ── Seed tax rule sets ──
-    // Bulk-write upsert ensures rule sets are seeded in a single atomic round-trip.
-    try {
+    // ── Seed tax rule sets & reconcile indexes in parallel to minimize cold-start time ──
+    const seedTaxRules = async () => {
       const TaxRuleSet = require('./models/TaxRuleSet');
       const indiaRules = require('./services/taxRules/india-2024');
       const usRules = require('./services/taxRules/us-federal-2024');
@@ -624,9 +625,19 @@ connectToMongo()
         );
       }
       logger.info('Tax rule sets are available.');
-    } catch (seedErr) {
-      logger.warn(`Could not seed tax rules: ${seedErr.message}`);
-    }
+    };
+
+    const startupTasks = await Promise.allSettled([
+      reconcileTaxIndexes(),
+      reconcileUserIndexes(),
+      seedTaxRules(),
+    ]);
+    const taskNames = ['reconcileTaxIndexes', 'reconcileUserIndexes', 'seedTaxRules'];
+    startupTasks.forEach((result, i) => {
+      if (result.status === 'rejected') {
+        logger.warn(`Startup task ${taskNames[i]} failed: ${result.reason?.message || result.reason}`);
+      }
+    });
 
     server = app.listen(PORT, () => {
       logger.info(`🚀 MyCoinwise API running on port ${PORT}`, {

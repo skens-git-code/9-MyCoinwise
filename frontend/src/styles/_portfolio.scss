@@ -95,53 +95,53 @@
 
 [data-theme="light"],
 :root.light {
-  /* ── Reference Colors (Clean Flat Light) ── */
-  --c-bg: #f0f4fb;
-  --c-bg-alt: #e3e9f5;
-  --c-surface: rgba(255, 255, 255, 0.95);
+  /* ── Reference Colors (Premium Light Neo-Bento) ── */
+  --c-bg: #f3f5f2;
+  --c-bg-alt: #eaede9;
+  --c-surface: rgba(255, 255, 255, 0.96);
   --c-surface-solid: #ffffff;
   --c-surface-hover: #ffffff;
-  --c-border: rgba(15, 23, 42, 0.08);
-  --c-border-hover: rgba(0, 136, 204, 0.35);
+  --c-border: rgba(16, 16, 16, 0.08);
+  --c-border-hover: rgba(16, 16, 16, 0.18);
 
   /* ── Accent & Gradient Tokens ── */
-  --clr-primary: #0088cc;
+  --clr-primary: #151717;
   --clr-secondary: #745fd9;
   --clr-grad: #151717;
-  --clr-grad-accent: linear-gradient(135deg, #0088cc 0%, #4338ca 50%, #059669 100%);
+  --clr-grad-accent: linear-gradient(135deg, #151717 0%, #3f4634 100%);
 
   /* ── Text Tokens ── */
-  --text: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --text-dim: #94a3b8;
+  --text: #101010;
+  --text-secondary: #52525b;
+  --text-muted: #62626b;
+  --text-dim: #71717a;
 
   /* ── Glass & Card Tokens ── */
-  --blur: blur(24px) saturate(180%);
-  --glass-bg: rgba(255, 255, 255, 0.92);
+  --blur: blur(20px) saturate(140%);
+  --glass-bg: rgba(255, 255, 255, 0.94);
   --glass-border: var(--c-border);
   --glass-border-hover: var(--c-border-hover);
-  --glass-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
-  --card-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.03);
+  --glass-shadow: 0 2px 10px rgba(16, 16, 16, 0.04);
+  --card-shadow: 0 1px 3px rgba(16, 16, 16, 0.04);
 
   /* ── Navbar Specific Tokens ── */
   --nav-container-bg: rgba(255, 255, 255, 0.94);
-  --nav-container-backdrop: blur(28px) saturate(190%);
-  --nav-container-border: rgba(15, 23, 42, 0.08);
-  --nav-container-ring: rgba(0, 136, 204, 0.05);
-  --nav-container-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  --nav-container-hover-border: rgba(0, 136, 204, 0.35);
-  --nav-container-hover-ring: rgba(0, 136, 204, 0.15);
-  --nav-container-hover-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 1);
-  --nav-container-scrolled-border: rgba(15, 23, 42, 0.12);
+  --nav-container-backdrop: blur(28px) saturate(160%);
+  --nav-container-border: rgba(16, 16, 16, 0.08);
+  --nav-container-ring: rgba(16, 16, 16, 0.03);
+  --nav-container-shadow: 0 4px 18px -4px rgba(16, 16, 16, 0.06);
+  --nav-container-hover-border: rgba(16, 16, 16, 0.18);
+  --nav-container-hover-ring: rgba(16, 16, 16, 0.08);
+  --nav-container-hover-shadow: 0 6px 20px -4px rgba(16, 16, 16, 0.09);
+  --nav-container-scrolled-border: rgba(16, 16, 16, 0.12);
 
-  --nav-link-color: #475569;
-  --nav-link-hover-color: #0f172a;
-  --nav-link-hover-bg: rgba(0, 136, 204, 0.08);
+  --nav-link-color: #52525b;
+  --nav-link-hover-color: #101010;
+  --nav-link-hover-bg: rgba(16, 16, 16, 0.05);
 
   --nav-pill-bg: #dafc88;
-  --nav-pill-color: #ffffff;
-  --nav-pill-shadow: 0 4px 16px rgba(0, 136, 204, 0.35);
+  --nav-pill-color: #101010;
+  --nav-pill-shadow: 0 2px 8px rgba(16, 16, 16, 0.08);
 
   --btn-theme-bg: rgba(0, 0, 0, 0.04);
   --btn-theme-border: none;
@@ -149,21 +149,21 @@
   --btn-theme-hover-bg: rgba(0, 0, 0, 0.08);
   --btn-theme-hover-border: transparent;
   --btn-theme-hover-shadow: none;
-  --btn-theme-hover-color: #0088cc;
+  --btn-theme-hover-color: #101010;
 
   /* ── Inner Sunken Panels ── */
-  --panel-sunken-bg: rgba(240, 246, 255, 0.85);
-  --panel-sunken-border: 1px solid rgba(0, 136, 204, 0.16);
+  --panel-sunken-bg: #f0f2f3;
+  --panel-sunken-border: 1px solid #e4e4e7;
 
   /* Overrides for MyCoinwise legacy tokens to map 1:1 */
-  --surface-0: #f0f4fb;
+  --surface-0: #f3f5f2;
   --surface-1: #ffffff;
-  --surface-2: #f8fafc;
-  --surface-3: #e2e8f0;
-  --brand-primary: #0088cc;
+  --surface-2: #f4f5f6;
+  --surface-3: #e4e4e7;
+  --brand-primary: #151717;
   --brand-secondary: #745fd9;
   --brand-gradient: var(--clr-grad);
-  --brand-glow: rgba(0, 136, 204, 0.25);
+  --brand-glow: rgba(218, 252, 136, 0.35);
   --text-primary: var(--text);
 }
 

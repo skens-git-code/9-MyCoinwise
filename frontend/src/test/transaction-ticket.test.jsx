@@ -68,6 +68,7 @@ describe('Paytm Transaction Ticket Component & Mobile Polish', () => {
       );
       fireEvent.click(container.querySelector('.il-item'));
       const receipt = await screen.findByRole('dialog', { name: 'Transaction Details' });
+      fireEvent.click(receipt.querySelector('.sig-dock-btn.more'));
       fireEvent.click(receipt.querySelector(`.tx-ticket-btn.${action.toLowerCase()}`));
       expect(screen.queryByRole('dialog', { name: 'Transaction Details' })).toBeNull();
       expect(await screen.findByRole('dialog', { name: title })).toBeInTheDocument();
@@ -90,29 +91,20 @@ describe('Paytm Transaction Ticket Component & Mobile Polish', () => {
     const txItem = container.querySelector('.il-item');
     fireEvent.click(txItem);
 
-    // Verify ticket card renders
-    const ticketCard = container.querySelector('.tx-ticket-card');
-    expect(ticketCard).toBeTruthy();
-    expect(ticketCard).toBeTruthy();
+    // Verify signature receipt card renders
+    const ticketCard = container.querySelector('.tx-ticket-card.sig-receipt');
     expect(ticketCard).toBeTruthy();
 
-    // Verify "PAYMENT RECEIPT" badge, brand logo, and PDF export action
-    expect(screen.getByText(/PAYMENT RECEIPT/i)).toBeTruthy();
+    // Verify authentic branding, honest personal record classification, and PDF export action
+    expect(screen.getByText('MYCOINWISE.')).toBeTruthy();
     expect(ticketCard.querySelector('.tx-ticket-logo-img')).toBeTruthy();
-    expect(screen.getAllByText(/CERTIFIED/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Personal Financial Record/i)).toBeTruthy();
+    expect(screen.queryByText(/CERTIFIED/i)).toBeNull();
     expect(ticketCard.querySelector('.tx-ticket-pdf-btn')).toBeTruthy();
 
-    // Verify amount and category
+    // Verify amount and expense classification
     expect(container.querySelector('.tx-ticket-amount').textContent).toBe('-₹766.00');
-    expect(screen.getByText(/Paid Successfully/i)).toBeTruthy();
-
-    // Verify semicircular punch notches and perforated line
-    const leftNotch = container.querySelector('.tx-ticket-notch.left');
-    const rightNotch = container.querySelector('.tx-ticket-notch.right');
-    const dashedLine = container.querySelector('.tx-ticket-line');
-    expect(leftNotch).toBeTruthy();
-    expect(rightNotch).toBeTruthy();
-    expect(dashedLine).toBeTruthy();
+    expect(screen.getByText(/Outgoing \/ Expense/i)).toBeTruthy();
 
     // Verify receipt breakdown items
     expect(screen.getAllByText('Electronics Store').length).toBeGreaterThanOrEqual(1);
@@ -120,15 +112,16 @@ describe('Paytm Transaction Ticket Component & Mobile Polish', () => {
     expect(ticketCard.querySelector('.ttr-tag-chip').textContent).toBe('#gadgets');
     expect(screen.getAllByText('TXN-987654321').length).toBeGreaterThanOrEqual(1);
 
-    // Verify all 4 action buttons are present inside .tx-ticket-actions
+    // Open overflow action menu and verify edit, duplicate, share, delete exist
+    const shareBtn = container.querySelector('.tx-ticket-btn.share');
+    expect(shareBtn).toBeTruthy();
+    fireEvent.click(container.querySelector('.sig-dock-btn.more'));
     const editBtn = container.querySelector('.tx-ticket-btn.edit');
     const duplicateBtn = container.querySelector('.tx-ticket-btn.duplicate');
-    const shareBtn = container.querySelector('.tx-ticket-btn.share');
     const deleteBtn = container.querySelector('.tx-ticket-btn.delete');
 
     expect(editBtn).toBeTruthy();
     expect(duplicateBtn).toBeTruthy();
-    expect(shareBtn).toBeTruthy();
     expect(deleteBtn).toBeTruthy();
 
     // Verify close (✕) button dismisses the ticket

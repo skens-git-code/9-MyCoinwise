@@ -12,6 +12,45 @@ describe('TransactionForm Reset on Reopen (Bug #1 Fix)', () => {
   };
   const mockActions = {};
 
+  it('reuses the same submission identity and generated fields after a failed save', async () => {
+    const submit = vi.fn().mockRejectedValueOnce(new Error('Network interrupted')).mockResolvedValueOnce({});
+    render(
+      <AppStateContext.Provider value={mockState}>
+        <AppActionsContext.Provider value={mockActions}>
+          <TransactionForm isOpen onClose={vi.fn()} onSubmit={submit} />
+        </AppActionsContext.Provider>
+      </AppStateContext.Provider>
+    );
+    fireEvent.change(screen.getByPlaceholderText(/0\.00/i), { target: { value: '99.95' } });
+    fireEvent.change(screen.getByLabelText(/category/i), { target: { value: 'Groceries' } });
+    fireEvent.click(screen.getByRole('button', { name: /add expense/i }));
+    await screen.findByText('Network interrupted');
+    fireEvent.click(screen.getByRole('button', { name: /add expense/i }));
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(2));
+    expect(submit.mock.calls[1][0]).toEqual(submit.mock.calls[0][0]);
+    expect(submit.mock.calls[0][0].idempotencyKey).toBeTruthy();
+  });
+
+  it('does not silently create a new operation after an uncertain save', async () => {
+    const submit = vi.fn().mockRejectedValue(new Error('Network interrupted'));
+    render(
+      <AppStateContext.Provider value={mockState}>
+        <AppActionsContext.Provider value={mockActions}>
+          <TransactionForm isOpen onClose={vi.fn()} onSubmit={submit} />
+        </AppActionsContext.Provider>
+      </AppStateContext.Provider>
+    );
+    const amount = screen.getByPlaceholderText(/0\.00/i);
+    fireEvent.change(amount, { target: { value: '99.95' } });
+    fireEvent.change(screen.getByLabelText(/category/i), { target: { value: 'Groceries' } });
+    fireEvent.click(screen.getByRole('button', { name: /add expense/i }));
+    await screen.findByText('Network interrupted');
+    fireEvent.change(amount, { target: { value: '45.00' } });
+    fireEvent.click(screen.getByRole('button', { name: /add expense/i }));
+    await screen.findByText(/previous save may still have completed/i);
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
   function HarnessWithKeyRemount() {
     const [isOpen, setIsOpen] = useState(false);
     const [instanceKey, setInstanceKey] = useState(0);

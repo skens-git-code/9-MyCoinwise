@@ -58,6 +58,44 @@ const transactionSchema = new mongoose.Schema({
     min: 0
   },
 
+  // ── Backward-compatible exact integer minor-unit amount ──
+  amount_minor: {
+    type: Number,
+    default: null,
+  },
+
+  // ── Ledger entry classification (keeps internal transfers out of income/expense sums) ──
+  entry_kind: {
+    type: String,
+    enum: ['standard', 'transfer', 'refund', 'reversal'],
+    default: 'standard',
+  },
+
+  // ── Transfer pairing metadata (two legs share one transfer_group_id) ──
+  transfer_group_id: {
+    type: String,
+    default: null,
+    maxlength: 100,
+    trim: true,
+  },
+  counterparty_account_id: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Account',
+    default: null,
+  },
+
+  // ── Reversal / Refund linkage ──
+  reversal_of: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Transaction',
+    default: null,
+  },
+  refund_of: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Transaction',
+    default: null,
+  },
+
   // ── Transaction date ──
   date: {
     type: Date,
@@ -165,6 +203,8 @@ const transactionSchema = new mongoose.Schema({
     default: null,
     maxlength: 64,
   },
+
+  import_identity_version: { type: Number, default: null },
 
   // ── External reference from the statement ──
   external_reference: {
@@ -373,6 +413,29 @@ transactionSchema.index(
     partialFilterExpression: { recurrence_instance_key: { $exists: true, $type: 'string' } }
   }
 );
+
+// ── Transfers: exactly one debit (expense) and one credit (income) leg per group ──
+transactionSchema.index(
+  { user_id: 1, transfer_group_id: 1, type: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { transfer_group_id: { $exists: true, $type: 'string' } },
+    name: 'user_transfer_group_leg_unique',
+  }
+);
+
+// ── Reversals: prevent double-reversing the same transaction at DB level ──
+transactionSchema.index(
+  { user_id: 1, reversal_of: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { reversal_of: { $exists: true, $type: 'objectId' } },
+    name: 'user_reversal_of_unique',
+  }
+);
+
+// ── Reporting filter: entry_kind queries ──
+transactionSchema.index({ user_id: 1, entry_kind: 1, date: -1 });
 
 /* —————————————————————————————————————
  * Virtuals

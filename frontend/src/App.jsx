@@ -15,6 +15,19 @@ import { initClarityOnAppStart } from './services/clarity';
 
 import { AppStateContext, AppActionsContext } from './contexts/AppContext';
 import { dedupeTransactions } from './utils/transactionIntegrity';
+import { clearFinancialCache, readFinancialCache, writeFinancialCache } from './utils/financialCache';
+import {
+  AVAILABLE_THEMES,
+  normalizeTheme,
+  resolveEffectiveTheme,
+  readStoredTheme,
+  persistTheme,
+  getNextTheme,
+  applyThemeToDocument,
+  subscribeSystemTheme,
+  subscribeCrossTabTheme,
+  runThemeTransition,
+} from './utils/themeController';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Transactions = lazy(() => import('./pages/Transactions'));
@@ -116,17 +129,6 @@ function AppRoutes() {
   );
 }
 
-const AVAILABLE_THEMES = ['light', 'amoled', 'auto'];
-const normalizeTheme = (value) => AVAILABLE_THEMES.includes(value) ? value : 'light';
-const resolveEffectiveTheme = (themeValue) => {
-  if (themeValue === 'auto') {
-    if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      return 'amoled';
-    }
-    return 'light';
-  }
-  return themeValue === 'amoled' ? 'amoled' : 'light';
-};
 const DEFAULT_DOCUMENT_TITLE = 'MyCoinwise – Smart Budget Tracker';
 
 const getUserNameForBranding = (userData) => {
@@ -203,7 +205,7 @@ const createEmojiFavicon = (emoji, color = '#059669') => {
 
 const createLetterFavicon = (letter, color = '#059669') => {
   const char = String(letter || 'M').charAt(0).toUpperCase();
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${color}"/><stop offset="100%" stop-color="#0284c7"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="url(#g)"/><circle cx="32" cy="32" r="29" fill="none" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2.5"/><text x="32" y="44" text-anchor="middle" fill="#ffffff" font-size="32" font-weight="800" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,sans-serif">${char}</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${color}"/><stop offset="100%" stop-color="#151717"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="url(#g)"/><circle cx="32" cy="32" r="29" fill="none" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2.5"/><text x="32" y="44" text-anchor="middle" fill="#ffffff" font-size="32" font-weight="800" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,sans-serif">${char}</text></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 };
 
@@ -254,24 +256,22 @@ export function formatCurrency(amount, currency = 'INR', localeOrLang = 'en-IN')
 
 const getStoredCollection = (key) => {
   try {
-    const raw = localStorage.getItem(key) || sessionStorage.getItem(key);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    // SECURITY: Never hydrate cached financial records when unauthenticated.
+    if (!getStoredToken()) return [];
+    const user = getStoredUser();
+    return readFinancialCache(key, user?.id || user?._id);
   } catch {
     return [];
   }
 };
 
 const clearStoredCollections = () => {
-  for (const key of ['mcw-transactions', 'mcw-goals', 'mcw-budgets', 'mcw-accounts', 'mcw-subscriptions', 'mcw-events']) {
-    localStorage.removeItem(key);
-    sessionStorage.removeItem(key);
-  }
+  clearFinancialCache();
 };
 
 export default function App() {
-  const [theme, setTheme] = useState(() => normalizeTheme(localStorage.getItem('mcw-theme')));
+  const [theme, setTheme] = useState(() => readStoredTheme('auto'));
+  const [effectiveTheme, setEffectiveTheme] = useState(() => resolveEffectiveTheme(readStoredTheme('auto')));
   const [lang, setLang] = useState(() => localStorage.getItem('mcw-lang') || 'en');
   const t = useMemo(() => getT(lang), [lang]);
   const [token, setToken] = useState(() => getStoredToken());
@@ -363,72 +363,56 @@ export default function App() {
   }, [deferredPrompt]);
 
   const toggleTheme = useCallback(() => {
-    const applyNext = () => {
-      setTheme(prev => {
-        const idx = AVAILABLE_THEMES.indexOf(prev);
-        const next = AVAILABLE_THEMES[(idx + 1) % AVAILABLE_THEMES.length];
-        localStorage.setItem('mcw-theme', next);
-        document.documentElement.setAttribute('data-theme', resolveEffectiveTheme(next));
+    runThemeTransition(() => {
+      setTheme((prev) => {
+        const next = getNextTheme(prev);
+        persistTheme(next);
+        const { effective } = applyThemeToDocument(next);
+        setEffectiveTheme(effective);
         return next;
       });
-    };
-
-    if (
-      typeof document !== 'undefined' &&
-      typeof document.startViewTransition === 'function' &&
-      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      document.startViewTransition(applyNext);
-    } else {
-      applyNext();
-    }
+    });
   }, []);
 
   const setThemeDirect = useCallback((t) => {
-    const nextTheme = normalizeTheme(t);
-    const applyNext = () => {
+    const nextTheme = normalizeTheme(t, 'light');
+    runThemeTransition(() => {
       setTheme(nextTheme);
-      localStorage.setItem('mcw-theme', nextTheme);
-      document.documentElement.setAttribute('data-theme', resolveEffectiveTheme(nextTheme));
-    };
-
-    if (
-      typeof document !== 'undefined' &&
-      typeof document.startViewTransition === 'function' &&
-      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      document.startViewTransition(applyNext);
-    } else {
-      applyNext();
-    }
+      persistTheme(nextTheme);
+      const { effective } = applyThemeToDocument(nextTheme);
+      setEffectiveTheme(effective);
+    });
   }, []);
 
   const setLanguage = useCallback((code) => {
     if (!LANGUAGES[code]) return;
     setLang(code);
-    localStorage.setItem('mcw-lang', code);
+    try {
+      localStorage.setItem('mcw-lang', code);
+    } catch { /* ignore private browsing errors */ }
   }, []);
 
   useEffect(() => {
-    const applyThemeToDOM = () => {
-      const effective = resolveEffectiveTheme(theme);
-      document.documentElement.setAttribute('data-theme', effective);
+    applyThemeToDocument(theme);
+    persistTheme(theme);
+
+    const unsubSystem = theme === 'auto'
+      ? subscribeSystemTheme(() => {
+          const updated = applyThemeToDocument('auto');
+          setEffectiveTheme(updated.effective);
+        })
+      : () => {};
+
+    const unsubStorage = subscribeCrossTabTheme((nextPreference) => {
+      setTheme(nextPreference);
+      const updated = applyThemeToDocument(nextPreference);
+      setEffectiveTheme(updated.effective);
+    });
+
+    return () => {
+      unsubSystem();
+      unsubStorage();
     };
-
-    applyThemeToDOM();
-    localStorage.setItem('mcw-theme', theme);
-
-    if (theme === 'auto' && typeof window !== 'undefined' && window.matchMedia) {
-      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-      const listener = () => applyThemeToDOM();
-      if (typeof mediaQuery.addEventListener === 'function') {
-        mediaQuery.addEventListener('change', listener);
-        return () => mediaQuery.removeEventListener('change', listener);
-      } else if (typeof mediaQuery.addListener === 'function') {
-        mediaQuery.addListener(listener);
-        return () => mediaQuery.removeListener(listener);
-      }
-    }
   }, [theme]);
 
   useEffect(() => {
@@ -671,7 +655,7 @@ export default function App() {
         ['accounts', accountsData],
         ['workspace users', usersData]
       ].filter(([, data]) => data === null).map(([name]) => name);
-      const localTheme = localStorage.getItem('mcw-theme');
+      const localTheme = readStoredTheme('auto');
       const backendTheme = normalizeTheme(me?.theme);
       const resolvedTheme = (localTheme && AVAILABLE_THEMES.includes(localTheme)) ? localTheme : backendTheme;
 
@@ -697,23 +681,23 @@ export default function App() {
       if (txData !== null) {
         const cleanTxs = dedupeTransactions(txData, { excludeFuture: false });
         setTransactions(cleanTxs);
-        try { localStorage.setItem('mcw-transactions', JSON.stringify(cleanTxs)); } catch { /* ignore storage error */ }
+        writeFinancialCache('mcw-transactions', activeId, cleanTxs);
       }
       if (goalsData !== null) {
         setGoals(goalsData);
-        try { localStorage.setItem('mcw-goals', JSON.stringify(goalsData)); } catch { /* ignore storage error */ }
+        writeFinancialCache('mcw-goals', activeId, goalsData);
       }
       if (budgetsData !== null) {
         setBudgets(budgetsData);
-        try { localStorage.setItem('mcw-budgets', JSON.stringify(budgetsData)); } catch { /* ignore storage error */ }
+        writeFinancialCache('mcw-budgets', activeId, budgetsData);
       }
       if (accountsData !== null) {
         setAccounts(accountsData);
-        try { localStorage.setItem('mcw-accounts', JSON.stringify(accountsData)); } catch { /* ignore storage error */ }
+        writeFinancialCache('mcw-accounts', activeId, accountsData);
       }
       if (subsData !== null) {
         setSubscriptions(subsData);
-        try { localStorage.setItem('mcw-subscriptions', JSON.stringify(subsData)); } catch { /* ignore storage error */ }
+        writeFinancialCache('mcw-subscriptions', activeId, subsData);
       }
       if (eventsData !== null) setEvents(eventsData);
 
@@ -734,8 +718,9 @@ export default function App() {
         api.updateSettings(activeId, { theme: resolvedTheme }).catch(() => { });
       }
       setTheme(resolvedTheme);
-      document.documentElement.setAttribute('data-theme', resolveEffectiveTheme(resolvedTheme));
-      localStorage.setItem('mcw-theme', resolvedTheme);
+      const { effective } = applyThemeToDocument(resolvedTheme);
+      setEffectiveTheme(effective);
+      persistTheme(resolvedTheme);
     } catch (err) {
       if (getStoredToken() !== activeToken) return;
       console.error('Error loading data:', err);
@@ -807,20 +792,37 @@ export default function App() {
   }, []);
 
   const syncAccountsSilently = useCallback(async () => {
+    const originalToken = getStoredToken();
     const activeId = userRef.current?.id || userRef.current?._id;
     if (!activeId) return;
     try {
       const refreshedAccounts = await api.getAccounts(activeId);
-      if (Array.isArray(refreshedAccounts)) setAccounts(refreshedAccounts);
+      if (getStoredToken() === originalToken && Array.isArray(refreshedAccounts)) setAccounts(refreshedAccounts);
     } catch { /* best effort */ }
   }, []);
 
-  const addTransaction = useCallback(async (tx) => {
-    const result = await api.addTransaction({ ...tx, user_id: userRef.current?.id || userRef.current?._id });
+  const addTransaction = useCallback(async (tx, options = {}) => {
+    const originalToken = getStoredToken();
+    const originalUserId = userRef.current?.id || userRef.current?._id;
+    const idempotencyKey =
+      options?.idempotencyKey ||
+      tx?.idempotencyKey ||
+      (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `tx-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
+    const payload = { ...tx, user_id: userRef.current?.id || userRef.current?._id };
+    delete payload.idempotencyKey;
+    const result = await api.addTransaction(payload, { idempotencyKey });
+    if (getStoredToken() !== originalToken) return result;
     if (result?.transaction) {
+      const addedId = String(result.transaction.id || result.transaction._id || '');
       setTransactions(prev => {
+        if (getStoredToken() !== originalToken) return prev;
+        if (addedId && prev.some(existing => String(existing.id || existing._id || '') === addedId)) {
+          return prev;
+        }
         const next = [result.transaction, ...prev];
-        try { localStorage.setItem('mcw-transactions', JSON.stringify(next)); } catch { /* ignore storage error */ }
+        writeFinancialCache('mcw-transactions', originalUserId, next);
         return next;
       });
     } else {
@@ -832,10 +834,14 @@ export default function App() {
   }, [applyBalance, syncAccountsSilently, fetchData]);
 
   const deleteTransaction = useCallback(async (id) => {
+    const originalToken = getStoredToken();
+    const originalUserId = userRef.current?.id || userRef.current?._id;
     const result = await api.deleteTransaction(id);
+    if (getStoredToken() !== originalToken) return result;
     setTransactions(prev => {
+      if (getStoredToken() !== originalToken) return prev;
       const next = prev.filter(tx => tx.id !== id && tx._id !== id);
-      try { localStorage.setItem('mcw-transactions', JSON.stringify(next)); } catch { /* ignore storage error */ }
+      writeFinancialCache('mcw-transactions', originalUserId, next);
       return next;
     });
     applyBalance(result?.balance);
@@ -844,11 +850,15 @@ export default function App() {
   }, [applyBalance, syncAccountsSilently]);
 
   const editTransaction = useCallback(async (id, data) => {
+    const originalToken = getStoredToken();
+    const originalUserId = userRef.current?.id || userRef.current?._id;
     const result = await api.editTransaction(id, data);
+    if (getStoredToken() !== originalToken) return result;
     if (result?.transaction) {
       setTransactions(prev => {
+        if (getStoredToken() !== originalToken) return prev;
         const next = prev.map(tx => (tx.id === id || tx._id === id) ? result.transaction : tx);
-        try { localStorage.setItem('mcw-transactions', JSON.stringify(next)); } catch { /* ignore storage error */ }
+        writeFinancialCache('mcw-transactions', originalUserId, next);
         return next;
       });
     } else {
@@ -980,6 +990,7 @@ export default function App() {
     allUsers,
     transactions,
     theme,
+    effectiveTheme,
     lang,
     token,
     alerts,
@@ -1000,7 +1011,7 @@ export default function App() {
     previousSession,
     fmt,
   }), [
-    user, allUsers, transactions, theme, lang, token,
+    user, allUsers, transactions, theme, effectiveTheme, lang, token,
     alerts, insights, deferredPrompt, goals, budgets,
     accounts, subscriptions, events, isInitialAuthLoad,
     isBackgroundSyncing, globalError, currency, currencyInfo, previousSession,

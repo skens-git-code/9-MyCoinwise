@@ -208,7 +208,7 @@ const subscriptionSchema = new mongoose.Schema({
  * ————————————————————————————————————— */
 
 // ── Ensure status flag coherence before validation ──
-subscriptionSchema.pre('validate', function(next) {
+subscriptionSchema.pre('validate', function() {
   // A cancelled subscription cannot be active or paused
   if (this.cancelled_at) {
     this.is_active = false;
@@ -218,7 +218,6 @@ subscriptionSchema.pre('validate', function(next) {
   if (this.is_paused && !this.cancelled_at) {
     this.is_active = true;
   }
-  next();
 });
 
 /* —————————————————————————————————————

@@ -252,6 +252,7 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
 
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const pendingSubmissionRef = useRef(null);
   const [showUnsavedModal, setShowUnsavedModal] = useState(false);
   const modalRef = useRef(null);
   const overlayPointerDownRef = useRef(false);
@@ -632,10 +633,9 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
           receiver_name: receiverName.trim() || null,
           tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
           payment_method: paymentMethod,
-          transaction_number: transactionNumber.trim() ||
-            (initialData?.transaction_number || `CW-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`),
+          transaction_number: transactionNumber.trim() || initialData?.transaction_number || '',
           account_id: accountId || null,
-          created_at: initialData?.created_at || new Date().toISOString(),
+          created_at: initialData?.created_at || null,
           currency:
             accounts.find((account) => String(account.id || account._id) === String(accountId))?.currency ||
             currency ||
@@ -644,16 +644,43 @@ export default function TransactionForm({ isOpen = true, onClose, onSubmit, init
           recurrence_interval: isRecurring ? recurrenceInterval : null,
         };
 
+        const isExistingEdit = Boolean(initialData && (initialData._id || initialData.id));
+        if (!isExistingEdit) {
+          const fingerprint = JSON.stringify(transactionData);
+          if (pendingSubmissionRef.current?.uncertain && pendingSubmissionRef.current.fingerprint !== fingerprint) {
+            throw new Error('The previous save may still have completed. Restore the original details and retry, or check your transactions before submitting a different entry.');
+          }
+          if (pendingSubmissionRef.current?.fingerprint !== fingerprint) {
+            pendingSubmissionRef.current = {
+              fingerprint,
+              idempotencyKey: globalThis.crypto?.randomUUID?.() || `tx-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+              transactionNumber: transactionData.transaction_number || `CW-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
+              createdAt: new Date().toISOString(),
+            };
+          }
+          transactionData.idempotencyKey = pendingSubmissionRef.current.idempotencyKey;
+          transactionData.transaction_number = pendingSubmissionRef.current.transactionNumber;
+          transactionData.created_at = pendingSubmissionRef.current.createdAt;
+        }
+
         await onSubmit(transactionData);
+        pendingSubmissionRef.current = null;
 
         if (isMountedRef.current) {
-          const isExistingEdit = Boolean(initialData && (initialData._id || initialData.id));
           if (!isExistingEdit) {
             resetForm();
           }
         }
       } catch (err) {
         if (!isMountedRef.current) return;
+        if (pendingSubmissionRef.current && err?.message !== 'The previous save may still have completed. Restore the original details and retry, or check your transactions before submitting a different entry.') {
+          const status = err?.response?.status;
+          if (status >= 400 && status < 500 && ![408, 409, 422, 429].includes(status)) {
+            pendingSubmissionRef.current = null;
+          } else {
+            pendingSubmissionRef.current.uncertain = true;
+          }
+        }
         const errorMsg =
           err?.response?.data?.error ||
           err?.response?.data?.errors?.[0]?.msg ||

@@ -29,8 +29,11 @@ const { logger } = require('../utils/logger');
  * Caps AI requests per IP to prevent abuse and cost spikes.
  * ————————————————————————————————————— */
 const aiLimiter = rateLimit({
+  identifier: 'ai-chat',
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 20,                  // limit each IP to 20 requests per windowMs
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
   message: { error: 'Too many AI requests, please try again later.' }
 });
 
@@ -41,22 +44,26 @@ const aiLimiter = rateLimit({
  * ————————————————————————————————————— */
 async function getFinancialContext(userId) {
   try {
-    // ── Load recent non-deleted transactions (up to 50) ──
-    // Note: an earlier version did not filter is_deleted, which let
-    // soft-deleted transactions leak into the AI context.
-    const transactions = await Transaction.find({ user_id: userId, is_deleted: { $ne: true } }).sort({ date: -1 }).limit(50);
+    // ── Load recent non-deleted transactions & active goals in parallel (lean + projected) ──
+    const [transactions, goals] = await Promise.all([
+      Transaction.find({ user_id: userId, is_deleted: { $ne: true } })
+        .select('date type category amount currency note')
+        .sort({ date: -1 })
+        .limit(50)
+        .lean(),
+      Goal.find({ user_id: userId, is_archived: { $ne: true } })
+        .select('name saved target currency')
+        .lean(),
+    ]);
 
-    // ── Load active (non-archived) goals ──
-    const goals = await Goal.find({ user_id: userId, is_archived: { $ne: true } });
-
-    // ── Format transactions as compact text lines ──
+    // ── Format transactions with their actual currency instead of hardcoded '$' ──
     const recentTx = transactions.map(t =>
-      `${t.date?.toISOString().split('T')[0] || 'N/A'} - ${(t.type || '').toUpperCase()} - ${t.category}: $${t.amount}${t.note ? ` (${t.note})` : ''}`
+      `${t.date ? new Date(t.date).toISOString().split('T')[0] : 'N/A'} - ${(t.type || '').toUpperCase()} - ${t.category}: ${t.currency || 'INR'} ${t.amount}${t.note ? ` (${t.note})` : ''}`
     ).join('\n');
 
-    // ── Format goals as compact text lines ──
+    // ── Format goals with actual currency ──
     const goalData = goals.map(g =>
-      `${g.name}: $${g.saved || 0} saved of $${g.target} target`
+      `${g.name}: ${g.currency || 'INR'} ${g.saved || 0} saved of ${g.currency || 'INR'} ${g.target} target`
     ).join('\n');
 
     // ── Compose the full system prompt ──

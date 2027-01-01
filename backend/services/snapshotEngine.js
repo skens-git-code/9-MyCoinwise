@@ -21,6 +21,7 @@ const WealthItem = require('../models/WealthItem');
 const NetWorthHistory = require('../models/NetWorthHistory');
 const { getLivePrices } = require('./marketDataService');
 const User = require('../models/User');
+const { logger } = require('../utils/logger');
 
 // ── Depreciation utility — mirrored from routes/wealth.js ──
 // Applies compound depreciation per year of ownership using a fixed
@@ -40,21 +41,44 @@ const calculateDepreciation = (baseValue, acquisitionDate, rate = 0.15) => {
 const takeSnapshot = async (userId) => {
   try {
     // ── Load the user's active wealth items (exclude sold assets) ──
-    const items = await WealthItem.find({ user_id: userId, sold_at: null });
+    const items = await WealthItem.find({ user_id: userId, sold_at: null }).lean();
 
-    // ── Short-circuit when there is nothing to snapshot ──
+    // Pin monthly snapshot date to UTC 1st of month so container timezone
+    // changes cannot produce duplicate snapshots for the same month.
+    const now = new Date();
+    const snapshotDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+
+    // ── Reconcile zero snapshot when the last item is deleted ──
     if (items.length === 0) {
-      // Nothing to snapshot — return a zero-value snapshot
+      await NetWorthHistory.findOneAndUpdate(
+        { user_id: userId, snapshot_date: snapshotDate },
+        { total_assets: 0, total_liabilities: 0, net_worth: 0 },
+        { upsert: true, new: true }
+      );
       return { totalAssets: 0, totalLiabilities: 0, netWorth: 0 };
     }
 
     // ── Identify symbols for live price hydration ──
-    const symbols = items
-      .filter(item => item.symbol && item.quantity != null)
-      .map(item => item.symbol);
+    const symbols = [
+      ...new Set(
+        items
+          .filter(item => item.symbol && item.quantity != null)
+          .map(item => item.symbol)
+      ),
+    ];
 
-    // ── Fetch live prices (best-effort) ──
-    const livePrices = symbols.length > 0 ? await getLivePrices(symbols) : {};
+    // ── Fetch live prices (best-effort so provider outages do not block snapshots) ──
+    let livePrices = {};
+    if (symbols.length > 0) {
+      try {
+        livePrices = (await getLivePrices(symbols)) || {};
+      } catch (priceErr) {
+        logger.warn('[Snapshot] getLivePrices failed; using base valuations', {
+          userId: String(userId),
+          error: priceErr.message,
+        });
+      }
+    }
 
     let totalAssets = 0;
     let totalLiabilities = 0;
@@ -92,12 +116,7 @@ const takeSnapshot = async (userId) => {
 
     const netWorth = totalAssets - totalLiabilities;
 
-    // ── Upsert this month's snapshot — one record per month per user ──
-    // Snapshot date is pinned to the first of the current month so
-    // repeated calls within the same month update the same record.
-    const now = new Date();
-    const snapshotDate = new Date(now.getFullYear(), now.getMonth(), 1);
-
+    // ── Upsert this month's snapshot (UTC-pinned, one record per month per user) ──
     await NetWorthHistory.findOneAndUpdate(
       { user_id: userId, snapshot_date: snapshotDate },
       {
@@ -115,7 +134,7 @@ const takeSnapshot = async (userId) => {
       netWorth: parseFloat(netWorth.toFixed(2)),
     };
   } catch (error) {
-    console.error(`Snapshot Error for user ${userId}:`, error);
+    logger.error(`[Snapshot] Error for user ${userId}: ${error.message}`);
     throw error;
   }
 };
@@ -128,8 +147,8 @@ const takeSnapshot = async (userId) => {
 const runGlobalSnapshots = async () => {
   try {
     // ── Load all active users ──
-    const users = await User.find({ is_active: true });
-    console.log(`Starting global net worth snapshots for ${users.length} users...`);
+    const users = await User.find({ is_active: true }).select('_id').lean();
+    logger.info(`[Snapshot] Starting global net worth snapshots for ${users.length} users...`);
 
     // Use Promise.allSettled so one failure doesn't abort the rest
     const results = await Promise.allSettled(
@@ -139,12 +158,14 @@ const runGlobalSnapshots = async () => {
     // ── Report failures (if any) ──
     const failures = results.filter(r => r.status === 'rejected');
     if (failures.length > 0) {
-      console.error(`${failures.length} snapshot(s) failed:`, failures.map(f => f.reason?.message));
+      logger.error(`[Snapshot] ${failures.length} snapshot(s) failed`, {
+        errors: failures.map(f => f.reason?.message),
+      });
     }
 
-    console.log(`Global snapshots completed. ${results.length - failures.length}/${results.length} succeeded.`);
+    logger.info(`[Snapshot] Global snapshots completed. ${results.length - failures.length}/${results.length} succeeded.`);
   } catch (error) {
-    console.error('Global snapshot run failed:', error);
+    logger.error(`[Snapshot] Global snapshot run failed: ${error.message}`);
     throw error;
   }
 };

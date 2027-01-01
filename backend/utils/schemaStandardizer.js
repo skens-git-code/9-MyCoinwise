@@ -43,7 +43,7 @@ const safeObjectId = (val) => {
  */
 const standardizeSchema = (schema) => {
   // ── Pre-validate hook: strip non-hex client-supplied _id ──
-  schema.pre('validate', function(next) {
+  schema.pre('validate', function() {
     if (this.isNew && this._id !== undefined && this._id !== null) {
       const idStr = String(this._id);
       if (!HEX_OBJECT_ID_REGEX.test(idStr)) {
@@ -51,7 +51,6 @@ const standardizeSchema = (schema) => {
         this._id = new mongoose.Types.ObjectId();
       }
     }
-    next();
   });
 
   // ── Virtual 'id' getter ──

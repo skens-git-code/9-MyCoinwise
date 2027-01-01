@@ -281,6 +281,14 @@ async function runTests() {
   assert.strictEqual(repeatResult.transactions[0].duplicate, false);
   assert.strictEqual(repeatResult.transactions[1].duplicate, false, 'Second same-day purchase must not be dropped as duplicate');
   assert.strictEqual(repeatResult.transactions[1].confidence, 'weak_duplicate');
+  assert.notStrictEqual(repeatResult.transactions[0].import_fingerprint, repeatResult.transactions[1].import_fingerprint, 'separate rows need separate identities');
+  const repeatedFile = await parseStatement({ content: repeatCsv, filename: 'coffee.csv', userTransactions: repeatResult.transactions });
+  assert.ok(repeatedFile.transactions.every((row) => row.duplicate_reason === 'same_statement_row'), 'same file rows must be recognized');
+  const overlappingFile = await parseStatement({ content: repeatCsv + '2025-03-02,Other Shop,9.00,Debit\n', filename: 'coffee.csv', userTransactions: repeatResult.transactions });
+  assert.ok(overlappingFile.transactions.slice(0, 2).every((row) => row.duplicate_reason === 'possible_match'), 'overlap must require review');
+  assert.notStrictEqual(overlappingFile.transactions[0].import_fingerprint, repeatResult.transactions[0].import_fingerprint);
+  const otherAccount = await parseStatement({ content: repeatCsv, filename: 'coffee.csv', userTransactions: [], accountId: 'another-account' });
+  assert.notStrictEqual(otherAccount.transactions[0].import_fingerprint, repeatResult.transactions[0].import_fingerprint, 'file-row identity must include account scope');
   console.log('  ✅ parseStatement does not falsely drop legitimate same-day same-amount purchases');
 
   // 9. Full .xls Support (Binary BIFF8, HTML-table .xls, XML Spreadsheet 2003, and Corrupt OLE2 rejection)

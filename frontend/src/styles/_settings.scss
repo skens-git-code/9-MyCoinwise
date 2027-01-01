@@ -797,25 +797,27 @@
       overflow: hidden;
 
       &.preview-light {
-        background: #f4f7fb;
-        .sp-bar { background: linear-gradient(135deg, #2563eb, #4f46e5); }
-        .sp-card { background: #ffffff; border: 1px solid #dbe4f0; }
-        .sp-line { background: #059669; }
+        background: #f3f5f2;
+        border-color: #e4e4e7;
+        .sp-bar { background: #101010; }
+        .sp-card { background: #ffffff; border: 1px solid #e4e4e7; }
+        .sp-line { background: #047857; }
       }
 
       &.preview-amoled {
         background: #000000;
-        border-color: rgba(255, 255, 255, 0.16);
-        .sp-bar { background: linear-gradient(135deg, #00e5a3, #00c4d4); }
-        .sp-card { background: #08090c; border: 1px solid rgba(255, 255, 255, 0.16); }
-        .sp-line { background: #00f0a0; }
+        border-color: #303030;
+        .sp-bar { background: #dafc88; }
+        .sp-card { background: #121212; border: 1px solid #303030; }
+        .sp-line { background: #34d399; }
       }
 
       &.preview-auto {
-        background: linear-gradient(125deg, #f4f7fb 0% 50%, #000000 50% 100%);
-        .sp-bar { background: linear-gradient(135deg, #2563eb 0%, #00e5a3 100%); }
-        .sp-card { background: rgba(127, 138, 158, 0.22); border: 1px solid rgba(127, 138, 158, 0.35); }
-        .sp-line { background: #7c3aed; }
+        background: linear-gradient(125deg, #f3f5f2 0% 50%, #000000 50% 100%);
+        border-color: rgba(161, 161, 170, 0.35);
+        .sp-bar { background: #dafc88; }
+        .sp-card { background: rgba(169, 154, 245, 0.22); border: 1px solid rgba(169, 154, 245, 0.45); }
+        .sp-line { background: #a99af5; }
       }
 
       .sp-bar {

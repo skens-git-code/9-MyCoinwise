@@ -458,13 +458,16 @@ const parseStatement = async ({
 
   const capped = valid.slice(0, IMPORT_LIMIT);
 
-  // Deduplication (strong transaction_number fingerprint vs weak fallback key)
-  const strong = (tx) => Boolean(tx.transaction_number && String(tx.transaction_number).trim().length >= 8);
-  const seenFingerprints = new Set();
+  // The original fingerprint describes transaction content, not identity.
+  // Scope a row identity to exact statement bytes, parsing options, account,
+  // and occurrence position. Matches across statements remain review items.
   const seenWeakKeys = new Map();
 
-  const transactions = capped.map((tx) => {
-    const isStrong = strong(tx);
+  const transactions = capped.map((tx, index) => {
+    const contentFingerprint = tx.import_fingerprint;
+    const rowFingerprint = crypto.createHash('sha256').update(JSON.stringify([
+      'statement-row-v1', docHash, preferredFormat, accountId || '', index, contentFingerprint,
+    ])).digest('hex');
     const fallbackKey = [
       tx.date,
       tx.type,
@@ -475,23 +478,23 @@ const parseStatement = async ({
     let duplicate = false;
     let confidence = tx.confidence || 'medium';
 
-    if (isStrong) {
-      if (seenFingerprints.has(tx.import_fingerprint) || existingFingerprints.has(tx.import_fingerprint)) {
-        duplicate = true;
-      }
-    } else {
-      const countInBatch = seenWeakKeys.get(fallbackKey) || 0;
-      seenWeakKeys.set(fallbackKey, countInBatch + 1);
-
-      if (existingKeys.has(fallbackKey)) {
-        duplicate = true;
-      } else if (countInBatch > 0) {
-        confidence = 'weak_duplicate';
-      }
+    const countInBatch = seenWeakKeys.get(fallbackKey) || 0;
+    seenWeakKeys.set(fallbackKey, countInBatch + 1);
+    const exactStatementRow = existingFingerprints.has(rowFingerprint);
+    const possibleMatch = existingKeys.has(fallbackKey) || existingFingerprints.has(contentFingerprint);
+    if (exactStatementRow || possibleMatch) {
+      duplicate = true;
+    } else if (countInBatch > 0) {
+      confidence = 'weak_duplicate';
     }
-
-    seenFingerprints.add(tx.import_fingerprint);
-    return { ...tx, duplicate, confidence };
+    return {
+      ...tx,
+      import_fingerprint: rowFingerprint,
+      import_identity_version: 1,
+      duplicate,
+      duplicate_reason: exactStatementRow ? 'same_statement_row' : possibleMatch ? 'possible_match' : null,
+      confidence,
+    };
   });
 
   const durationMs = Date.now() - startedAt;

@@ -7,33 +7,46 @@
    ================================================================ */
 
 :root {
-  /* Core Brand & Accent Palette */
+  /* Core Brand & Shared Premium Accent Palette */
   --mcw-lime: #dafc88;
   --mcw-lime-hover: #cff670;
-  --mcw-lime-ink: #0e110c;
+  --mcw-lime-ink: #101010;
   --mcw-lime-muted: #2f3822;
 
-  --mcw-lavender: #8b78e6;
+  --mcw-lavender: #a99af5;
   --mcw-lavender-deep: #745fd9; /* 4.79:1 w/ #fff */
-  --mcw-lavender-soft: #b4a5f5; /* 8.26:1 on #151717 */
-  --mcw-lavender-ink: #ffffff;
+  --mcw-lavender-soft: #b8a8ff;
+  --mcw-lavender-ink: #101010;
 
-  --mcw-emerald: #3ba990; /* 6.23:1 on #151717 */
-  --mcw-emerald-ink: #041b15; /* 6.19:1 on #3BA990 */
-  --mcw-emerald-strong: #0d7a5f; /* 5.29:1 w/ #fff */
+  --mcw-teal: #67dcc3;
+  --mcw-emerald: #34d399;
+  --mcw-emerald-ink: #041b15;
+  --mcw-emerald-strong: #047857; /* >= 5.48:1 w/ #fff */
+
+  --mcw-rose: #fb7185;
+  --mcw-brand-red: #ff3030;
 
   --mcw-peach: #ffd18a;
-  --mcw-peach-ink: #1a1206; /* 13.01:1 on #FFD18A */
+  --mcw-peach-ink: #101010;
   --mcw-peach-muted: #4a3518;
 
-  --mcw-amber: #fbbf24;
-  --mcw-amber-ink: #1a1206; /* 11.10:1 on #FBBF24 */
+  --mcw-amber: #ffd18a;
+  --mcw-amber-strong: #fbbf24;
+  --mcw-amber-ink: #101010;
 
   --mcw-amoled: #000000;
-  --mcw-charcoal: #151717;
-  --mcw-charcoal-elev: #1c1f1f;
+  --mcw-charcoal: #121212;
+  --mcw-charcoal-elev: #202020;
   --mcw-white: #ffffff;
-  --mcw-obsidian: #0e110c;
+  --mcw-obsidian: #101010;
+
+  /* Explicit Surface-Aware Foreground Tokens (Theme-Independent for Bright Accents) */
+  --on-lime: #101010;
+  --on-lavender: #101010;
+  --on-amber: #101010;
+  --on-teal: #101010;
+  --on-warning: #101010;
+  --on-accent: #101010;
 
   /* Standardized Shape, Spacing & Motion Scales */
   --radius-bento: 26px;
@@ -50,27 +63,35 @@
 [data-theme='light'] {
   color-scheme: light;
 
-  /* Crisp Daylight Surfaces */
-  --finance-page: #f2f4f2;
+  /* Premium Light Mode Foundational Surfaces */
+  --finance-page: #f3f5f2;
   --finance-surface: #ffffff;
-  --finance-surface-elevated: #f6f8f6;
-  --finance-border: #dce2de;
-  --finance-border-hover: #745fd9;
+  --finance-surface-elevated: #f0f2f3;
+  --finance-border: #e4e4e7;
+  --finance-border-hover: #5b21b6;
   --finance-rim-highlight: rgba(255, 255, 255, 0.96);
 
   /* High-Contrast Typography */
-  --finance-text: #0e110c;
-  --finance-text-secondary: #1f2622;
-  --finance-muted: #47524c;
-  --finance-dim: #5e6a63;
+  --finance-text: #101010;
+  --finance-text-secondary: #52525b;
+  --finance-muted: #62626b;
+  --finance-dim: #62626b;
 
-  /* Accessible Semantics — Small Text (>= 4.7:1 on #fff) */
-  --finance-positive: #0d7a5f;
-  --finance-expense: #d61f52;
-  --finance-retained: #5b45c4;
+  /* Surface-Aware Theme Foregrounds */
+  --on-surface: #101010;
+  --on-inverse-surface: #f8fafc;
+  --on-primary: #dafc88;
+  --on-secondary: #101010;
+  --on-success: #ffffff;
+  --on-danger: #ffffff;
+
+  /* Accessible Semantics — Small Text (WCAG AA on #fff / #F3F5F2) */
+  --finance-positive: #047857;
+  --finance-expense: #be123c;
+  --finance-retained: #5b21b6;
   --finance-spending: #a15200;
-  --finance-category: #745fd9;
-  --finance-analytics: #745fd9;
+  --finance-category: #5b21b6;
+  --finance-analytics: #5b21b6;
 
   /* Bright Display Tokens — Large Bold Numerals & Icons (>= 3.0:1 on #fff) */
   --finance-positive-display: #0d7a5f;
@@ -140,27 +161,35 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* True AMOLED Black (#000000) & Deep Charcoal (#151717) */
+  /* True AMOLED Black (#000000) & Elevated Surfaces (#121212 / #181818 / #202020) */
   --finance-page: #000000;
-  --finance-surface: #151717;
-  --finance-surface-elevated: #1c1f1f;
-  --finance-border: rgba(255, 255, 255, 0.11);
+  --finance-surface: #121212;
+  --finance-surface-elevated: #202020;
+  --finance-border: #303030;
   --finance-border-hover: rgba(218, 252, 136, 0.45);
-  --finance-rim-highlight: rgba(255, 255, 255, 0.07);
+  --finance-rim-highlight: rgba(255, 255, 255, 0.06);
 
-  /* High-Contrast Crisp Typography (AAA on #000 / #151717) */
+  /* High-Contrast Crisp Typography (AAA on #000 / #121212) */
   --finance-text: #f8fafc;
-  --finance-text-secondary: #e4ebe7;
-  --finance-muted: #c2cbc7;
-  --finance-dim: #95a29c;
+  --finance-text-secondary: #d4d4d8;
+  --finance-muted: #a1a1aa;
+  --finance-dim: #a1a1aa;
 
-  /* Luminous Semantic Accents (all >= 6.2:1 on #151717) */
-  --finance-positive: #3ba990;
-  --finance-expense: #ff6b93;
-  --finance-retained: #b4a5f5;
-  --finance-spending: #fbbf24;
-  --finance-category: #b4a5f5;
-  --finance-analytics: #8b78e6;
+  /* Surface-Aware Theme Foregrounds */
+  --on-surface: #f8fafc;
+  --on-inverse-surface: #101010;
+  --on-primary: #101010;
+  --on-secondary: #101010;
+  --on-success: #101010;
+  --on-danger: #101010;
+
+  /* Luminous Semantic Accents (WCAG AA+ on #121212 / #181818) */
+  --finance-positive: #34d399;
+  --finance-expense: #fb7185;
+  --finance-retained: #b8a8ff;
+  --finance-spending: #ffd18a;
+  --finance-category: #b8a8ff;
+  --finance-analytics: #a99af5;
 
   /* Display Tokens */
   --finance-positive-display: #3ba990;
@@ -241,6 +270,42 @@
     --bento-card-border: rgba(255, 255, 255, 0.48);
     --finance-muted: #f8fafc;
   }
+}
+
+/* ── Surface-Aware Accent Containers (Theme-Independent Contrast) ── */
+[data-surface='lime'] {
+  background: var(--mcw-lime) !important;
+  color: var(--on-lime) !important;
+  --finance-text: var(--on-lime);
+  --finance-muted: var(--mcw-lime-muted);
+}
+
+[data-surface='lavender'] {
+  background: var(--mcw-lavender) !important;
+  color: var(--on-lavender) !important;
+  --finance-text: var(--on-lavender);
+  --finance-muted: #241d42;
+}
+
+[data-surface='amber'] {
+  background: var(--mcw-amber) !important;
+  color: var(--on-amber) !important;
+  --finance-text: var(--on-amber);
+  --finance-muted: var(--mcw-peach-muted);
+}
+
+[data-surface='teal'] {
+  background: var(--mcw-teal) !important;
+  color: var(--on-teal) !important;
+  --finance-text: var(--on-teal);
+  --finance-muted: #0b322b;
+}
+
+[data-surface='obsidian'] {
+  background: var(--mcw-charcoal) !important;
+  color: #f8fafc !important;
+  --finance-text: #f8fafc;
+  --finance-muted: #a1a1aa;
 }
 
 /* Forced Colors / Windows High Contrast fallbacks */

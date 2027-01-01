@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <title>MyCoinwise – Smart Budget Tracker</title>
     <meta name="description" content="Personal finance tracker for teens and young adults. Track expenses, set savings goals, and get intelligent spending insights." />
-    <meta name="theme-color" content="#f4f7fb" />
+    <meta name="theme-color" content="#F3F5F2" />
     <meta name="color-scheme" content="light dark" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -17,30 +17,30 @@
     <script>
       (() => {
         try {
-          const stored = localStorage.getItem('mcw-theme');
-          let theme = 'light';
-          if (stored === 'amoled') {
-            theme = 'amoled';
-          } else if (stored === 'auto' || !stored) {
-            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-              theme = 'amoled';
-            }
-          }
-          document.documentElement.dataset.theme = theme;
-        } catch {
-          document.documentElement.dataset.theme = 'light';
-        }
-
-        // Keep the browser chrome colour in sync with the ACTIVE theme.
-        // It was a hard-coded #059669 (neither theme's surface colour) while
-        // manifest.json declared #7c3aed, so the status bar / address bar
-        // flashed an unrelated colour during launch in standalone mode.
-        // light -> --surface-0 #f8fafc, amoled -> #000000.
-        try {
+          const raw = localStorage.getItem('mcw-theme');
+          const cleaned = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+          const preference =
+            cleaned === 'amoled' || cleaned === 'dark' ? 'amoled'
+              : cleaned === 'light' ? 'light'
+                : 'auto';
+          const effective =
+            preference === 'amoled'
+              ? 'amoled'
+              : preference === 'light'
+                ? 'light'
+                : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'amoled' : 'light');
+          const root = document.documentElement;
+          root.dataset.theme = effective;
+          root.dataset.themePreference = preference;
+          root.style.colorScheme = effective === 'amoled' ? 'dark' : 'light';
           document
             .querySelector('meta[name="theme-color"]')
-            ?.setAttribute('content', document.documentElement.dataset.theme === 'amoled' ? '#000000' : '#f4f7fb');
-        } catch { /* meta tag is optional */ }
+            ?.setAttribute('content', effective === 'amoled' ? '#000000' : '#F3F5F2');
+        } catch {
+          document.documentElement.dataset.theme = 'light';
+          document.documentElement.dataset.themePreference = 'light';
+          document.documentElement.style.colorScheme = 'light';
+        }
 
         if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
           if ('serviceWorker' in navigator) {

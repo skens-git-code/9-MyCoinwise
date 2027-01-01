@@ -14,7 +14,7 @@ const mongoose = require('mongoose');
 const { logger } = require('./utils/logger');
 // config/env.js loads dotenv from an absolute path and validates every variable,
 // so the backend boots correctly regardless of the directory it is started from.
-const { config } = require('./config/env');
+const { config, isProduction } = require('./config/env');
 
 // Explicit strictQuery setting for Mongoose 8.x / MongoDB 8.2 driver compatibility
 mongoose.set('strictQuery', true);
@@ -40,12 +40,17 @@ const connectToMongo = async ({ retries = 4 } = {}) => {
     try {
       await mongoose.connect(mongoUri, {
         serverSelectionTimeoutMS: 8000,
+        connectTimeoutMS: 10000,
+        socketTimeoutMS: 45000,
+        maxIdleTimeMS: 60000,
         heartbeatFrequencyMS: 10000,
         // Keep idle database connections modest on small instances while
         // allowing operators to raise the cap for larger production workers.
         maxPoolSize: config.MONGO_MAX_POOL_SIZE,
         minPoolSize: config.MONGO_MIN_POOL_SIZE,
-        autoIndex: !config.isProduction,
+        // FIX: `config.isProduction` was undefined (it is a separate named export),
+        // which caused autoIndex to stay TRUE in production on every cold start.
+        autoIndex: !isProduction,
         retryWrites: true,
         w: 'majority',
       });

@@ -100,8 +100,10 @@ const transactionIntegrityKey = (transaction) => {
  *     (the default). A row with a missing/invalid date is NOT treated as
  *     future (see `isFutureTransaction`), so an unprojected `date` can never
  *     silently empty a balance.
- *   - Duplicates are detected via identical database IDs and `transactionIntegrityKey`;
- *     the first occurrence in iteration order wins.
+ *   - Persisted documents are distinct ledger entries unless they have the
+ *     same database ID. A shared amount, reference, or import fingerprint is
+ *     not evidence that a saved financial entry should disappear from sums.
+ *   - Unsaved rows without an ID may still be deduplicated by integrity key.
  * ————————————————————————————————————— */
 const dedupeTransactions = (transactions = [], { excludeFuture = false } = {}) => {
   const seenKeys = new Set();
@@ -120,6 +122,7 @@ const dedupeTransactions = (transactions = [], { excludeFuture = false } = {}) =
       const idStr = String(id);
       if (seenIds.has(idStr)) return false;
       seenIds.add(idStr);
+      return true;
     }
 
     // ── Skip duplicates by integrity key ──

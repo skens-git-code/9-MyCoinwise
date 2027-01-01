@@ -38,9 +38,11 @@ import {
   Layers, Undo2, AlertTriangle, Loader2, Tag,
   Calendar, DollarSign, Keyboard, Receipt, Share2, Landmark, User, Lock, Target, ShieldCheck,
   CreditCard, Repeat, ShoppingBag, Utensils, Car, Zap, TrendingUp, Briefcase, Heart, Home, Smartphone,
+  MoreHorizontal, ArrowDownLeft,
 } from 'lucide-react';
 import { CoinwiseMark } from '../components/CoinwiseBrand';
 import { useAppState, useAppActions } from '../contexts/AppContext';
+import { resolveEffectiveTheme } from '../utils/themeController';
 import TransactionForm from '../components/TransactionForm';
 import Modal from '../components/Modal';
 import ErrorBoundary from '../components/ErrorBoundary';
@@ -444,6 +446,7 @@ export default function Transactions() {
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [selectedTxId, setSelectedTxId] = useState(null);
   const [bulkMode, setBulkMode] = useState(false);
+  const [showReceiptMenu, setShowReceiptMenu] = useState(false);
   const showCheckboxes = bulkMode || selectedIds.size > 0;
 
   /* ---------------- Bulk Action State ---------------- */
@@ -1432,8 +1435,8 @@ export default function Transactions() {
 
     try {
       const { default: html2canvas } = await import('html2canvas');
-      const isDarkTheme = theme === 'dark' || theme === 'amoled';
-      const bgColor = theme === 'amoled' ? '#000000' : isDarkTheme ? '#080a0a' : '#ffffff';
+      const isDarkTheme = resolveEffectiveTheme(theme) === 'amoled';
+      const bgColor = isDarkTheme ? '#000000' : '#ffffff';
 
       const canvas = await html2canvas(cardEl, {
         scale: 2,
@@ -2222,232 +2225,152 @@ export default function Transactions() {
           {(() => {
             const renderTicketCard = (tx, isMobileModal = false) => {
               if (!tx) return null;
+              const isIncome = tx.type === 'income';
+              const isTransfer = String(tx.category || '').toLowerCase().includes('transfer');
+              const isRefund = String(tx.category || '').toLowerCase().includes('refund');
+              const heroTone = isTransfer
+                ? 'tone-lavender'
+                : isRefund
+                  ? 'tone-teal'
+                  : 'tone-lime';
+              const flowLabel = isTransfer
+                ? 'Internal / Transfer'
+                : isRefund
+                  ? 'Refund / Credit'
+                  : isIncome
+                    ? 'Incoming / Income'
+                    : 'Outgoing / Expense';
+              const k = toLocalDateKey(tx.date);
+              const txDateObj = k
+                ? (() => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); })()
+                : new Date(tx.date);
+              const validDate = !Number.isNaN(txDateObj.getTime());
+              const dayNum = validDate ? String(txDateObj.getDate()).padStart(2, '0') : '--';
+              const monthName = validDate ? txDateObj.toLocaleDateString(locale, { month: 'long' }) : '';
+              const yearWeekday = validDate
+                ? `${txDateObj.getFullYear()} / ${txDateObj.toLocaleDateString(locale, { weekday: 'long' })}`
+                : '';
+              const payMethod = formatPaymentMethod(tx.payment_method);
+              const refId = tx.transaction_number || (tx._id ? `REF-${String(tx._id).slice(-10).toUpperCase()}` : (tx.id ? `REF-${String(tx.id).slice(-10).toUpperCase()}` : 'RECORD'));
+              const recordIdx = String(Math.max(1, filtered.findIndex((item) => getTransactionId(item) === getTransactionId(tx)) + 1)).padStart(2, '0');
+              const noteToShow = cleanNoteText(tx.note);
+
               return (
                 <motion.div
                   key={isMobileModal ? `mobile-${getTransactionId(tx)}` : getTransactionId(tx)}
                   ref={ticketCardRef}
-                  className={`tx-ticket-card ${isMobileModal ? 'tx-ticket-card-mobile' : ''}`}
-                  initial={isMobileModal ? { opacity: 0, y: 50, scale: 0.96 } : { opacity: 0, y: 12, scale: 0.98 }}
+                  className={`tx-ticket-card sig-receipt ${isMobileModal ? 'tx-ticket-card-mobile' : ''}`}
+                  initial={isMobileModal ? { opacity: 0, y: 40, scale: 0.97 } : { opacity: 0, y: 12, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={isMobileModal ? { opacity: 0, y: 50, scale: 0.96 } : { opacity: 0, y: -12, scale: 0.98 }}
-                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                  onClick={(e) => e.stopPropagation()}
+                  exit={isMobileModal ? { opacity: 0, y: 40, scale: 0.97 } : { opacity: 0, y: -12, scale: 0.98 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (showReceiptMenu) setShowReceiptMenu(false);
+                  }}
                 >
-                  {/* ── Top Bar: Official Coinwise Brand + Verified Security Badge + Close ── */}
-                  <div className="tx-ticket-topbar">
-                    <div className="tx-ticket-brand-lockup">
-                      <div className="tx-ticket-logo-wrap">
-                        <img
-                          src="/coinwise-logo.png"
-                          alt="Coinwise"
-                          className="tx-ticket-logo-img"
-                          crossOrigin="anonymous"
-                          onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                            const fallback = e.currentTarget.nextElementSibling;
-                            if (fallback) fallback.style.display = 'inline-flex';
-                          }}
-                        />
-                        <CoinwiseMark size={22} color="#FC0100" className="tx-ticket-logo-fallback" style={{ display: 'none' }} />
+                  {/* ── Sculptural Signature Hero ── */}
+                  <div className={`sig-hero ${heroTone}`}>
+                    <div className="sig-hero-rings" aria-hidden="true" />
+                    <div className="sig-topbar">
+                      <div className="sig-brand">
+                        <CoinwiseMark size={20} color="#101010" className="tx-ticket-logo-img" />
+                        <span>MYCOINWISE.</span>
                       </div>
-                      <span className="tx-brand-verified" title="Cryptographically Verified Vault Record">
-                        <ShieldCheck size={11} aria-hidden />
-                        <span>CERTIFIED</span>
-                      </span>
-                    </div>
-
-                    <div className="tx-ticket-topbar-actions">
-                      <button
-                        type="button"
-                        className="tx-ticket-pdf-btn"
-                        onClick={() => handleDownloadReceiptPDF(tx)}
-                        disabled={isDownloadingReceiptPDF}
-                        title={tr('download_receipt_pdf', 'Download PDF Receipt')}
-                        aria-label={tr('download_receipt_pdf', 'Download PDF Receipt')}
-                      >
-                        {isDownloadingReceiptPDF ? <Loader2 size={12} className="spin" aria-hidden /> : <Download size={12} aria-hidden />}
-                        <span>PDF</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="tx-ticket-close-btn"
-                        onClick={() => setSelectedTxId(null)}
-                        aria-label={tr('close', 'Close')}
-                        title={tr('close', 'Close')}
-                      >
-                        <X size={15} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* ── Dedicated Voucher Identification Strip ── */}
-                  <div className="tx-ticket-voucher-strip">
-                    <div className="tx-ticket-badge">
-                      <Receipt size={12} aria-hidden />
-                      <span>{tr('payment_receipt', 'PAYMENT RECEIPT')}</span>
-                    </div>
-                    <span className="tx-ticket-sub-ref">
-                      {tx.transaction_number || (tx._id ? `REF-${String(tx._id).slice(-8).toUpperCase()}` : (tx.id ? `REF-${String(tx.id).slice(-8).toUpperCase()}` : ''))}
-                    </span>
-                  </div>
-
-                  {/* ── Hero section: status, amount, category, date ── */}
-                  <div className="tx-ticket-hero">
-                    <div className={`tx-ticket-status-pill ${tx.type}`}>
-                      <span className="status-dot" />
-                      <span>
-                        {tx.type === 'income'
-                          ? tr('received_successfully', 'Received Successfully')
-                          : tr('paid_successfully', 'Paid Successfully')}
-                      </span>
-                    </div>
-
-                    <h3 className={`tx-ticket-amount ${tx.type}`}>
-                      {tx.type === 'income' ? '+' : '-'}{fmt(getTxAmount(tx))}
-                    </h3>
-
-                    <div className="tx-ticket-merchant-block">
-                      <p className="tx-ticket-cat">{tx.category || tr('uncategorized', 'Uncategorized')}</p>
-                      {tx.merchant && <p className="tx-ticket-merchant">{tx.merchant}</p>}
-                    </div>
-
-                    <p className="tx-ticket-date">
-                      <Calendar size={13} aria-hidden />
-                      <span>
-                        {(() => {
-                          const k = toLocalDateKey(tx.date);
-                          if (k) {
-                            const [y, m, d] = k.split('-').map(Number);
-                            return new Date(y, m - 1, d).toLocaleDateString(locale, {
-                              weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
-                            });
-                          }
-                          return new Date(tx.date).toLocaleDateString(locale, {
-                            weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
-                          });
-                        })()}
-                      </span>
-                    </p>
-                  </div>
-
-                  {/* ── Symmetrical Ticket Cutout Notches & Perforation Line ── */}
-                  <div className="tx-ticket-divider" aria-hidden="true">
-                    <div className="tx-ticket-notch left" />
-                    <div className="tx-ticket-line" />
-                    <div className="tx-ticket-notch right" />
-                  </div>
-
-                  {/* ── Executive Ledger Particulars Sheet ── */}
-                  <div className="tx-ticket-body">
-                    <div className="tx-ticket-ledger-sheet">
-                      {/* Row 1: Flow / Type */}
-                      <div className="tx-ledger-row">
-                        <span className="tl-label">{tr('type', 'Flow Type')}</span>
-                        <div className="tl-val">
-                          <span className={`ttr-pill ${tx.type}`}>
-                            {tx.type === 'income' ? tr('income_label', 'Income') : tr('expense_label', 'Expense')}
-                          </span>
-                        </div>
+                      <div className="sig-top-right">
+                        <span className="sig-record-label">RECORD / {recordIdx}</span>
+                        <button
+                          type="button"
+                          className="tx-ticket-close-btn"
+                          onClick={() => { setShowReceiptMenu(false); setSelectedTxId(null); }}
+                          aria-label={tr('close', 'Close')}
+                          title={tr('close', 'Close')}
+                        >
+                          <X size={15} />
+                        </button>
                       </div>
-
-                      {/* Row 2: Category */}
-                      <div className="tx-ledger-row">
-                        <span className="tl-label">{tr('category', 'Category')}</span>
-                        <span className="tl-val bold">{tx.category || tr('uncategorized', 'Uncategorized')}</span>
-                      </div>
-
-                      {/* Row 3: Payment Method */}
-                      {tx.payment_method && (
-                        <div className="tx-ledger-row">
-                          <span className="tl-label">
-                            <CreditCard size={12} aria-hidden /> {tr('payment_method', 'Payment Method')}
-                          </span>
-                          <span className="tl-val bold">{formatPaymentMethod(tx.payment_method)}</span>
-                        </div>
-                      )}
-
-                      {/* Row 4: Budget Allocation (Expense only) */}
-                      {tx.type === 'expense' && (
-                        <div className="tx-ledger-row">
-                          <span className="tl-label">
-                            <Target size={12} aria-hidden /> {tr('budget_link', 'Budget Link')}
-                          </span>
-                          <span
-                            className="tl-val bold"
-                            style={{
-                              color: tx.budget_category === 'none' ? 'var(--text-muted)' : 'var(--brand-primary)',
-                            }}
-                          >
-                            {tx.budget_category === 'none'
-                              ? tr('unlinked', 'None (Unlinked)')
-                              : (tx.budget_category && tx.budget_category !== 'auto'
-                                ? tx.budget_category
-                                : `${tx.category || 'General'} (Auto)`)}
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Row 5: Merchant / Payee */}
-                      {tx.merchant && (
-                        <div className="tx-ledger-row">
-                          <span className="tl-label">{tr('merchant', 'Merchant / Payee')}</span>
-                          <span className="tl-val bold">{tx.merchant}</span>
-                        </div>
-                      )}
-
-                      {/* Row 6: Bank / Account */}
-                      {tx.bank_name && (
-                        <div className="tx-ledger-row">
-                          <span className="tl-label">
-                            <Landmark size={12} aria-hidden /> {tr('bank_or_app', 'Bank / Account')}
-                          </span>
-                          <span className="tl-val bold">{tx.bank_name}</span>
-                        </div>
-                      )}
-
-                      {/* Row 7: Counterparty (From / To) */}
-                      {(tx.sender_name || tx.receiver_name) && (
-                        <div className="tx-ledger-row">
-                          <span className="tl-label">
-                            <User size={12} aria-hidden />
-                            {tx.sender_name ? tr('sender_name', 'From') : tr('receiver_name', 'To')}
-                          </span>
-                          <span className="tl-val bold">{tx.sender_name || tx.receiver_name}</span>
-                        </div>
-                      )}
                     </div>
 
-                    {/* Note Box */}
-                    {(() => {
-                      const noteToShow = cleanNoteText(tx.note);
-                      if (!noteToShow) return null;
-                      return (
-                        <div className="tx-ticket-row note-row">
-                          <span className="ttr-label">
-                            <FileText size={12} aria-hidden /> {tr('description', 'Description')}
-                          </span>
-                          <div className="ttr-note-box">
-                            <span className="ttr-note-quote" aria-hidden="true">“</span>
-                            <span className="ttr-note-text">{noteToShow}</span>
-                            <span className="ttr-note-quote" aria-hidden="true">”</span>
-                          </div>
+                    <div className="sig-hero-body">
+                      <span className="sig-flow-label">{flowLabel}</span>
+                      <h3 className={`tx-ticket-amount sig-amount ${tx.type}`}>
+                        {isIncome ? '+' : '-'}{fmt(getTxAmount(tx))}
+                      </h3>
+                      <div className="sig-hero-bottom">
+                        <div style={{ minWidth: 0 }}>
+                          <p className="sig-payee">
+                            {tx.merchant || tx.receiver_name || tx.sender_name || tx.category || tr('uncategorized', 'Uncategorized')}
+                          </p>
+                          <p className="sig-cat-method">
+                            {tx.category || tr('uncategorized', 'Uncategorized')} / {payMethod}
+                          </p>
                         </div>
-                      );
-                    })()}
+                        <span className="sig-dir-arrow" aria-hidden="true">
+                          {isIncome ? <ArrowUpRight size={40} strokeWidth={2.2} /> : <ArrowDownLeft size={40} strokeWidth={2.2} />}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
 
-                    {/* Attached Receipt Image Proof */}
+                  {/* ── Transaction Anatomy Editorial Grid ── */}
+                  <div className="sig-anatomy">
+                    <span className="sig-eyebrow">{tr('transaction_anatomy', 'Transaction Anatomy')}</span>
+
+                    <div className="sig-date-pay-row">
+                      <div className="sig-date-block">
+                        <span className="sig-day">{dayNum}</span>
+                        <span className="sig-month-year">
+                          <span className="sig-month">{monthName}</span>
+                          <span className="sig-year">{yearWeekday}</span>
+                        </span>
+                      </div>
+                      <span className="sig-v-divider" aria-hidden="true" />
+                      <div className="sig-pay-block">
+                        <span className="sig-eyebrow">{tr('payment_via', 'Payment via')}</span>
+                        <span className="sig-pay-val">{payMethod}</span>
+                      </div>
+                    </div>
+
+                    {(tx.bank_name || tx.sender_name || tx.receiver_name) && (
+                      <div className="sig-detail-row">
+                        <span className="sig-eyebrow">
+                          {isIncome ? tr('source_or_sender', 'Source / From') : tr('source_account', 'Source Account')}
+                        </span>
+                        <span className="sig-detail-val">
+                          {tx.bank_name || tx.sender_name || tx.receiver_name}
+                        </span>
+                      </div>
+                    )}
+
+                    {tx.type === 'expense' && (
+                      <div className="sig-detail-row inline">
+                        <span className="sig-eyebrow">{tr('budget_link', 'Budget Link')}</span>
+                        <span className="sig-detail-val accent-text">
+                          {tx.budget_category === 'none'
+                            ? tr('unlinked', 'None (Unlinked)')
+                            : (tx.budget_category && tx.budget_category !== 'auto'
+                              ? tx.budget_category
+                              : `${tx.category || 'General'} / Auto`)}
+                        </span>
+                      </div>
+                    )}
+
+                    {noteToShow && (
+                      <div className="sig-detail-row">
+                        <span className="sig-eyebrow">{tr('note', 'Note')}</span>
+                        <span className="sig-detail-val">{noteToShow}</span>
+                      </div>
+                    )}
+
                     <ReceiptAttachment
                       key={tx._id || tx.id || tx.receipt_url}
                       receiptUrl={tx.receipt_url}
                       tr={tr}
                     />
 
-                    {/* Tags */}
                     {Array.isArray(tx.tags) && tx.tags.length > 0 && (
-                      <div className="tx-ticket-row tags-row">
-                        <span className="ttr-label">
-                          <Tag size={12} aria-hidden /> {tr('tags', 'Tags')}
-                        </span>
+                      <div className="sig-detail-row">
+                        <span className="sig-eyebrow">{tr('tags', 'Tags')}</span>
                         <div className="ttr-tags">
                           {tx.tags.map((tg) => (
                             <span key={tg} className="ttr-tag-chip">#{tg}</span>
@@ -2456,125 +2379,128 @@ export default function Transactions() {
                       </div>
                     )}
 
-                    {/* Security Reference & Micro Barcode Seal */}
-                    {(() => {
-                      const refId = tx.transaction_number || (tx._id ? `TXN-${String(tx._id).slice(-9).toUpperCase()}` : (tx.id ? `TXN-${String(tx.id).slice(-9).toUpperCase()}` : 'TXN-RECORD'));
-                      return (
-                        <div className="tx-ticket-security-stamp ref-row">
-                          <div className="tx-sec-meta">
-                            <div className="tx-sec-header">
-                              <span className="ttr-label">{tr('txn_id', 'Txn Ref ID')}</span>
-                              <span className="tx-sec-badge">
-                                <Lock size={10} aria-hidden />
-                                <span>256-BIT HASH</span>
-                              </span>
-                            </div>
-                            <div className="ttr-copy-val allow-copy" data-allow-copy="true">
-                              <code className="allow-copy" data-allow-copy="true">{refId}</code>
-                              <button
-                                type="button"
-                                className="ttr-copy-btn"
-                                onClick={async () => {
-                                  try {
-                                    await navigator.clipboard.writeText(refId);
-                                    showToast('success', tr('copied', 'Copied'));
-                                  } catch {
-                                    showToast('error', tr('copy_failed', 'Failed to copy'));
-                                  }
-                                }}
-                                title={tr('copy', 'Copy')}
-                                aria-label={tr('copy_transaction_number', 'Copy transaction number')}
-                              >
-                                <Copy size={13} aria-hidden />
-                              </button>
-                            </div>
-                          </div>
+                    <div className="sig-detail-row" style={{ borderBottom: 0, paddingBottom: 0 }}>
+                      <span className="sig-eyebrow">{tr('transaction_reference', 'Transaction Reference')}</span>
+                      <div className="sig-ref-row allow-copy" data-allow-copy="true">
+                        <code className="sig-ref-code allow-copy" data-allow-copy="true">{refId}</code>
+                        <button
+                          type="button"
+                          className="sig-copy-btn"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(refId);
+                              showToast('success', tr('copied', 'Copied'));
+                            } catch {
+                              showToast('error', tr('copy_failed', 'Failed to copy'));
+                            }
+                          }}
+                          title={tr('copy', 'Copy reference')}
+                          aria-label={tr('copy_transaction_number', 'Copy transaction number')}
+                        >
+                          <Copy size={14} aria-hidden />
+                        </button>
+                      </div>
+                    </div>
 
-                          {/* Stylized Security Barcode / Micro Matrix Graphic */}
-                          <div className="tx-sec-barcode" aria-hidden="true" title="Digital Vault Ledger Fingerprint">
-                            <div className="barcode-bars">
-                              <span className="bar w-2" />
-                              <span className="bar w-1" />
-                              <span className="bar w-3" />
-                              <span className="bar w-1" />
-                              <span className="bar w-2" />
-                              <span className="bar w-4" />
-                              <span className="bar w-1" />
-                              <span className="bar w-2" />
-                              <span className="bar w-3" />
-                              <span className="bar w-1" />
-                              <span className="bar w-2" />
-                              <span className="bar w-4" />
-                              <span className="bar w-2" />
-                              <span className="bar w-1" />
-                              <span className="bar w-3" />
-                            </div>
-                            <span className="barcode-label">VAULT SEAL</span>
-                          </div>
-                        </div>
-                      );
-                    })()}
-
-                    {/* Official Certification Stamp */}
-                    <div className="tx-ticket-legal-stamp">
-                      <ShieldCheck size={12} className="legal-stamp-icon" aria-hidden />
-                      <span>Coinwise Personal Financial Management • Certified Record</span>
+                    <div className="sig-record-footer">
+                      <span>{tr('personal_financial_record', 'Personal Financial Record')}</span>
+                      <span className="sig-record-dot" aria-hidden="true" />
                     </div>
                   </div>
 
-                  {/* ── Action buttons ── */}
-                  <div className="tx-ticket-actions">
+                  {/* ── Integrated Signature Action Dock ── */}
+                  <div className="sig-action-dock tx-ticket-actions">
                     <button
                       type="button"
-                      className="tx-ticket-btn edit"
-                      onClick={() => {
-                        setFormInstanceId((prev) => prev + 1);
-                        setEditingTx(tx);
-                        if (isMobileModal) setSelectedTxId(null);
-                      }}
-                      title={tr('edit', 'Edit')}
+                      className="sig-dock-btn primary tx-ticket-pdf-btn"
+                      onClick={() => handleDownloadReceiptPDF(tx)}
+                      disabled={isDownloadingReceiptPDF}
+                      title={tr('download_receipt_pdf', 'Export receipt')}
                     >
-                      <Edit3 size={15} aria-hidden />
-                      <span>{tr('edit', 'Edit')}</span>
+                      {isDownloadingReceiptPDF ? <Loader2 size={15} className="spin" aria-hidden /> : <Download size={15} aria-hidden />}
+                      <span>{tr('export_receipt', 'Export receipt')}</span>
                     </button>
 
                     <button
                       type="button"
-                      className="tx-ticket-btn duplicate"
-                      onClick={() => {
-                        prepareDuplicate(tx);
-                        if (isMobileModal) setSelectedTxId(null);
-                      }}
-                      title={tr('duplicate', 'Duplicate')}
-                    >
-                      <Copy size={15} aria-hidden />
-                      <span>{tr('duplicate', 'Duplicate')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="tx-ticket-btn share"
+                      className="sig-dock-btn secondary tx-ticket-btn share"
                       onClick={handleShareTicketPic}
                       disabled={isSharingTicket}
-                      title={tr('share_ticket_pic', 'Share receipt picture')}
+                      title={tr('share_ticket_pic', 'Share receipt')}
                     >
-                      {isSharingTicket ? (
-                        <Loader2 size={15} className="spin" aria-hidden />
-                      ) : (
-                        <Share2 size={15} aria-hidden />
-                      )}
-                      <span>{isSharingTicket ? tr('analyzing', 'Sharing…') : tr('share_ticket_pic', 'Share')}</span>
+                      {isSharingTicket ? <Loader2 size={15} className="spin" aria-hidden /> : <Share2 size={15} aria-hidden />}
+                      <span>{isSharingTicket ? tr('analyzing', 'Sharing…') : tr('share', 'Share')}</span>
                     </button>
 
                     <button
                       type="button"
-                      className="tx-ticket-btn delete"
-                      onClick={() => setDeletingTx(tx)}
-                      title={tr('delete', 'Delete')}
+                      className="sig-dock-btn more"
+                      aria-label={tr('more_actions', 'More transaction actions')}
+                      aria-expanded={showReceiptMenu}
+                      aria-haspopup="menu"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowReceiptMenu((v) => !v);
+                      }}
                     >
-                      <Trash2 size={15} aria-hidden />
-                      <span>{tr('delete', 'Delete')}</span>
+                      <MoreHorizontal size={18} aria-hidden />
                     </button>
+
+                    <AnimatePresence>
+                      {showReceiptMenu && (
+                        <motion.div
+                          className="sig-overflow-menu"
+                          role="menu"
+                          initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                          transition={{ duration: 0.14 }}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="sig-overflow-item tx-ticket-btn edit"
+                            onClick={() => {
+                              setShowReceiptMenu(false);
+                              setFormInstanceId((prev) => prev + 1);
+                              setEditingTx(tx);
+                              if (isMobileModal) setSelectedTxId(null);
+                            }}
+                          >
+                            <Edit3 size={15} aria-hidden />
+                            <span>{tr('edit', 'Edit')}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="sig-overflow-item tx-ticket-btn duplicate"
+                            onClick={() => {
+                              setShowReceiptMenu(false);
+                              prepareDuplicate(tx);
+                              if (isMobileModal) setSelectedTxId(null);
+                            }}
+                          >
+                            <Copy size={15} aria-hidden />
+                            <span>{tr('duplicate', 'Duplicate')}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="sig-overflow-item danger tx-ticket-btn delete"
+                            onClick={() => {
+                              setShowReceiptMenu(false);
+                              setDeletingTx(tx);
+                            }}
+                          >
+                            <Trash2 size={15} aria-hidden />
+                            <span>{tr('delete', 'Delete')}</span>
+                          </button>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 </motion.div>
               );
@@ -3081,7 +3007,7 @@ export default function Transactions() {
                     </td>
                     <td data-label={tr(STATEMENT_COLUMNS[6].i18nKey, STATEMENT_COLUMNS[6].fallback)}>
                       {row.duplicate ? (
-                        <span className="statement-status duplicate">{tr('possible_duplicate', 'Possible duplicate')}</span>
+                        <span className="statement-status duplicate">{row.duplicate_reason === 'same_statement_row' ? 'Already imported from this statement' : tr('possible_duplicate', 'Possible duplicate — review before adding')}</span>
                       ) : (
                         <span className={`statement-status ${row.confidence || ''}`}>
                           {row.confidence || tr('detected', 'detected')}

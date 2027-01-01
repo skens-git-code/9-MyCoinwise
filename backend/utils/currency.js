@@ -5,6 +5,7 @@
  * ————————————————————————————————————— */
 
 const { logger } = require('./logger');
+const { roundMoney } = require('./money');
 
 const FALLBACK_RATES_TO_INR = Object.freeze({
   INR: 1, USD: 83.5, EUR: 90.2, GBP: 105.8, JPY: 0.56, CAD: 61.2,
@@ -41,7 +42,7 @@ const convertToCurrency = (amount, fromCurrency, toCurrency) => {
   const from = normalizeCurrency(fromCurrency);
   const to = normalizeCurrency(toCurrency);
   const numeric = Number(amount) || 0;
-  if (from === to) return numeric;
+  if (from === to) return roundMoney(numeric, to);
 
   const fromRate = FALLBACK_RATES_TO_INR[from];
   const toRate = FALLBACK_RATES_TO_INR[to];
@@ -51,9 +52,9 @@ const convertToCurrency = (amount, fromCurrency, toCurrency) => {
       warnedPairs.add(pairKey);
       logger.warn('Unsupported currency conversion fallback', { fromCurrency: from, toCurrency: to });
     }
-    return numeric;
+    return roundMoney(numeric, to);
   }
-  return (numeric * fromRate) / toRate;
+  return roundMoney((numeric * fromRate) / toRate, to);
 };
 
 module.exports = {

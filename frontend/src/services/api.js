@@ -215,6 +215,21 @@ export const api = {
     return pendingHealthCheck;
   },
 
+  // ── Lightweight process liveness check (never touches DB) ──
+  livenessCheck: async (options = {}) => {
+    try {
+      const { timeout = 5000, ...rest } = options || {};
+      const res = await apiClient.get(`${API_URL}/health/live`, {
+        ...rest,
+        timeout,
+        _skipRetry: true,
+      });
+      return res.status === 200 && res.data?.status === 'LIVE' ? res.data : null;
+    } catch {
+      return null;
+    }
+  },
+
   /* ─────────────────────────────────────
    * Auth
    * ───────────────────────────────────── */
@@ -378,9 +393,17 @@ export const api = {
     return res.data;
   },  
 
-  // ── Create a transaction ──
-  addTransaction: async (data) => {
-    const res = await apiClient.post(`${API_URL}/transactions`, data);
+  // ── Create a transaction (supports optional Idempotency-Key for safe retries) ──
+  addTransaction: async (data, options = {}) => {
+    const headers = options?.idempotencyKey
+      ? { 'Idempotency-Key': String(options.idempotencyKey) }
+      : undefined;
+    const res = await apiClient.post(`${API_URL}/transactions`, data, headers ? { headers } : undefined);
+    return res.data;
+  },
+
+  getTransactionOperationStatus: async (key) => {
+    const res = await apiClient.get(`${API_URL}/transactions/operation-status/${encodeURIComponent(key)}`);
     return res.data;
   },
 

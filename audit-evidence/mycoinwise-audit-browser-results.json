@@ -1,0 +1,162 @@
+[
+  {
+    "viewport": "desktop",
+    "theme": "light",
+    "route": "/",
+    "status": 200,
+    "title": "auditbrowser20270101’s Coinwise",
+    "bodyText": "Privacy & Cookie Preferences\n\nWe use essential storage for your session and settings. Optional analytics are enabled only with your consent.\n\nPreferences\nReject\nAccept\nMyCoinwise\n\ud83d",
+    "overflowX": false,
+    "errors": []
+  },
+  {
+    "viewport": "desktop",
+    "theme": "light",
+    "route": "/transactions",
+    "status": 200,
+    "title": "auditbrowser20270101’s Coinwise",
+    "bodyText": "Privacy & Cookie Preferences\n\nWe use essential storage for your session and settings. Optional analytics are enabled only with your consent.\n\nPreferences\nReject\nAccept\nMyCoinwise\n\ud83d",
+    "overflowX": false,
+    "errors": []
+  },
+  {
+    "viewport": "desktop",
+    "theme": "light",
+    "route": "/accounts",
+    "status": 200,
+    "title": "auditbrowser20270101’s Coinwise",
+    "bodyText": "Privacy & Cookie Preferences\n\nWe use essential storage for your session and settings. Optional analytics are enabled only with your consent.\n\nPreferences\nReject\nAccept\nMyCoinwise\n\ud83d",
+    "overflowX": false,
+    "errors": []
+  },
+  {
+    "viewport": "desktop",
+    "theme": "light",
+    "route": "/wealth",
+    "status": 200,
+    "title": "auditbrowser20270101’s Coinwise",
+    "bodyText": "Privacy & Cookie Preferences\n\nWe use essential storage for your session and settings. Optional analytics are enabled only with your consent.\n\nPreferences\nReject\nAccept\nMyCoinwise\n\ud83d",
+    "overflowX": false,
+    "errors": []
+  },
+  {
+    "viewport": "desktop",
+    "theme": "amoled",
+    "route": "/",
+    "status": 200,
+    "title": "auditbrowser20270101’s Coinwise",
+    "bodyText": "Privacy & Cookie Preferences\n\nWe use essential storage for your session and settings. Optional analytics are enabled only with your consent.\n\nPreferences\nReject\nAccept\nMyCoinwise\n\ud83d",
+    "overflowX": false,
+    "errors": []
+  },
+  {
+    "viewport": "desktop",
+    "theme": "amoled",
+    "route": "/transactions",
+    "status": 200,
+    "title": "auditbrowser20270101’s Coinwise",
+    "bodyText": "Privacy & Cookie Preferences\n\nWe use essential storage for your session and settings. Optional analytics are enabled only with your consent.\n\nPreferences\nReject\nAccept\nMyCoinwise\n\ud83d",
+    "overflowX": false,
+    "errors": []
+  },
+  {
+    "viewport": "desktop",
+    "theme": "amoled",
+    "route": "/accounts",
+    "status": 200,
+    "title": "auditbrowser20270101’s Coinwise",
+    "bodyText": "Privacy & Cookie Preferences\n\nWe use essential storage for your session and settings. Optional analytics are enabled only with your consent.\n\nPreferences\nReject\nAccept\nMyCoinwise\n\ud83d",
+    "overflowX": false,
+    "errors": []
+  },
+  {
+    "viewport": "desktop",
+    "theme": "amoled",
+    "route": "/wealth",
+    "status": 200,
+    "title": "auditbrowser20270101’s Coinwise",
+    "bodyText": "Privacy & Cookie Preferences\n\nWe use essential storage for your session and settings. Optional analytics are enabled only with your consent.\n\nPreferences\nReject\nAccept\nMyCoinwise\n\ud83d",
+    "overflowX": false,
+    "errors": []
+  },
+  {
+    "viewport": "mobile",
+    "theme": "light",
+    "route": "/",
+    "status": 200,
+    "title": "auditbrowser20270101’s Coinwise",
+    "bodyText": "Privacy & Cookie Preferences\n\nWe use essential storage for your session and settings. Optional analytics are enabled only with your consent.\n\nPreferences\nReject\nAccept\nDashboard\n😊",
+    "overflowX": false,
+    "errors": []
+  },
+  {
+    "viewport": "mobile",
+    "theme": "light",
+    "route": "/transactions",
+    "status": 200,
+    "title": "auditbrowser20270101’s Coinwise",
+    "bodyText": "Privacy & Cookie Preferences\n\nWe use essential storage for your session and settings. Optional analytics are enabled only with your consent.\n\nPreferences\nReject\nAccept\nTransactions",
+    "overflowX": false,
+    "errors": []
+  },
+  {
+    "viewport": "mobile",
+    "theme": "light",
+    "route": "/accounts",
+    "status": 200,
+    "title": "auditbrowser20270101’s Coinwise",
+    "bodyText": "Privacy & Cookie Preferences\n\nWe use essential storage for your session and settings. Optional analytics are enabled only with your consent.\n\nPreferences\nReject\nAccept\nAccounts\n😊\n",
+    "overflowX": false,
+    "errors": []
+  },
+  {
+    "viewport": "mobile",
+    "theme": "light",
+    "route": "/wealth",
+    "status": 200,
+    "title": "auditbrowser20270101’s Coinwise",
+    "bodyText": "Privacy & Cookie Preferences\n\nWe use essential storage for your session and settings. Optional analytics are enabled only with your consent.\n\nPreferences\nReject\nAccept\nWealth Manag",
+    "overflowX": false,
+    "errors": []
+  },
+  {
+    "viewport": "mobile",
+    "theme": "amoled",
+    "route": "/",
+    "status": 200,
+    "title": "auditbrowser20270101’s Coinwise",
+    "bodyText": "Privacy & Cookie Preferences\n\nWe use essential storage for your session and settings. Optional analytics are enabled only with your consent.\n\nPreferences\nReject\nAccept\nDashboard\n😊",
+    "overflowX": false,
+    "errors": []
+  },
+  {
+    "viewport": "mobile",
+    "theme": "amoled",
+    "route": "/transactions",
+    "status": 200,
+    "title": "auditbrowser20270101’s Coinwise",
+    "bodyText": "Privacy & Cookie Preferences\n\nWe use essential storage for your session and settings. Optional analytics are enabled only with your consent.\n\nPreferences\nReject\nAccept\nTransactions",
+    "overflowX": false,
+    "errors": []
+  },
+  {
+    "viewport": "mobile",
+    "theme": "amoled",
+    "route": "/accounts",
+    "status": 200,
+    "title": "auditbrowser20270101’s Coinwise",
+    "bodyText": "Privacy & Cookie Preferences\n\nWe use essential storage for your session and settings. Optional analytics are enabled only with your consent.\n\nPreferences\nReject\nAccept\nAccounts\n😊\n",
+    "overflowX": false,
+    "errors": []
+  },
+  {
+    "viewport": "mobile",
+    "theme": "amoled",
+    "route": "/wealth",
+    "status": 200,
+    "title": "auditbrowser20270101’s Coinwise",
+    "bodyText": "Privacy & Cookie Preferences\n\nWe use essential storage for your session and settings. Optional analytics are enabled only with your consent.\n\nPreferences\nReject\nAccept\nWealth Manag",
+    "overflowX": false,
+    "errors": []
+  }
+]

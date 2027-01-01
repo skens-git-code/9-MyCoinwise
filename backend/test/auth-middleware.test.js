@@ -148,6 +148,7 @@ async function runLiveIntegrationTests() {
   try {
     await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 5000 });
   } catch {
+    if (process.env.REQUIRE_LIVE_MONGO === 'true') throw new Error('Required MongoDB authentication integration tests cannot run.');
     console.log('⚠️  MongoDB unreachable at configured MONGO_URI. Skipping live database auth middleware tests.');
     return;
   }

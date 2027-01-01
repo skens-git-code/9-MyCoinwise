@@ -92,8 +92,9 @@ export const transactionIntegrityKey = (transaction) => {
  *   - Rows with `is_deleted: true` are always excluded.
  *   - Future-dated rows are excluded when `excludeFuture` is true.
  *     Default is false to ensure valid transactions are never dropped.
- *   - Duplicates are detected via identical database IDs and `transactionIntegrityKey`;
- *     the first occurrence in iteration order wins.
+ *   - Saved rows are deduplicated only by database ID. Distinct saved entries
+ *     may legitimately share a reference, amount, date, and merchant.
+ *   - Unsaved rows without an ID use the integrity key.
  * ————————————————————————————————————— */
 export const dedupeTransactions = (transactions = [], { excludeFuture = false } = {}) => {
   const seenKeys = new Set();
@@ -112,6 +113,7 @@ export const dedupeTransactions = (transactions = [], { excludeFuture = false } 
       const idStr = String(id);
       if (seenIds.has(idStr)) return false;
       seenIds.add(idStr);
+      return true;
     }
 
     // ── Skip duplicates by integrity key ──

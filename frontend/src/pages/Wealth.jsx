@@ -51,13 +51,22 @@ import {
  * Constants
  * ============================================================ */
 
-// ── Color per asset class (used by charts and accents) ──
+// ── Color per asset class (aligned to MyCoinwise Neo-Bento palette) ──
 const CLASS_COLORS = {
-  liquid_asset: '#3b82f6',
-  illiquid_asset: '#8b5cf6',
-  business_equity: '#10b981',
+  liquid_asset: '#8b78e6',
+  illiquid_asset: '#2ea085',
+  business_equity: '#b7e048',
   retirement: '#f59e0b',
-  liability: '#ef4444',
+  liability: '#e11d48',
+};
+
+// ── Icon glyph per asset class for portfolio rows ──
+const CLASS_ICONS = {
+  liquid_asset: '💧',
+  illiquid_asset: '🏠',
+  business_equity: '💼',
+  retirement: '🛡️',
+  liability: '💳',
 };
 
 // ── Verbose labels per asset class (for select options and badges) ──
@@ -661,8 +670,12 @@ export default function Wealth() {
     });
   }, [metrics.totalAssets, metrics.classTotals, targetAllocation, fmt, tr]);
 
-  // ── Color for the net worth hero (positive/negative) ──
-  const nwColor = metrics.netWorth >= 0 ? 'var(--brand-primary)' : 'var(--danger)';
+  // ── Semantic colors for charts & net worth state ──
+  const nwColor = metrics.netWorth >= 0 ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fb7185' : '#be123c');
+  const chartStroke = isDark ? '#67dcc3' : '#2ea085';
+  const tooltipBg = isDark ? '#181818' : '#ffffff';
+  const tooltipBorder = isDark ? 'rgba(255,255,255,0.12)' : '#e4e4e7';
+  const tooltipColor = isDark ? '#f8fafc' : '#101010';
 
   /* ============================================================
    * Filtered + Sorted List
@@ -895,63 +908,50 @@ export default function Wealth() {
         <div
           key={id}
           role="listitem"
-          style={{
-            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-            padding: '10px 0', borderBottom: '1px solid var(--glass-border)',
-            flexWrap: 'wrap', gap: 8, height: '100%', boxSizing: 'border-box',
-          }}
+          className="wl-item-row"
+          style={{ height: '100%', boxSizing: 'border-box' }}
         >
           {/* ── Item info column ── */}
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.92rem' }}>
-              {item.name}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+            <div className="wl-item-dot" aria-hidden="true">
+              {CLASS_ICONS[item.asset_class] || '◆'}
             </div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2, flexWrap: 'wrap', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span className="badge" style={{ background: 'var(--glass-2)' }}>
-                {CLASS_LABELS[item.asset_class] || item.asset_class}
-              </span>
-              {item.symbol && (
-                <span style={{ color: '#3b82f6', fontWeight: 600 }}>
-                  {item.symbol} {item.quantity ? `× ${item.quantity}` : ''}
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontWeight: 700, color: 'var(--wl-text)', fontSize: '0.94rem' }}>
+                {item.name}
+              </div>
+              <div className="wl-item-meta">
+                <span className="wl-chip">
+                  {CLASS_SHORT[item.asset_class] || item.asset_class}
                 </span>
-              )}
-              {isLiability && item.interest_rate != null && (
-                <span style={{ color: 'var(--danger)' }}>
-                  {item.interest_rate}% {tr('interest', 'interest')}
-                </span>
-              )}
-              {holdingBadge && (
-                <span
-                  className="badge"
-                  style={{
-                    background: holdingBadge.includes('LTCG') ? 'rgba(16,185,129,0.12)' : 'rgba(59,130,246,0.12)',
-                    color: holdingBadge.includes('LTCG') ? 'var(--brand-primary)' : '#3b82f6',
-                    fontSize: '0.68rem',
-                    fontWeight: 600,
-                    padding: '1px 6px',
-                  }}
-                >
-                  {holdingBadge}
-                </span>
-              )}
-              {item.note && (
-                <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>
-                  · {item.note}
-                </span>
-              )}
+                {item.symbol && (
+                  <span className="wl-chip is-ticker">
+                    {item.symbol} {item.quantity ? `× ${item.quantity}` : ''}
+                  </span>
+                )}
+                {isLiability && item.interest_rate != null && (
+                  <span className="wl-chip is-rate">
+                    {item.interest_rate}% {tr('interest', 'interest')}
+                  </span>
+                )}
+                {holdingBadge && (
+                  <span className={`wl-chip ${holdingBadge.includes('LTCG') ? 'is-ltcg' : 'is-stcg'}`}>
+                    {holdingBadge}
+                  </span>
+                )}
+                {item.note && (
+                  <span style={{ color: 'var(--wl-muted)', fontSize: '0.72rem' }}>
+                    · {item.note}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
           {/* ── Value + actions column ── */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ textAlign: 'right' }}>
-              <div
-                style={{
-                  fontWeight: 800, fontSize: '1.05rem',
-                  color: isLiability ? 'var(--danger)' : 'var(--brand-primary)',
-                  fontVariantNumeric: 'tabular-nums',
-                }}
-              >
+              <div className={`wl-item-value ${isLiability ? 'is-expense' : 'is-income'}`}>
                 {isLiability ? '-' : ''}{fmt(val)}
               </div>
               {!isLiability && costBasis > 0 && (
@@ -966,13 +966,13 @@ export default function Wealth() {
                     gap: 6,
                   }}
                 >
-                  <span style={{ color: 'var(--text-muted)' }}>
+                  <span style={{ color: 'var(--wl-muted)' }}>
                     {tr('basis', 'Cost')}: {fmt(costBasis)}
                   </span>
                   <span
                     style={{
                       fontWeight: 700,
-                      color: isGain ? 'var(--brand-primary)' : 'var(--danger)',
+                      color: isGain ? 'var(--wl-income)' : 'var(--wl-expense)',
                     }}
                   >
                     {gainPrefix}{fmt(gain)} ({gainPrefix}{gainPct.toFixed(1)}%)
@@ -980,26 +980,26 @@ export default function Wealth() {
                 </div>
               )}
             </div>
-            {/* ── Edit ── */}
-            <button
-              type="button"
-              className="del-btn"
-              onClick={() => openEdit(item)}
-              aria-label={`${tr('edit', 'Edit')} ${item.name}`}
-              title={tr('edit', 'Edit')}
-            >
-              <Edit3 size={15} aria-hidden />
-            </button>
-            {/* ── Delete ── */}
-            <button
-              type="button"
-              className="del-btn"
-              onClick={() => setItemToDelete(id)}
-              aria-label={`${tr('delete', 'Delete')} ${item.name}`}
-              title={tr('delete', 'Delete')}
-            >
-              <Trash2 size={15} aria-hidden />
-            </button>
+            <div className="wl-row-actions">
+              <button
+                type="button"
+                className="del-btn"
+                onClick={() => openEdit(item)}
+                aria-label={`${tr('edit', 'Edit')} ${item.name}`}
+                title={tr('edit', 'Edit')}
+              >
+                <Edit3 size={15} aria-hidden />
+              </button>
+              <button
+                type="button"
+                className="del-btn"
+                onClick={() => setItemToDelete(id)}
+                aria-label={`${tr('delete', 'Delete')} ${item.name}`}
+                title={tr('delete', 'Delete')}
+              >
+                <Trash2 size={15} aria-hidden />
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1304,14 +1304,14 @@ export default function Wealth() {
     <div className="masonry-layout-page wealth-page-wrap">
 
       {/* ===================== Header ===================== */}
-      <header className="masonry-header island-header glass-sm">
+      <header className="wl-header">
         <div className="mh-titles">
-          <h2>{tr('wealth', 'Wealth Portfolio')}</h2>
+          <h2>{tr('wealth', 'Wealth Management')}</h2>
           <span className="mh-badge">
             {liveItems.length} {liveItems.length === 1 ? tr('item', 'item') : tr('items', 'items')}
           </span>
         </div>
-        <div className="mh-actions" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <div className="mh-actions">
           {/* ── Refresh ── */}
           <button
             type="button"
@@ -1344,11 +1344,9 @@ export default function Wealth() {
                   exit={{ opacity: 0, y: -8 }}
                   onClick={(e) => e.stopPropagation()}
                 >
-                  {/* ── JSON export ── */}
                   <button type="button" role="menuitem" className="tx-export-item" onClick={exportPortfolioJSON}>
                     <FileText size={15} className="text-success" aria-hidden /> {tr('export_json', 'Export JSON')}
                   </button>
-                  {/* ── PDF export ── */}
                   <button
                     type="button"
                     role="menuitem"
@@ -1359,7 +1357,6 @@ export default function Wealth() {
                     {isExportingPDF ? <Loader2 size={15} className="spin" /> : <FileText size={15} className="text-danger" aria-hidden />}
                     {isExportingPDF ? tr('generating', 'Generating…') : tr('export_pdf', 'Export PDF')}
                   </button>
-                  {/* ── Copy summary ── */}
                   <button type="button" role="menuitem" className="tx-export-item" onClick={copyPortfolioSummary}>
                     <Copy size={15} aria-hidden /> {tr('copy_summary', 'Copy summary')}
                   </button>
@@ -1383,181 +1380,214 @@ export default function Wealth() {
       {/* ===================== Fetch Error Banner ===================== */}
       {fetchError && (
         <div
-          className="glass"
+          className="wl-alert-banner"
           role="alert"
-          style={{
-            margin: '0 0 20px', padding: '12px 18px',
-            borderLeft: '4px solid var(--danger)',
-            display: 'flex', alignItems: 'center', gap: 10,
-          }}
         >
-          <AlertOctagon size={18} style={{ color: 'var(--danger)' }} aria-hidden />
-          <span style={{ flex: 1 }}>{fetchError}</span>
-          <button type="button" className="btn-secondary" onClick={fetchWealthData}>
+          <AlertOctagon size={18} aria-hidden style={{ flexShrink: 0, marginTop: 2 }} />
+          <span style={{ flex: 1, fontSize: '0.88rem', fontWeight: 600 }}>{fetchError}</span>
+          <button type="button" className="wl-btn-chip" onClick={fetchWealthData}>
             {tr('retry', 'Retry')}
           </button>
         </div>
       )}
 
-      {/* ===================== Hero Net Worth Card ===================== */}
-      <motion.div
-        className="glass bento-tile hero-networth-card"
-        style={{
-          padding: '36px 24px', textAlign: 'center', borderColor: nwColor,
-          boxShadow: `0 8px 40px 0 ${metrics.netWorth >= 0 ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.2)'}`,
-          marginBottom: 20,
-        }}
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        role="region"
-        aria-label={`${tr('net_worth', 'Total Net Worth')}: ${fmt(metrics.netWorth)}, ${tr('unrealized_pnl', 'Unrealized P&L')}: ${metrics.totalUnrealizedGain >= 0 ? '+' : ''}${fmt(metrics.totalUnrealizedGain)}`}
-        aria-live="polite"
-      >
-        <h3 style={{ color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 2, fontSize: '0.8rem', marginBottom: 8 }}>
-          {tr('net_worth', 'Total Net Worth')}
-        </h3>
-        <div style={{ fontSize: 'clamp(2.4rem, 5vw, 3.4rem)', fontWeight: 900, fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums', color: nwColor }}>
-          {fmt(metrics.netWorth)}
+      {/* ===================== Asymmetric Top Bento: Net Worth Hero + 2x2 KPIs ===================== */}
+      <div className="wl-top-bento">
+        <motion.div
+          className={`wl-networth-card ${metrics.netWorth < 0 ? 'is-negative' : ''}`}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          role="region"
+          aria-label={`${tr('net_worth', 'Total Net Worth')}: ${fmt(metrics.netWorth)}, ${tr('unrealized_pnl', 'Unrealized P&L')}: ${metrics.totalUnrealizedGain >= 0 ? '+' : ''}${fmt(metrics.totalUnrealizedGain)}`}
+          aria-live="polite"
+        >
+          <div className="wl-nw-top">
+            <h3 className="wl-nw-eyebrow">
+              {tr('net_worth', 'Total Net Worth')}
+            </h3>
+            <span className={`wl-nw-pill ${metrics.netWorth < 0 ? 'is-neg' : metrics.debtToAssetRatio > 0.5 ? 'is-warn' : ''}`}>
+              {metrics.netWorth >= 0 ? <TrendingUp size={12} aria-hidden /> : <TrendingDown size={12} aria-hidden />}
+              {metrics.netWorth < 0
+                ? 'Negative Equity'
+                : metrics.debtToAssetRatio > 0.5
+                  ? 'High Leverage'
+                  : 'Healthy Position'}
+            </span>
+          </div>
+
+          <div className="wl-nw-figure">
+            {fmt(metrics.netWorth)}
+          </div>
+
+          <div className="wl-nw-foot">
+            <span>
+              {liveItems.length === 0
+                ? 'Add your first asset or liability to track net worth.'
+                : `Tracking ${liveItems.length} ${liveItems.length === 1 ? 'position' : 'positions'} across your portfolio.`}
+            </span>
+            <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 800 }}>
+              {metrics.totalReturnPct >= 0 ? '+' : ''}{metrics.totalReturnPct.toFixed(1)}% return
+            </span>
+          </div>
+        </motion.div>
+
+        <div className="wl-kpi-grid">
+          <div className="wl-kpi-tile wl-kpi-tile--teal">
+            <div className="wl-kpi-head">
+              <span className="wl-kpi-label">{tr('assets', 'Assets')}</span>
+              <span className="wl-kpi-icon" aria-hidden="true">
+                <TrendingUp size={16} />
+              </span>
+            </div>
+            <div>
+              <div className="wl-kpi-value">{fmt(metrics.totalAssets)}</div>
+              <div className="wl-kpi-sub" style={{ color: 'rgba(16,16,16,0.7)' }}>
+                {liveItems.filter((i) => i.asset_class !== 'liability').length} holdings
+              </div>
+            </div>
+          </div>
+
+          <div className="wl-kpi-tile">
+            <div className="wl-kpi-head">
+              <span className="wl-kpi-label">{tr('liabilities', 'Liabilities')}</span>
+              <span className="wl-kpi-icon is-expense" aria-hidden="true">
+                <TrendingDown size={16} />
+              </span>
+            </div>
+            <div>
+              <div className="wl-kpi-value is-expense">-{fmt(metrics.totalLiabilities)}</div>
+              <div className="wl-kpi-sub">
+                {metrics.liabilitiesList.length} active {metrics.liabilitiesList.length === 1 ? 'debt' : 'debts'}
+              </div>
+            </div>
+          </div>
+
+          <div className="wl-kpi-tile">
+            <div className="wl-kpi-head">
+              <span className="wl-kpi-label">{tr('unrealized_pnl', 'Unrealized P&L')}</span>
+              <span className={`wl-kpi-icon ${metrics.totalUnrealizedGain >= 0 ? 'is-income' : 'is-expense'}`} aria-hidden="true">
+                {metrics.totalUnrealizedGain >= 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
+              </span>
+            </div>
+            <div>
+              <div className={`wl-kpi-value ${metrics.totalUnrealizedGain >= 0 ? 'is-income' : 'is-expense'}`}>
+                {metrics.totalUnrealizedGain >= 0 ? '+' : ''}{fmt(metrics.totalUnrealizedGain)} ({metrics.totalReturnPct >= 0 ? '+' : ''}{metrics.totalReturnPct.toFixed(1)}%)
+              </div>
+              <div className="wl-kpi-sub">vs cost basis</div>
+            </div>
+          </div>
+
+          <div className="wl-kpi-tile wl-kpi-tile--amber">
+            <div className="wl-kpi-head">
+              <span className="wl-kpi-label">{tr('debt_to_asset', 'Debt-to-Asset')}</span>
+              <span className="wl-kpi-icon" aria-hidden="true">
+                <Target size={16} />
+              </span>
+            </div>
+            <div>
+              <div className="wl-kpi-value">{(metrics.debtToAssetRatio * 100).toFixed(1)}%</div>
+              <div className="wl-kpi-sub" style={{ color: 'rgba(16,16,16,0.7)' }}>
+                {metrics.debtToAssetRatio > 0.5 ? 'Above 50% threshold' : 'Leverage ratio'}
+              </div>
+            </div>
+          </div>
         </div>
-        {/* ── Sub-stats: assets, liabilities, unrealized P&L, debt-to-asset ── */}
-        <div className="wealth-substats" style={{ marginTop: 14, display: 'flex', justifyContent: 'center', gap: 28, flexWrap: 'wrap' }}>
-          <div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: 2 }}>{tr('assets', 'Assets')}</div>
-            <div style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'var(--brand-primary)', display: 'flex', alignItems: 'center', gap: 4 }}>
-              <TrendingUp size={14} aria-hidden /> {fmt(metrics.totalAssets)}
-            </div>
-          </div>
-          <div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: 2 }}>{tr('liabilities', 'Liabilities')}</div>
-            <div style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'var(--danger)', display: 'flex', alignItems: 'center', gap: 4 }}>
-              <TrendingDown size={14} aria-hidden /> -{fmt(metrics.totalLiabilities)}
-            </div>
-          </div>
-          <div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: 2 }}>{tr('unrealized_pnl', 'Unrealized P&L')}</div>
-            <div
-              style={{
-                fontWeight: 700,
-                fontVariantNumeric: 'tabular-nums',
-                color: metrics.totalUnrealizedGain >= 0 ? 'var(--brand-primary)' : 'var(--danger)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-              }}
-            >
-              {metrics.totalUnrealizedGain >= 0 ? <TrendingUp size={14} aria-hidden /> : <TrendingDown size={14} aria-hidden />}
-              {metrics.totalUnrealizedGain >= 0 ? '+' : ''}{fmt(metrics.totalUnrealizedGain)} ({metrics.totalReturnPct >= 0 ? '+' : ''}{metrics.totalReturnPct.toFixed(1)}%)
-            </div>
-          </div>
-          <div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: 2 }}>{tr('debt_to_asset', 'Debt-to-Asset')}</div>
-            <div style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: metrics.debtToAssetRatio > 0.5 ? 'var(--warning)' : 'var(--brand-primary)' }}>
-              {(metrics.debtToAssetRatio * 100).toFixed(1)}%
-            </div>
-          </div>
-        </div>
-      </motion.div>
+      </div>
 
       {/* ===================== High-Interest Debt Warning ===================== */}
       {metrics.hasHighInterestDebts && (
         <motion.div
-          className="glass"
-          initial={{ opacity: 0, y: 10 }}
+          className="wl-alert-banner"
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          style={{
-            padding: 16, borderLeft: '4px solid var(--danger)',
-            background: 'rgba(239,68,68,0.06)', borderRadius: 12, marginBottom: 20,
-          }}
           role="alert"
         >
-          <h3 style={{ color: 'var(--danger)', display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.95rem', margin: '0 0 4px 0' }}>
-            <ShieldAlert size={18} aria-hidden /> {tr('high_interest_warning', 'High-Interest Debt Warning')}
-          </h3>
-          <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.84rem' }}>
-            {tr('high_interest_body', 'You have high-interest debt exceeding 12%:')}{' '}
-            {metrics.toxicDebts.map((d) => `${d.name} @ ${d.interest_rate}%`).join(', ')}
-          </p>
+          <ShieldAlert size={20} aria-hidden style={{ flexShrink: 0, marginTop: 2 }} />
+          <div>
+            <h3>{tr('high_interest_warning', 'High-Interest Debt Warning')}</h3>
+            <p>
+              {tr('high_interest_body', 'You have high-interest debt exceeding 12%:')}{' '}
+              {metrics.toxicDebts.map((d) => `${d.name} @ ${d.interest_rate}%`).join(', ')}
+            </p>
+          </div>
         </motion.div>
       )}
 
-      {/* ===================== AI Advisor Card ===================== */}
-      <motion.div
-        className="glass bento-tile"
-        style={{
-          padding: 20, marginBottom: 20,
-          background: 'linear-gradient(135deg, rgba(139,92,246,0.06) 0%, transparent 100%)',
-          border: '1px solid rgba(139,92,246,0.2)',
-        }}
-      >
-        <h3 className="heading-accent" style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#a78bfa', fontSize: '0.95rem' }}>
-          <Sparkles size={16} aria-hidden /> {tr('ai_advisor', 'MyCoinwise AI Wealth Advisor')}
-        </h3>
-        <p style={{ color: 'var(--text-secondary)', marginTop: 8, fontSize: '0.88rem', lineHeight: 1.5 }}>
-          {isAiLoading ? tr('analyzing', 'Analyzing portfolio…') : displayedAiInsight}
-        </p>
+      {/* ===================== AI Advisor Card (Signature Lavender) ===================== */}
+      <motion.div className="wl-advisor-card">
+        <div className="wl-advisor-icon" aria-hidden="true">
+          <Sparkles size={20} />
+        </div>
+        <div className="wl-advisor-body">
+          <h3>{tr('ai_advisor', 'MyCoinwise AI Wealth Advisor')}</h3>
+          <p>{isAiLoading ? tr('analyzing', 'Analyzing portfolio…') : displayedAiInsight}</p>
+        </div>
       </motion.div>
 
       {/* ===================== Charts ===================== */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20, marginBottom: 20 }}>
+      <div className="wl-charts-grid">
         {/* ── Net worth trajectory ── */}
-        <motion.div className="glass bento-tile" style={{ padding: 20 }}>
-          <h3 className="heading-accent" style={{ fontSize: '0.95rem', marginBottom: 12 }}>{tr('net_worth_trajectory', 'Net Worth Trajectory')}</h3>
-          <div style={{ height: 220, minHeight: 220 }}>
+        <motion.div className="wl-card">
+          <div className="wl-card-head">
+            <div>
+              <h3>{tr('net_worth_trajectory', 'Net Worth Trajectory')}</h3>
+              <div className="wl-card-sub">Monthly snapshot history</div>
+            </div>
+          </div>
+          <div className="wl-chart-box">
             {historyData.length > 1 ? (
               <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={200} debounce={50} initialDimension={{ width: 320, height: 240 }}>
                 <AreaChart data={historyData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id={nwGradId} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.7} />
-                      <stop offset="95%" stopColor="#10b981" stopOpacity={0.05} />
+                      <stop offset="5%" stopColor={chartStroke} stopOpacity={0.38} />
+                      <stop offset="95%" stopColor={chartStroke} stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'} />
-                  <XAxis dataKey="month" tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
-                  <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} tickFormatter={(v) => fmt(v)} />
-                  <Tooltip contentStyle={{ background: 'var(--surface-1)', borderRadius: 10 }} formatter={(v) => fmt(v)} />
-                  <Area isAnimationActive={!prefersReducedMotion} type="monotone" dataKey="netWorth" stroke="#10b981" fill={`url(#${nwGradId})`} strokeWidth={2} name={tr('net_worth', 'Net Worth')} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.07)' : 'rgba(16,16,16,0.07)'} />
+                  <XAxis dataKey="month" tick={{ fill: isDark ? '#a1a1aa' : '#62626b', fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fill: isDark ? '#a1a1aa' : '#62626b', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={(v) => fmt(v)} />
+                  <Tooltip contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 12, color: tooltipColor }} formatter={(v) => fmt(v)} />
+                  <Area isAnimationActive={!prefersReducedMotion} type="monotone" dataKey="netWorth" stroke={chartStroke} fill={`url(#${nwGradId})`} strokeWidth={2.5} name={tr('net_worth', 'Net Worth')} />
                 </AreaChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex-center" style={{ height: '100%', color: 'var(--text-muted)', fontSize: '0.85rem', textAlign: 'center' }}>
-                {tr('no_history', 'Historical snapshots will appear here as your wealth updates over time.')}
+              <div className="wl-empty-chart">
+                <div className="wl-empty-chart__icon" aria-hidden="true">
+                  <TrendingUp size={20} />
+                </div>
+                <p>{tr('no_history', 'Historical snapshots will appear here as your wealth updates over time.')}</p>
               </div>
             )}
           </div>
         </motion.div>
 
         {/* ── Asset allocation pie & target drift ── */}
-        <motion.div className="glass bento-tile" style={{ padding: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
-            <h3 className="heading-accent" style={{ fontSize: '0.95rem', margin: 0 }}>
-              {allocationView === 'chart' ? tr('asset_allocation', 'Asset Allocation') : tr('target_allocation_drift', 'Target Allocation & Drift')}
-            </h3>
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              <div style={{ display: 'inline-flex', background: 'var(--glass-2)', borderRadius: 8, padding: 2 }}>
+        <motion.div className="wl-card">
+          <div className="wl-card-head">
+            <div>
+              <h3>
+                {allocationView === 'chart' ? tr('asset_allocation', 'Asset Allocation') : tr('target_allocation_drift', 'Target Allocation & Drift')}
+              </h3>
+              <div className="wl-card-sub">
+                {allocationView === 'chart' ? 'Distribution across asset classes' : 'Actual vs target weights'}
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+              <div className="wl-seg-toggle">
                 <button
                   type="button"
+                  className={allocationView === 'chart' ? 'is-active' : ''}
                   onClick={() => setAllocationView('chart')}
-                  style={{
-                    padding: '3px 8px', fontSize: '0.72rem', border: 'none', borderRadius: 6, cursor: 'pointer',
-                    background: allocationView === 'chart' ? 'var(--brand-primary)' : 'transparent',
-                    color: allocationView === 'chart' ? '#fff' : 'var(--text-secondary)',
-                    fontWeight: 600,
-                  }}
                   title={tr('pie_view', 'Pie View')}
                 >
                   {tr('chart', 'Chart')}
                 </button>
                 <button
                   type="button"
+                  className={allocationView === 'drift' ? 'is-active' : ''}
                   onClick={() => setAllocationView('drift')}
-                  style={{
-                    padding: '3px 8px', fontSize: '0.72rem', border: 'none', borderRadius: 6, cursor: 'pointer',
-                    background: allocationView === 'drift' ? 'var(--brand-primary)' : 'transparent',
-                    color: allocationView === 'drift' ? '#fff' : 'var(--text-secondary)',
-                    fontWeight: 600,
-                    display: 'flex', alignItems: 'center', gap: 4,
-                  }}
                   title={tr('drift_view', 'Target & Drift')}
                 >
                   <Target size={12} aria-hidden />
@@ -1569,8 +1599,7 @@ export default function Wealth() {
                 <button
                   type="button"
                   onClick={() => setIsEditingTargets((prev) => !prev)}
-                  className="btn-secondary"
-                  style={{ padding: '3px 8px', fontSize: '0.7rem', height: 'auto', borderRadius: 6 }}
+                  className="wl-btn-chip"
                   title={tr('configure_targets', 'Configure Targets')}
                 >
                   {isEditingTargets ? tr('done', 'Done') : tr('targets_btn', 'Targets')}
@@ -1580,50 +1609,70 @@ export default function Wealth() {
           </div>
 
           {allocationView === 'chart' ? (
-            <div style={{ height: 220, minHeight: 220, position: 'relative' }}>
+            <div className="wl-chart-box">
               {metrics.assetAllocationData.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={200} debounce={50} initialDimension={{ width: 320, height: 240 }}>
-                  <PieChart>
-                    <Pie isAnimationActive={!prefersReducedMotion} data={metrics.assetAllocationData} cx="50%" cy="50%" innerRadius={50} outerRadius={75} paddingAngle={4} dataKey="value">
-                      {metrics.assetAllocationData.map((e, idx) => (
-                        <Cell key={`cell-${e.name}-${idx}`} fill={e.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip contentStyle={{ background: 'var(--surface-1)', borderRadius: 10 }} formatter={(v) => fmt(v)} />
-                    <Legend wrapperStyle={{ fontSize: '0.72rem' }} />
-                  </PieChart>
-                </ResponsiveContainer>
+                <>
+                  <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={200} debounce={50} initialDimension={{ width: 320, height: 240 }}>
+                    <PieChart>
+                      <Pie
+                        isAnimationActive={!prefersReducedMotion}
+                        data={metrics.assetAllocationData}
+                        cx="50%"
+                        cy="46%"
+                        innerRadius={62}
+                        outerRadius={86}
+                        paddingAngle={4}
+                        cornerRadius={6}
+                        stroke="none"
+                        dataKey="value"
+                      >
+                        {metrics.assetAllocationData.map((e, idx) => (
+                          <Cell key={`cell-${e.name}-${idx}`} fill={e.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 12, color: tooltipColor }} formatter={(v) => fmt(v)} />
+                      <Legend wrapperStyle={{ fontSize: '0.75rem' }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="wl-donut-center">
+                    <span>Total Assets</span>
+                    <strong>{fmt(metrics.totalAssets)}</strong>
+                  </div>
+                </>
               ) : (
-                <div className="flex-center" style={{ height: '100%', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                  {tr('no_assets', 'No assets logged yet.')}
+                <div className="wl-empty-chart">
+                  <div className="wl-empty-chart__icon" aria-hidden="true">
+                    <Briefcase size={20} />
+                  </div>
+                  <p>{tr('no_assets', 'No assets logged yet.')}</p>
                 </div>
               )}
             </div>
           ) : (
-            <div style={{ minHeight: 220, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ minHeight: 248, display: 'flex', flexDirection: 'column', gap: 10 }}>
               {isEditingTargets && (
-                <div style={{ padding: '8px 10px', background: 'var(--glass-2)', borderRadius: 8, fontSize: '0.75rem', marginBottom: 4 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
+                <div className="wl-target-editor">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{tr('set_target_allocations', 'Target Allocations (%)')}</span>
+                      <span style={{ fontWeight: 700, color: 'var(--wl-text)' }}>{tr('set_target_allocations', 'Target Allocations (%)')}</span>
                       <span
                         style={{
-                          fontSize: '0.68rem',
-                          fontWeight: 700,
-                          color: allocationDriftData.reduce((s, r) => s + r.targetPct, 0) === 100 ? 'var(--brand-primary)' : 'var(--warning)',
+                          fontSize: '0.7rem',
+                          fontWeight: 800,
+                          color: allocationDriftData.reduce((s, r) => s + r.targetPct, 0) === 100 ? 'var(--wl-income)' : 'var(--wl-amber-text)',
                         }}
                       >
                         Total: {allocationDriftData.reduce((s, r) => s + r.targetPct, 0)}%
                       </span>
                     </div>
-                    <button type="button" onClick={handleResetTargets} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '0.7rem' }}>
+                    <button type="button" onClick={handleResetTargets} style={{ background: 'none', border: 'none', color: 'var(--wl-muted)', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 600 }}>
                       {tr('reset_defaults', 'Reset Defaults')}
                     </button>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: 6 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: 8 }}>
                     {allocationDriftData.map((row) => (
                       <div key={`target-input-${row.cls}`}>
-                        <label htmlFor={`target_input_${row.cls}`} style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', display: 'block', marginBottom: 2 }}>{row.name}</label>
+                        <label htmlFor={`target_input_${row.cls}`} style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--wl-text-2)', display: 'block', marginBottom: 3 }}>{row.name}</label>
                         <input
                           id={`target_input_${row.cls}`}
                           type="number"
@@ -1631,7 +1680,6 @@ export default function Wealth() {
                           max="100"
                           value={targetAllocation[row.cls] ?? 0}
                           onChange={(e) => handleUpdateTarget(row.cls, e.target.value)}
-                          style={{ width: '100%', padding: '2px 6px', fontSize: '0.75rem', borderRadius: 6 }}
                         />
                       </div>
                     ))}
@@ -1640,47 +1688,38 @@ export default function Wealth() {
               )}
 
               <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', fontSize: '0.74rem', borderCollapse: 'collapse' }}>
+                <table className="wl-drift-table">
                   <thead>
-                    <tr style={{ color: 'var(--text-muted)', borderBottom: '1px solid var(--glass-border)', textAlign: 'left' }}>
-                      <th style={{ padding: '4px 6px' }}>{tr('class', 'Class')}</th>
-                      <th style={{ padding: '4px 6px', textAlign: 'right' }}>{tr('actual', 'Actual')}</th>
-                      <th style={{ padding: '4px 6px', textAlign: 'right' }}>{tr('target', 'Target')}</th>
-                      <th style={{ padding: '4px 6px', textAlign: 'right' }}>{tr('drift', 'Drift')}</th>
-                      <th style={{ padding: '4px 6px', textAlign: 'right' }}>{tr('rebalance_action', 'Action')}</th>
+                    <tr style={{ textAlign: 'left' }}>
+                      <th>{tr('class', 'Class')}</th>
+                      <th style={{ textAlign: 'right' }}>{tr('actual', 'Actual')}</th>
+                      <th style={{ textAlign: 'right' }}>{tr('target', 'Target')}</th>
+                      <th style={{ textAlign: 'right' }}>{tr('drift', 'Drift')}</th>
+                      <th style={{ textAlign: 'right' }}>{tr('rebalance_action', 'Action')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {allocationDriftData.map((row) => {
                       const isOverweight = row.driftPct > 0.5;
                       const isUnderweight = row.driftPct < -0.5;
-                      const driftColor = isOverweight ? 'var(--warning)' : isUnderweight ? '#3b82f6' : 'var(--text-muted)';
+                      const driftColor = isOverweight ? 'var(--wl-amber-text)' : isUnderweight ? 'var(--wl-accent-text)' : 'var(--wl-muted)';
                       return (
-                        <tr key={row.cls} style={{ borderBottom: '1px solid var(--glass-border)' }}>
-                          <td style={{ padding: '5px 6px', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span style={{ width: 8, height: 8, borderRadius: '50%', background: row.color, display: 'inline-block' }} />
+                        <tr key={row.cls}>
+                          <td style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <span style={{ width: 9, height: 9, borderRadius: '50%', background: row.color, display: 'inline-block', flexShrink: 0 }} />
                             {row.name}
                           </td>
-                          <td style={{ padding: '5px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                          <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                             {row.actualPct.toFixed(1)}%
                           </td>
-                          <td style={{ padding: '5px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: 'var(--text-secondary)' }}>
+                          <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: 'var(--wl-text-2)' }}>
                             {row.targetPct.toFixed(0)}%
                           </td>
-                          <td style={{ padding: '5px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 700, color: driftColor }}>
+                          <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 700, color: driftColor }}>
                             {row.driftPct >= 0 ? `+${row.driftPct.toFixed(1)}%` : `${row.driftPct.toFixed(1)}%`}
                           </td>
-                          <td style={{ padding: '5px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                            <span
-                              style={{
-                                padding: '2px 6px',
-                                borderRadius: 4,
-                                fontSize: '0.68rem',
-                                fontWeight: 600,
-                                background: isOverweight ? 'rgba(245,158,11,0.1)' : isUnderweight ? 'rgba(59,130,246,0.1)' : 'transparent',
-                                color: isOverweight ? 'var(--warning)' : isUnderweight ? '#3b82f6' : 'var(--text-muted)',
-                              }}
-                            >
+                          <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                            <span className={`wl-action-pill ${isOverweight ? 'is-trim' : isUnderweight ? 'is-buy' : ''}`}>
                               {row.action}
                             </span>
                           </td>
@@ -1696,19 +1735,21 @@ export default function Wealth() {
       </div>
 
       {/* ===================== Scenario Simulator ("What-If") ===================== */}
-      <motion.div className="glass bento-tile" style={{ padding: 22, marginBottom: 20 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
-          <h3 className="heading-accent" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.95rem', margin: 0 }}>
-            <Sliders size={18} style={{ color: 'var(--brand-primary)' }} aria-hidden />
-            {tr('scenario_simulator', 'Portfolio Scenario Simulator ("What-If")')}
-          </h3>
+      <motion.div className="wl-card">
+        <div className="wl-card-head">
+          <div>
+            <h3>
+              <Sliders size={18} style={{ color: 'var(--wl-accent-text)' }} aria-hidden />
+              {tr('scenario_simulator', 'Portfolio Scenario Simulator ("What-If")')}
+            </h3>
+            <div className="wl-card-sub">Stress-test market moves, FX shifts, monthly SIPs, and debt payoff</div>
+          </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             {scenarioResults.hasActiveScenario && (
               <button
                 type="button"
-                className="btn-secondary"
+                className="wl-btn-chip"
                 onClick={handleResetScenario}
-                style={{ padding: '4px 10px', fontSize: '0.72rem', height: 'auto', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 4 }}
                 title={tr('reset_scenario', 'Reset scenario to current baseline')}
               >
                 <RotateCcw size={12} aria-hidden /> {tr('reset', 'Reset')}
@@ -1716,9 +1757,8 @@ export default function Wealth() {
             )}
             <button
               type="button"
-              className="btn-secondary"
+              className={`wl-btn-chip ${isSimulatorOpen ? '' : 'is-primary'}`}
               onClick={() => setIsSimulatorOpen((prev) => !prev)}
-              style={{ padding: '4px 10px', fontSize: '0.72rem', height: 'auto', borderRadius: 6 }}
             >
               {isSimulatorOpen ? tr('collapse', 'Collapse') : tr('expand_simulator', 'Simulate Scenarios')}
             </button>
@@ -1726,44 +1766,23 @@ export default function Wealth() {
         </div>
 
         {/* ── Summary Comparison Bar (Always visible) ── */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-            gap: 12,
-            padding: '12px 16px',
-            background: 'var(--glass-2)',
-            borderRadius: 10,
-            marginBottom: isSimulatorOpen ? 16 : 0,
-          }}
-        >
-          <div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{tr('baseline_net_worth', 'Current Net Worth')}</div>
-            <div style={{ fontWeight: 700, fontSize: '1.05rem', fontVariantNumeric: 'tabular-nums', color: nwColor }}>
+        <div className="wl-sim-grid" style={{ marginBottom: isSimulatorOpen ? 16 : 0 }}>
+          <div className="wl-sim-stat">
+            <div className="wl-sim-stat__label">{tr('baseline_net_worth', 'Current Net Worth')}</div>
+            <div className="wl-sim-stat__val" style={{ color: nwColor }}>
               {fmt(metrics.netWorth)}
             </div>
           </div>
-          <div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{tr('projected_net_worth', 'Projected Net Worth')}</div>
-            <div
-              style={{
-                fontWeight: 800, fontSize: '1.05rem', fontVariantNumeric: 'tabular-nums',
-                color: scenarioResults.simNetWorth >= metrics.netWorth ? 'var(--brand-primary)' : 'var(--danger)',
-              }}
-            >
+          <div className="wl-sim-stat">
+            <div className="wl-sim-stat__label">{tr('projected_net_worth', 'Projected Net Worth')}</div>
+            <div className={`wl-sim-stat__val ${scenarioResults.simNetWorth >= metrics.netWorth ? 'is-income' : 'is-expense'}`}>
               {fmt(scenarioResults.simNetWorth)}
             </div>
           </div>
-          <div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{tr('scenario_variance', 'Variance / Impact')}</div>
-            <div
-              style={{
-                fontWeight: 800, fontSize: '1.05rem', fontVariantNumeric: 'tabular-nums',
-                color: scenarioResults.delta >= 0 ? 'var(--brand-primary)' : 'var(--danger)',
-                display: 'flex', alignItems: 'center', gap: 4,
-              }}
-            >
-              {scenarioResults.delta >= 0 ? <TrendingUp size={14} aria-hidden /> : <TrendingDown size={14} aria-hidden />}
+          <div className="wl-sim-stat">
+            <div className="wl-sim-stat__label">{tr('scenario_variance', 'Variance / Impact')}</div>
+            <div className={`wl-sim-stat__val ${scenarioResults.delta >= 0 ? 'is-income' : 'is-expense'}`}>
+              {scenarioResults.delta >= 0 ? <TrendingUp size={15} aria-hidden /> : <TrendingDown size={15} aria-hidden />}
               {scenarioResults.delta >= 0 ? '+' : ''}{fmt(scenarioResults.delta)} ({scenarioResults.deltaPct >= 0 ? '+' : ''}{scenarioResults.deltaPct.toFixed(1)}%)
             </div>
           </div>
@@ -1779,17 +1798,16 @@ export default function Wealth() {
               transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
               style={{ overflow: 'hidden' }}
             >
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, marginTop: 16 }}>
-                {/* 1. Market Shock */}
-                <div style={{ padding: 12, background: 'var(--surface-1)', borderRadius: 10, border: '1px solid var(--glass-border)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                    <label htmlFor="sim_market_shock" style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, marginTop: 4 }}>
+                <div className="wl-sim-control">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <label htmlFor="sim_market_shock" style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--wl-text)' }}>
                       {tr('market_shock', 'Market Shock / Rally')}
                     </label>
                     <span
                       style={{
-                        fontSize: '0.75rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums',
-                        color: marketShockPct > 0 ? 'var(--brand-primary)' : marketShockPct < 0 ? 'var(--danger)' : 'var(--text-muted)',
+                        fontSize: '0.78rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums',
+                        color: marketShockPct > 0 ? 'var(--wl-income)' : marketShockPct < 0 ? 'var(--wl-expense)' : 'var(--wl-muted)',
                       }}
                     >
                       {marketShockPct > 0 ? `+${marketShockPct}%` : `${marketShockPct}%`}
@@ -1803,23 +1821,21 @@ export default function Wealth() {
                     step="5"
                     value={marketShockPct}
                     onChange={(e) => setMarketShockPct(Number(e.target.value))}
-                    style={{ width: '100%', accentColor: 'var(--brand-primary)' }}
                   />
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 4 }}>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--wl-muted)', marginTop: 6 }}>
                     {tr('market_shock_desc', 'Simulates equities & liquid assets price drop or rally.')}
                   </div>
                 </div>
 
-                {/* 2. FX Shift */}
-                <div style={{ padding: 12, background: 'var(--surface-1)', borderRadius: 10, border: '1px solid var(--glass-border)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                    <label htmlFor="sim_fx_shift" style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                <div className="wl-sim-control">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <label htmlFor="sim_fx_shift" style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--wl-text)' }}>
                       {tr('fx_shift', 'Foreign Currency Shift')}
                     </label>
                     <span
                       style={{
-                        fontSize: '0.75rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums',
-                        color: fxShiftPct > 0 ? 'var(--brand-primary)' : fxShiftPct < 0 ? 'var(--danger)' : 'var(--text-muted)',
+                        fontSize: '0.78rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums',
+                        color: fxShiftPct > 0 ? 'var(--wl-income)' : fxShiftPct < 0 ? 'var(--wl-expense)' : 'var(--wl-muted)',
                       }}
                     >
                       {fxShiftPct > 0 ? `+${fxShiftPct}%` : `${fxShiftPct}%`}
@@ -1833,20 +1849,18 @@ export default function Wealth() {
                     step="2"
                     value={fxShiftPct}
                     onChange={(e) => setFxShiftPct(Number(e.target.value))}
-                    style={{ width: '100%', accentColor: '#3b82f6' }}
                   />
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 4 }}>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--wl-muted)', marginTop: 6 }}>
                     {tr('fx_shift_desc', 'Simulates exchange rate strengthening or devaluation.')}
                   </div>
                 </div>
 
-                {/* 3. Monthly SIP Addition */}
-                <div style={{ padding: 12, background: 'var(--surface-1)', borderRadius: 10, border: '1px solid var(--glass-border)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                    <label htmlFor="sim_sip_amount" style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                <div className="wl-sim-control">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <label htmlFor="sim_sip_amount" style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--wl-text)' }}>
                       {tr('systematic_investment', 'Monthly Investment')}
                     </label>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'var(--brand-primary)' }}>
+                    <span style={{ fontSize: '0.76rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: 'var(--wl-income)' }}>
                       {fmt(simMonthlySip)} / mo
                     </span>
                   </div>
@@ -1858,14 +1872,13 @@ export default function Wealth() {
                       step="1000"
                       value={simMonthlySip}
                       onChange={(e) => setSimMonthlySip(Math.max(0, safeNumber(e.target.value, 0)))}
-                      style={{ flex: 1, padding: '4px 8px', fontSize: '0.8rem', borderRadius: 6 }}
+                      style={{ flex: 1 }}
                       placeholder="e.g. 10000"
                     />
                     <select
                       id="sim_sip_years"
                       value={simSipYears}
                       onChange={(e) => setSimSipYears(Number(e.target.value))}
-                      style={{ padding: '4px 8px', fontSize: '0.8rem', borderRadius: 6 }}
                       aria-label={tr('sim_sip_years_label', 'Investment Horizon')}
                     >
                       <option value="1">1 yr</option>
@@ -1875,24 +1888,23 @@ export default function Wealth() {
                     </select>
                   </div>
                   {simMonthlySip > 0 && (
-                    <div style={{ fontSize: '0.7rem', color: 'var(--brand-primary)', marginTop: 4 }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--wl-income)', marginTop: 6 }}>
                       +{fmt(scenarioResults.futureSipVal)} in {simSipYears} yrs ({fmt(scenarioResults.sipInterestEarned)} interest @ 8% CAGR)
                     </div>
                   )}
                 </div>
 
-                {/* 4. Zero Debt Option */}
-                <div style={{ padding: 12, background: 'var(--surface-1)', borderRadius: 10, border: '1px solid var(--glass-border)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                <div className="wl-sim-control" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: '0.84rem', fontWeight: 700, color: 'var(--wl-text)' }}>
                     <input
                       type="checkbox"
                       checked={simZeroDebt}
                       onChange={(e) => setSimZeroDebt(e.target.checked)}
-                      style={{ accentColor: 'var(--brand-primary)', width: 16, height: 16 }}
+                      style={{ accentColor: isDark ? '#dafc88' : '#151717', width: 17, height: 17 }}
                     />
                     {tr('sim_zero_debt', '100% Debt-Free Simulation')}
                   </label>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 4, paddingLeft: 24 }}>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--wl-muted)', marginTop: 6, paddingLeft: 27 }}>
                     {tr('sim_zero_debt_desc', 'Eliminates all outstanding liabilities to preview pure net asset value.')}
                   </div>
                 </div>
@@ -1904,25 +1916,24 @@ export default function Wealth() {
 
       {/* ===================== Debt Payoff Simulator ===================== */}
       {metrics.liabilitiesList.length > 0 && debtPayoff && (
-        <motion.div className="glass bento-tile" style={{ padding: 22, marginBottom: 20 }}>
-          <div className="bt-header" style={{ marginBottom: 14 }}>
-            <h3 className="heading-accent" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.95rem' }}>
-              <Calculator size={18} style={{ color: 'var(--brand-primary)' }} aria-hidden />
+        <motion.div className="wl-card">
+          <div className="wl-card-head">
+            <h3>
+              <Calculator size={18} style={{ color: 'var(--wl-accent-text)' }} aria-hidden />
               {tr('debt_simulator', 'Debt Payoff & Interest Savings Simulator')}
             </h3>
           </div>
 
-          {/* ── Inputs: target debt, base pay, extra pay ── */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14, marginBottom: 16 }}>
-            <div>
-              <label htmlFor="debt_select" style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 16 }}>
+            <div className="wl-sim-control">
+              <label htmlFor="debt_select" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--wl-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 {tr('target_liability', 'Target Liability')}
               </label>
               <select
                 id="debt_select"
                 value={getId(debtPayoff.debt)}
                 onChange={(e) => setSelectedDebtId(e.target.value)}
-                style={{ width: '100%', marginTop: 4 }}
+                style={{ width: '100%', marginTop: 6 }}
               >
                 {metrics.liabilitiesList.map((l) => (
                   <option key={getId(l)} value={getId(l)}>
@@ -1932,8 +1943,8 @@ export default function Wealth() {
               </select>
             </div>
 
-            <div>
-              <label htmlFor="base_pay" style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+            <div className="wl-sim-control">
+              <label htmlFor="base_pay" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--wl-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 {tr('standard_pay', 'Standard Monthly Pay')}
               </label>
               <input
@@ -1943,14 +1954,14 @@ export default function Wealth() {
                 step="100"
                 value={monthlyBasePayment}
                 onChange={(e) => setMonthlyBasePayment(Math.max(0, safeNumber(e.target.value, 0)))}
-                style={{ width: '100%', padding: '6px 10px', marginTop: 4, borderRadius: 8 }}
+                style={{ width: '100%', marginTop: 6, boxSizing: 'border-box' }}
                 placeholder="e.g. 5000"
                 inputMode="decimal"
               />
             </div>
 
-            <div>
-              <label htmlFor="extra_pay" style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+            <div className="wl-sim-control">
+              <label htmlFor="extra_pay" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--wl-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 {tr('extra_pay', 'Extra Monthly Payment')}
               </label>
               <input
@@ -1960,37 +1971,27 @@ export default function Wealth() {
                 step="100"
                 value={extraPayment}
                 onChange={(e) => setExtraPayment(Math.max(0, safeNumber(e.target.value, 0)))}
-                style={{ width: '100%', padding: '6px 10px', marginTop: 4, borderRadius: 8 }}
+                style={{ width: '100%', marginTop: 6, boxSizing: 'border-box' }}
                 placeholder="e.g. 2000"
                 inputMode="decimal"
               />
             </div>
           </div>
 
-          {/* ── Low-payment warning ── */}
           {!debtPayoff.baseCoversInterest && (
-            <div
-              role="alert"
-              style={{
-                padding: '10px 14px', borderRadius: 8, background: 'rgba(239,68,68,0.08)',
-                border: '1px solid rgba(239,68,68,0.3)', color: 'var(--danger)',
-                fontSize: '0.82rem', marginBottom: 14,
-                display: 'flex', alignItems: 'center', gap: 8,
-              }}
-            >
-              <AlertOctagon size={16} aria-hidden />
-              {tr('payment_too_low', 'Your standard payment does not cover the monthly interest. Increase it or the balance will grow.')}
+            <div className="wl-alert-banner" role="alert" style={{ marginBottom: 14 }}>
+              <AlertOctagon size={16} aria-hidden style={{ flexShrink: 0, marginTop: 2 }} />
+              <p>{tr('payment_too_low', 'Your standard payment does not cover the monthly interest. Increase it or the balance will grow.')}</p>
             </div>
           )}
 
-          {/* ── Unreachable 50-year payoff warning ── */}
           {debtPayoff.baseCoversInterest && !debtPayoff.baseReachedZero && (
             <div
               role="alert"
               style={{
-                padding: '10px 14px', borderRadius: 8, background: 'rgba(245,158,11,0.08)',
-                border: '1px solid rgba(245,158,11,0.3)', color: 'var(--warning)',
-                fontSize: '0.82rem', marginBottom: 14,
+                padding: '12px 16px', borderRadius: 16, background: 'rgba(245,158,11,0.12)',
+                border: '1px solid rgba(245,158,11,0.28)', color: 'var(--wl-amber-text)',
+                fontSize: '0.84rem', marginBottom: 14, fontWeight: 600,
                 display: 'flex', alignItems: 'center', gap: 8,
               }}
             >
@@ -1999,28 +2000,17 @@ export default function Wealth() {
             </div>
           )}
 
-          {/* ── Result summary ── */}
-          <div
-            className="glass"
-            style={{
-              padding: '12px 16px', borderRadius: 10,
-              background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.25)',
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              flexWrap: 'wrap', gap: 12,
-            }}
-          >
+          <div className="wl-debt-result">
             <div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{tr('interest_saved', 'Interest Saved')}</div>
-              <strong style={{ color: 'var(--success)', fontSize: '1.2rem' }}>+{fmt(debtPayoff.savedInterest)}</strong>
+              <div className="wl-debt-lbl">{tr('interest_saved', 'Interest Saved')}</div>
+              <strong>+{fmt(debtPayoff.savedInterest)}</strong>
             </div>
             <div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{tr('time_cut', 'Time Cut Off')}</div>
-              <strong style={{ color: 'var(--brand-primary)', fontSize: '1.2rem' }}>
-                {debtPayoff.savedMonths} {tr('months', 'months')}
-              </strong>
+              <div className="wl-debt-lbl">{tr('time_cut', 'Time Cut Off')}</div>
+              <strong>{debtPayoff.savedMonths} {tr('months', 'months')}</strong>
             </div>
             <div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{tr('accelerated_payoff', 'Accelerated Payoff')}</div>
+              <div className="wl-debt-lbl">{tr('accelerated_payoff', 'Accelerated Payoff')}</div>
               <strong>~{debtPayoff.monthsAcc} {tr('months', 'months')}</strong>
             </div>
           </div>
@@ -2028,39 +2018,31 @@ export default function Wealth() {
       )}
 
       {/* ===================== Portfolio List ===================== */}
-      <motion.div className="glass bento-tile" style={{ padding: 22 }}>
-        <div
-          className="bt-header"
-          style={{
-            display: 'flex', justifyContent: 'space-between',
-            alignItems: 'center', marginBottom: 16, gap: 12, flexWrap: 'wrap',
-          }}
-        >
-          <h3 className="heading-accent" style={{ margin: 0 }}>
-            {tr('portfolio_items', 'Portfolio Assets & Liabilities')}
-          </h3>
+      <motion.div className="wl-card">
+        <div className="wl-card-head">
+          <div>
+            <h3>{tr('portfolio_items', 'Portfolio Assets & Liabilities')}</h3>
+            <div className="wl-card-sub">
+              {liveItems.length} {liveItems.length === 1 ? 'recorded position' : 'recorded positions'}
+            </div>
+          </div>
+          <div style={{ fontSize: '0.72rem', color: 'var(--wl-muted)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <Keyboard size={12} aria-hidden /> {tr('shortcuts', 'Press / to search, N for new')}
+          </div>
         </div>
 
         {/* ── Search / sort / filter toolbar ── */}
-        <div
-          style={{
-            display: 'flex', gap: 8, flexWrap: 'wrap',
-            alignItems: 'center', marginBottom: 16,
-          }}
-          role="search"
-          aria-label={tr('search_portfolio', 'Search portfolio')}
-        >
-          {/* ── Search input (fixed max width) ── */}
-          <div style={{ position: 'relative', flex: '0 1 280px', minWidth: 200, maxWidth: 320 }}>
+        <div className="wl-toolbar" role="search" aria-label={tr('search_portfolio', 'Search portfolio')}>
+          <div className="wl-search-wrap">
             <Search
               size={14}
               aria-hidden="true"
               style={{
                 position: 'absolute',
-                left: 12,
+                left: 13,
                 top: '50%',
                 transform: 'translateY(-50%)',
-                color: 'var(--text-muted)',
+                color: 'var(--wl-muted)',
                 pointerEvents: 'none',
               }}
             />
@@ -2076,22 +2058,8 @@ export default function Wealth() {
               }}
               placeholder={tr('search_portfolio_placeholder', 'Search name, symbol, note…')}
               aria-label={tr('search_portfolio', 'Search portfolio')}
-              style={{
-                width: '100%',
-                paddingLeft: 34,
-                paddingRight: searchInput ? 30 : 12,
-                height: 36,
-                borderRadius: 9999,
-                border: '1px solid var(--glass-border)',
-                background: 'var(--glass-card)',
-                color: 'var(--text-primary)',
-                fontSize: '0.85rem',
-                outline: 'none',
-                boxSizing: 'border-box',
-              }}
               enterKeyHint="search"
             />
-            {/* ── Clear search ── */}
             {searchInput && (
               <button
                 type="button"
@@ -2104,7 +2072,7 @@ export default function Wealth() {
                   transform: 'translateY(-50%)',
                   background: 'transparent',
                   border: 'none',
-                  color: 'var(--text-muted)',
+                  color: 'var(--wl-muted)',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
@@ -2116,12 +2084,7 @@ export default function Wealth() {
             )}
           </div>
 
-          {/* ── Class filter pills ── */}
-          <div
-            role="group"
-            aria-label={tr('filter_by_class', 'Filter by class')}
-            style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}
-          >
+          <div className="wl-filter-pills" role="group" aria-label={tr('filter_by_class', 'Filter by class')}>
             <button
               type="button"
               className={`gcf-pill ${classFilter === 'all' ? 'active' : ''}`}
@@ -2147,12 +2110,11 @@ export default function Wealth() {
             })}
           </div>
 
-          {/* ── Sort selector ── */}
           <select
+            className="wl-sort-select"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             aria-label={tr('sort_by', 'Sort by')}
-            style={{ fontSize: '0.85rem' }}
           >
             {SORT_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
@@ -2162,29 +2124,27 @@ export default function Wealth() {
           </select>
         </div>
 
-        {/* ── Keyboard hint ── */}
-        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textAlign: 'right', marginBottom: 8 }}>
-          <Keyboard size={11} aria-hidden /> {tr('shortcuts', 'Press / to search, N for new')}
-        </div>
-
         {/* ── Empty / no-match / list branches ── */}
         {liveItems.length === 0 ? (
-          <div style={{ padding: '36px 0', textAlign: 'center', color: 'var(--text-muted)' }}>
-            <Briefcase size={40} style={{ margin: '0 auto 10px', opacity: 0.3 }} aria-hidden />
+          <div className="wl-empty-portfolio">
+            <div className="wl-empty-portfolio__icon" aria-hidden="true">
+              <Briefcase size={24} />
+            </div>
             <p>{tr('portfolio_empty', 'Your portfolio is empty. Add your first asset or debt.')}</p>
-            <button type="button" className="btn-primary" onClick={openAdd} style={{ marginTop: 10 }}>
-              <Plus size={14} aria-hidden /> {tr('add_first_entry', 'Add First Entry')}
+            <button type="button" className="btn-primary" onClick={openAdd}>
+              <Plus size={15} aria-hidden /> {tr('add_first_entry', 'Add First Entry')}
             </button>
           </div>
         ) : filteredSortedItems.length === 0 ? (
-          <div style={{ padding: '36px 0', textAlign: 'center', color: 'var(--text-muted)' }}>
-            <Filter size={40} style={{ margin: '0 auto 10px', opacity: 0.3 }} aria-hidden />
+          <div className="wl-empty-portfolio">
+            <div className="wl-empty-portfolio__icon" aria-hidden="true" style={{ background: '#a99af5' }}>
+              <Filter size={22} />
+            </div>
             <p>{tr('no_matches', 'No items match your search.')}</p>
             <button
               type="button"
-              className="btn-secondary"
+              className="wl-btn-chip"
               onClick={() => { handleClearSearch(); setClassFilter('all'); }}
-              style={{ marginTop: 10 }}
             >
               {tr('clear_filters', 'Clear filters')}
             </button>
@@ -2199,7 +2159,7 @@ export default function Wealth() {
             {VirtualizedWealthRow}
           </FixedSizeList>
         ) : (
-          <div role="list">
+          <div role="list" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {filteredSortedItems.map((item) => {
               const id = getId(item);
               const val = getItemDisplayValue(item);
@@ -2220,66 +2180,46 @@ export default function Wealth() {
               }
 
               return (
-                <div
-                  key={id}
-                  role="listitem"
-                  style={{
-                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                    padding: '10px 0', borderBottom: '1px solid var(--glass-border)',
-                    flexWrap: 'wrap', gap: 8,
-                  }}
-                >
-                  {/* ── Item info column ── */}
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.92rem' }}>
-                      {item.name}
+                <div key={id} role="listitem" className="wl-item-row">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+                    <div className="wl-item-dot" aria-hidden="true">
+                      {CLASS_ICONS[item.asset_class] || '◆'}
                     </div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2, flexWrap: 'wrap', display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span className="badge" style={{ background: 'var(--glass-2)' }}>
-                        {CLASS_LABELS[item.asset_class] || item.asset_class}
-                      </span>
-                      {item.symbol && (
-                        <span style={{ color: '#3b82f6', fontWeight: 600 }}>
-                          {item.symbol} {item.quantity ? `× ${item.quantity}` : ''}
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontWeight: 700, color: 'var(--wl-text)', fontSize: '0.94rem' }}>
+                        {item.name}
+                      </div>
+                      <div className="wl-item-meta">
+                        <span className="wl-chip">
+                          {CLASS_SHORT[item.asset_class] || item.asset_class}
                         </span>
-                      )}
-                      {isLiability && item.interest_rate != null && (
-                        <span style={{ color: 'var(--danger)' }}>
-                          {item.interest_rate}% {tr('interest', 'interest')}
-                        </span>
-                      )}
-                      {holdingBadge && (
-                        <span
-                          className="badge"
-                          style={{
-                            background: holdingBadge.includes('LTCG') ? 'rgba(16,185,129,0.12)' : 'rgba(59,130,246,0.12)',
-                            color: holdingBadge.includes('LTCG') ? 'var(--brand-primary)' : '#3b82f6',
-                            fontSize: '0.68rem',
-                            fontWeight: 600,
-                            padding: '1px 6px',
-                          }}
-                        >
-                          {holdingBadge}
-                        </span>
-                      )}
-                      {item.note && (
-                        <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>
-                          · {item.note}
-                        </span>
-                      )}
+                        {item.symbol && (
+                          <span className="wl-chip is-ticker">
+                            {item.symbol} {item.quantity ? `× ${item.quantity}` : ''}
+                          </span>
+                        )}
+                        {isLiability && item.interest_rate != null && (
+                          <span className="wl-chip is-rate">
+                            {item.interest_rate}% {tr('interest', 'interest')}
+                          </span>
+                        )}
+                        {holdingBadge && (
+                          <span className={`wl-chip ${holdingBadge.includes('LTCG') ? 'is-ltcg' : 'is-stcg'}`}>
+                            {holdingBadge}
+                          </span>
+                        )}
+                        {item.note && (
+                          <span style={{ color: 'var(--wl-muted)', fontSize: '0.72rem' }}>
+                            · {item.note}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
-                  {/* ── Value + actions column ── */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                     <div style={{ textAlign: 'right' }}>
-                      <div
-                        style={{
-                          fontWeight: 800, fontSize: '1.05rem',
-                          color: isLiability ? 'var(--danger)' : 'var(--brand-primary)',
-                          fontVariantNumeric: 'tabular-nums',
-                        }}
-                      >
+                      <div className={`wl-item-value ${isLiability ? 'is-expense' : 'is-income'}`}>
                         {isLiability ? '-' : ''}{fmt(val)}
                       </div>
                       {!isLiability && costBasis > 0 && (
@@ -2294,13 +2234,13 @@ export default function Wealth() {
                             gap: 6,
                           }}
                         >
-                          <span style={{ color: 'var(--text-muted)' }}>
+                          <span style={{ color: 'var(--wl-muted)' }}>
                             {tr('basis', 'Cost')}: {fmt(costBasis)}
                           </span>
                           <span
                             style={{
                               fontWeight: 700,
-                              color: isGain ? 'var(--brand-primary)' : 'var(--danger)',
+                              color: isGain ? 'var(--wl-income)' : 'var(--wl-expense)',
                             }}
                           >
                             {gainPrefix}{fmt(gain)} ({gainPrefix}{gainPct.toFixed(1)}%)
@@ -2308,26 +2248,26 @@ export default function Wealth() {
                         </div>
                       )}
                     </div>
-                    {/* ── Edit ── */}
-                    <button
-                      type="button"
-                      className="del-btn"
-                      onClick={() => openEdit(item)}
-                      aria-label={`${tr('edit', 'Edit')} ${item.name}`}
-                      title={tr('edit', 'Edit')}
-                    >
-                      <Edit3 size={15} aria-hidden />
-                    </button>
-                    {/* ── Delete ── */}
-                    <button
-                      type="button"
-                      className="del-btn"
-                      onClick={() => setItemToDelete(id)}
-                      aria-label={`${tr('delete', 'Delete')} ${item.name}`}
-                      title={tr('delete', 'Delete')}
-                    >
-                      <Trash2 size={15} aria-hidden />
-                    </button>
+                    <div className="wl-row-actions">
+                      <button
+                        type="button"
+                        className="del-btn"
+                        onClick={() => openEdit(item)}
+                        aria-label={`${tr('edit', 'Edit')} ${item.name}`}
+                        title={tr('edit', 'Edit')}
+                      >
+                        <Edit3 size={15} aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        className="del-btn"
+                        onClick={() => setItemToDelete(id)}
+                        aria-label={`${tr('delete', 'Delete')} ${item.name}`}
+                        title={tr('delete', 'Delete')}
+                      >
+                        <Trash2 size={15} aria-hidden />
+                      </button>
+                    </div>
                   </div>
                 </div>
               );

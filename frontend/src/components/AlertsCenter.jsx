@@ -243,7 +243,7 @@ export default function AlertsCenter({
   }, [navigate, onClose]);
 
   // ── Filtered & Sorted Alerts ──
-  const { visibleAlerts, unreadCount, criticalCount, totalActiveCount } = useMemo(() => {
+  const { visibleAlerts, unreadCount, criticalCount, insightCount, totalActiveCount } = useMemo(() => {
     // Determine active vs archived list
     const isArchivedView = activeCategory === 'archived';
 
@@ -304,10 +304,12 @@ export default function AlertsCenter({
       return (a.priority || 5) - (b.priority || 5);
     });
 
+    const insightsTotal = allActive.filter((a) => a.type === 'tip' || a.type === 'info').length;
     return {
       visibleAlerts: list,
       unreadCount: unread,
       criticalCount: critical,
+      insightCount: insightsTotal,
       totalActiveCount: totalActive,
     };
   }, [
@@ -341,7 +343,7 @@ export default function AlertsCenter({
     >
       <motion.div
         ref={modalRef}
-        className="ac-panel glass"
+        className="ac-panel glass fi-notif"
         role="dialog"
         aria-modal="true"
         aria-labelledby="ac-title"
@@ -361,16 +363,12 @@ export default function AlertsCenter({
               <Bell size={18} />
             </div>
             <div>
+              <span className="fi-eyebrow">Financial Intelligence</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <h2 id="ac-title" className="ac-title">Notification Center</h2>
-                {unreadCount > 0 && (
-                  <span className="ac-unread-indicator-badge">
-                    {unreadCount} unread
-                  </span>
-                )}
               </div>
               <span className="ac-subtitle">
-                {deliveryMode === 'silent' ? 'Badge alerts muted' : deliveryMode === 'priority' ? 'Priority alerts shown' : 'Insights based on your current data'}
+                {deliveryMode === 'silent' ? 'Badge alerts muted' : deliveryMode === 'priority' ? 'Priority alerts shown' : 'Stay informed. Stay in control.'}
               </span>
             </div>
           </div>
@@ -439,6 +437,25 @@ export default function AlertsCenter({
             >
               <X size={16} />
             </motion.button>
+          </div>
+        </div>
+
+        {/* ── 3-Tile Bento Summary Row ── */}
+        <div className="fi-bento-stats" role="region" aria-label="Notification summary">
+          <div className="fi-stat-card tone-lime">
+            <Bell size={18} strokeWidth={2.2} aria-hidden="true" />
+            <span className="fi-stat-num">{String(unreadCount).padStart(2, '0')}</span>
+            <span className="fi-stat-label">Unread</span>
+          </div>
+          <div className="fi-stat-card tone-amber">
+            <ShieldAlert size={18} strokeWidth={2.2} aria-hidden="true" />
+            <span className="fi-stat-num">{String(criticalCount).padStart(2, '0')}</span>
+            <span className="fi-stat-label">Critical</span>
+          </div>
+          <div className="fi-stat-card tone-lavender">
+            <Sparkles size={18} strokeWidth={2.2} aria-hidden="true" />
+            <span className="fi-stat-num">{String(insightCount).padStart(2, '0')}</span>
+            <span className="fi-stat-label">Insights</span>
           </div>
         </div>
 

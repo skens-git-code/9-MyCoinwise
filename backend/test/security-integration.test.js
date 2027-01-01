@@ -59,6 +59,7 @@ async function mongoReachable() {
 
 async function main() {
   if (!(await mongoReachable())) {
+    if (process.env.REQUIRE_LIVE_MONGO === 'true') throw new Error('Required MongoDB security integration tests cannot run.');
     console.log('⚠️  MongoDB unreachable — skipping security integration tests (exit 0).');
     process.exit(0);
   }
@@ -335,6 +336,140 @@ async function main() {
       assert.ok(res.status >= 400, `tagging a foreign transaction must fail, got ${res.status}: ${res.raw}`);
     });
 
+    await test('statement import rejects foreign accounts and keeps distinct same-amount rows', async () => {
+      const owner = await h.createUser();
+      const other = await h.createUser();
+      const Account = require('../models/Account');
+      const Transaction = require('../models/Transaction');
+      const ownAccount = await Account.create({
+        user_id: owner.id, name: 'Own import account', type: 'bank', currency: 'USD',
+      });
+      const foreignAccount = await Account.create({
+        user_id: other.id, name: 'Foreign import account', type: 'bank', currency: 'USD',
+      });
+      const base = {
+        type: 'expense', category: 'Food', amount: 12.5,
+        merchant: 'Cafe', date: '2026-01-15', currency: 'USD',
+      };
+      const response = await h.post('/api/transactions/statement/import', {
+        transactions: [
+          { ...base, account_id: String(ownAccount._id), import_fingerprint: `own-a-${owner.id}` },
+          { ...base, account_id: String(ownAccount._id), import_fingerprint: `own-b-${owner.id}` },
+          { ...base, account_id: String(foreignAccount._id), import_fingerprint: `foreign-${owner.id}` },
+        ],
+      }, { token: owner.token });
+      assert.strictEqual(response.status, 201, response.raw);
+      assert.strictEqual(response.body.created, 2, response.raw);
+      assert.strictEqual(response.body.skipped, 1, response.raw);
+      assert.strictEqual(await Transaction.countDocuments({ user_id: owner.id, account_id: ownAccount._id }), 2);
+      assert.strictEqual(await Transaction.countDocuments({ user_id: owner.id, account_id: foreignAccount._id }), 0);
+    });
+
+    await test('concurrent statement imports commit each fingerprint once with reconciled balances', async () => {
+      const user = await h.createUser();
+      const Account = require('../models/Account');
+      const Transaction = require('../models/Transaction');
+      const account = await Account.create({ user_id: user.id, name: 'Concurrent import', type: 'bank', currency: 'USD', initial_balance: 100, current_balance: 100 });
+      const row = { type: 'expense', category: 'Food', amount: 12.5, date: '2026-01-15', currency: 'USD', account_id: String(account._id), import_fingerprint: `race-${user.id}` };
+      const responses = await Promise.all(Array.from({ length: 4 }, () => h.post('/api/transactions/statement/import', { transactions: [row] }, { token: user.token })));
+      assert.ok(responses.every((response) => response.status < 300), responses.map((response) => response.raw).join('\n'));
+      assert.strictEqual(await Transaction.countDocuments({ user_id: user.id, import_fingerprint: row.import_fingerprint }), 1);
+      assert.strictEqual((await Account.findById(account._id).lean()).current_balance, 87.5);
+      assert.strictEqual((await h.User.findById(user.id).lean()).balance, -12.5);
+    });
+
+    await test('identical statement rows persist separately and exact reimport does not repeat them', async () => {
+      const user = await h.createUser();
+      const Transaction = require('../models/Transaction');
+      const csv = 'Date,Description,Amount,Type\n2026-01-15,Cafe,12.50,Debit\n2026-01-15,Cafe,12.50,Debit\n';
+      const preview = await h.post('/api/transactions/statement/preview', { content: csv, filename: 'statement.csv' }, { token: user.token });
+      assert.strictEqual(preview.status, 200, preview.raw);
+      const rows = preview.body.transactions;
+      assert.strictEqual(rows.length, 2);
+      assert.notStrictEqual(rows[0].import_fingerprint, rows[1].import_fingerprint);
+      const first = await h.post('/api/transactions/statement/import', { transactions: rows }, { token: user.token });
+      assert.strictEqual(first.body.created, 2, first.raw);
+      const retry = await h.post('/api/transactions/statement/import', { transactions: rows }, { token: user.token });
+      assert.strictEqual(retry.body.created, 0, retry.raw);
+      assert.strictEqual(await Transaction.countDocuments({ user_id: user.id }), 2);
+    });
+
+    await test('transaction idempotency replays the original result and rejects changed optional fields', async () => {
+      const user = await h.createUser();
+      const Transaction = require('../models/Transaction');
+      const IdempotencyKey = require('../models/IdempotencyKey').IdempotencyKey;
+      const key = `create-${user.id}`;
+      const payload = { type: 'expense', category: 'Food', amount: 12.5, currency: 'USD', note: 'original', tags: ['one'] };
+      const opts = { token: user.token, headers: { 'Idempotency-Key': key } };
+      const first = await h.post('/api/transactions', payload, opts);
+      assert.strictEqual(first.status, 201, first.raw);
+      const replay = await h.post('/api/transactions', payload, opts);
+      assert.strictEqual(replay.status, 201, replay.raw);
+      assert.strictEqual(replay.body.idempotentReplay, true);
+      assert.strictEqual(String(replay.body.transaction._id), String(first.body.transaction._id));
+      const changed = await h.post('/api/transactions', { ...payload, tags: ['two'] }, opts);
+      assert.strictEqual(changed.status, 422, changed.raw);
+      assert.strictEqual(await Transaction.countDocuments({ user_id: user.id }), 1);
+      assert.strictEqual((await IdempotencyKey.findOne({ user_id: user.id, key }).lean()).status, 'completed');
+      const status = await h.get(`/api/transactions/operation-status/${key}`, { token: user.token });
+      assert.strictEqual(status.status, 200, status.raw);
+      assert.strictEqual(status.body.status, 'completed');
+      assert.strictEqual(String(status.body.result.transaction._id), String(first.body.transaction._id));
+      const other = await h.createUser();
+      const foreign = await h.get(`/api/transactions/operation-status/${key}`, { token: other.token });
+      assert.strictEqual(foreign.status, 404, foreign.raw);
+    });
+
+    await test('concurrent transaction creates with the same key persist once', async () => {
+      const user = await h.createUser();
+      const Transaction = require('../models/Transaction');
+      const key = `concurrent-create-${user.id}`;
+      const payload = { type: 'income', category: 'Salary', amount: 25, currency: 'USD', date: '2026-01-15' };
+      const options = { token: user.token, headers: { 'Idempotency-Key': key } };
+      const responses = await Promise.all(Array.from({ length: 4 }, () => h.post('/api/transactions', payload, options)));
+      assert.ok(responses.every((r) => [201, 409].includes(r.status)), responses.map((r) => r.raw).join('\n'));
+      const replay = await h.post('/api/transactions', payload, options);
+      assert.strictEqual(replay.status, 201, replay.raw);
+      assert.strictEqual(replay.body.idempotentReplay, true);
+      assert.strictEqual(await Transaction.countDocuments({ user_id: user.id }), 1);
+      assert.strictEqual((await h.User.findById(user.id).lean()).balance, 25);
+    });
+
+    await test('auth balance reconciliation does not overwrite concurrent ledger mutations', async () => {
+      const user = await h.createUser();
+      const payload = { type: 'income', category: 'Salary', amount: 0.1, currency: 'USD', date: '2026-01-15' };
+      const requests = [h.get('/api/auth/me', { token: user.token })];
+      for (let i = 0; i < 10; i += 1) {
+        requests.push(h.post('/api/transactions', payload, { token: user.token, headers: { 'Idempotency-Key': `reconcile-${user.id}-${i}` } }));
+      }
+      const responses = await Promise.all(requests);
+      assert.ok(responses.every((r) => r.status < 300), responses.map((r) => r.raw).join('\n'));
+      const deadline = Date.now() + 5000;
+      let stored;
+      do {
+        stored = await h.User.findById(user.id).select('+ledger_revision balance').lean();
+        if (stored.ledger_revision >= 1) break;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      } while (Date.now() < deadline);
+      assert.ok(stored.ledger_revision >= 1, 'background reconciliation did not complete');
+      assert.strictEqual(Number(stored.balance.toFixed(2)), 1, 'ten 0.10 credits must reconcile to 1.00');
+    });
+
+    await test('concurrent recurring processing creates one occurrence and reconciles balances', async () => {
+      const user = await h.createUser();
+      const Account = require('../models/Account');
+      const Transaction = require('../models/Transaction');
+      const account = await Account.create({ user_id: user.id, name: 'Recurring test', type: 'bank', currency: 'USD', initial_balance: 100, current_balance: 90 });
+      const yesterday = new Date(Date.now() - 86400000);
+      const end = new Date(Date.now() + 3600000);
+      await Transaction.create({ user_id: user.id, account_id: account._id, type: 'expense', category: 'Food', amount: 10, currency: 'USD', date: yesterday, is_recurring: true, recurrence_interval: 'daily', recurrence_ends_at: end });
+      const responses = await Promise.all(Array.from({ length: 3 }, () => h.post('/api/transactions/process-recurring', {}, { token: user.token })));
+      assert.ok(responses.every((response) => response.status === 200), responses.map((response) => response.raw).join('\n'));
+      assert.strictEqual(await Transaction.countDocuments({ user_id: user.id }), 2);
+      assert.strictEqual((await Account.findById(account._id).lean()).current_balance, 80);
+      assert.strictEqual((await h.User.findById(user.id).lean()).balance, -20);
+    });
+
     // ── P3-05: enum validation returns 400, not 500 ─────────────────────────
     await test('P3-05: invalid payment_method returns 400 (not 500)', async () => {
       const user = await h.createUser();
@@ -530,9 +665,8 @@ async function main() {
       const accountId = new (require('mongoose').Types.ObjectId)();
       const day = '2026-01-15';
 
-      // Three rows that make the naive and canonical results DIFFER:
-      //  1. a duplicate pair (same integrity key) -> naive counts both, canonical one
-      //  2. a future-dated row -> canonical excludes it, naive counts it
+      // Distinct persisted entries with identical visible fields both count.
+      // The future-dated row is excluded by the balance policy.
       const dupA = new (require('mongoose').Types.ObjectId)();
       const dupB = new (require('mongoose').Types.ObjectId)();
       const futureId = new (require('mongoose').Types.ObjectId)();
@@ -563,8 +697,8 @@ async function main() {
       }
       assert.ok([200, 201].includes(res.status), `import failed: ${res.status} ${res.raw}`);
 
-      // The canonical helper dedupes (so the pair counts once) and excludes
-      // future rows, giving 1000. The naive sum would be 1000+1000+5000 = 7000.
+      // Both saved entries count, while the future row does not. A naive sum
+      // including future rows would be 7000.
       const refreshed = await h.User.findById(user.id).select('balance').lean();
       const storedBalance = Number(refreshed.balance);
 
@@ -575,8 +709,8 @@ async function main() {
       const canonical = await TransactionsRoute.syncUserBalance(user.id);
 
       assert.strictEqual(
-        storedBalance, 1000,
-        `expected the canonical balance 1000, got ${storedBalance} (naive would be 7000)`
+        storedBalance, 2000,
+        `expected the canonical balance 2000, got ${storedBalance} (naive would be 7000)`
       );
       assert.strictEqual(
         storedBalance, Number(canonical),

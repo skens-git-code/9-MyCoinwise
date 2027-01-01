@@ -32,13 +32,11 @@ const crypto = require('crypto');
 const { LRUCache } = require('lru-cache');
 const User = require('../models/User');
 const LoginLog = require('../models/LoginLog');
-const Transaction = require('../models/Transaction');
-const Account = require('../models/Account');
 const Session = require('../models/Session');
 const auth = require('../middleware/auth');
 const { logger, auditLogger } = require('../utils/logger');
 const emailService = require('../services/emailService');
-const { dedupeTransactions } = require('../utils/transactionIntegrity');
+const { withMongoTransaction } = require('../utils/withTransaction');
 const { isProduction } = require('../config/env');
 
 // ── Fixed dummy bcrypt hash to protect against timing-based user enumeration ──
@@ -57,29 +55,6 @@ const CURRENCY_CODES = new Set([
   'CHF', 'CNY', 'MXN', 'BRL', 'KRW', 'THB',
 ]);
 
-// ── Fallback FX rates to INR (used when no live rate is available) ──
-const FALLBACK_RATES_TO_INR = Object.freeze({
-  INR: 1, USD: 83.5, EUR: 90.2, GBP: 105.8, JPY: 0.56, CAD: 61.2,
-  AUD: 53.8, SGD: 61.5, AED: 22.7, CHF: 95, CNY: 11.5, MXN: 4.9,
-  BRL: 16.4, KRW: 0.063, THB: 2.35,
-});
-
-// ── Normalize a currency code (uppercase, default fallback) ──
-const normalizeCurrency = (value, fallback = 'INR') => {
-  const normalized = String(value || '').trim().toUpperCase();
-  return normalized || fallback;
-};
-
-// ── Convert an amount between currencies using fallback rates ──
-const convertToCurrency = (amount, fromCurrency, toCurrency) => {
-  const from = normalizeCurrency(fromCurrency);
-  const to = normalizeCurrency(toCurrency);
-  if (from === to) return Number(amount) || 0;
-  const fromRate = FALLBACK_RATES_TO_INR[from];
-  const toRate = FALLBACK_RATES_TO_INR[to];
-  if (!fromRate || !toRate) return Number(amount) || 0;
-  return (Number(amount) || 0) * fromRate / toRate;
-};
 
 /* —————————————————————————————————————
  * Rate Limiters
@@ -223,45 +198,15 @@ const createSessionToken = async (user, req, { rememberMe = true, browser, os, d
   return token;
 };
 
-// ── Aggregate the user's net transaction balance ──
-// Returns 0 for invalid user IDs.
-const getTransactionBalance = async (userId) => {
-  if (!mongoose.isValidObjectId(userId)) return 0;
-  const [user, transactions, accounts] = await Promise.all([
-    User.findById(userId).select('currency').lean(),
-    Transaction.find({
-      user_id: new mongoose.Types.ObjectId(String(userId)),
-      is_deleted: { $ne: true },
-    })
-      // See the note in routes/transactions.js: `date` must be selected or the
-      // dedupe step treats every row as future-dated and the balance collapses to 0.
-      // The fields below must match routes/transactions.js exactly, otherwise
-      // the integrity key degrades and distinct rows collapse into one.
-      .select('type amount currency account_id date import_fingerprint recurrence_instance_key category merchant note')
-      .lean(),
-    Account.find({ user_id: userId }).select('_id currency').lean(),
-  ]);
-  const displayCurrency = normalizeCurrency(user?.currency);
-  const accountCurrencies = new Map(
-    (accounts || []).map((account) => [String(account._id), normalizeCurrency(account.currency, displayCurrency)])
-  );
-  const balance = dedupeTransactions(transactions, { excludeFuture: true }).reduce((sum, transaction) => {
-    const sourceCurrency = normalizeCurrency(
-      transaction.currency || accountCurrencies.get(String(transaction.account_id || '')),
-      displayCurrency
-    );
-    const amount = convertToCurrency(transaction.amount, sourceCurrency, displayCurrency);
-    const type = String(transaction.type || '').trim().toLowerCase();
-    return sum + (type === 'income' ? amount : type === 'expense' ? -amount : 0);
-  }, 0);
-  return Number(balance.toFixed(2));
-};
-
-// ── Recalculate and persist the user's cached balance ──
+// Reconcile against the same calculation and transaction boundary used by
+// ledger mutations. Taking the user write lock prevents a stale background
+// calculation from overwriting a concurrently committed balance change.
 const syncUserBalance = async (userId) => {
-  const balance = await getTransactionBalance(userId);
-  await User.findByIdAndUpdate(userId, { $set: { balance } });
-  return balance;
+  const { result } = await withMongoTransaction(async (session) => {
+    await User.updateOne({ _id: userId }, { $inc: { ledger_revision: 1 } }, { session });
+    return require('./transactions').syncUserBalance(userId, { session });
+  });
+  return result;
 };
 
 /* —————————————————————————————————————

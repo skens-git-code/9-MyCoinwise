@@ -240,14 +240,14 @@ goalSchema.index({ completed_at: 1 }, {
  * ————————————————————————————————————— */
 
 // ── Pre-save: enforce invariants and auto-completion ──
-goalSchema.pre('save', function(next) {
+goalSchema.pre('save', function() {
   // ── Normalize numbers ──
   const savedAmount = parseFloat(this.saved || 0);
   const targetAmount = parseFloat(this.target);
 
   // ── Reject invalid target ──
   if (isNaN(targetAmount) || targetAmount <= 0) {
-    return next(new Error('Target amount must be a positive number.'));
+    throw new Error('Target amount must be a positive number.');
   }
 
   // ── Cap saved at target ──
@@ -275,42 +275,34 @@ goalSchema.pre('save', function(next) {
     this.auto_save_enabled = false;
   }
 
-  next();
 });
 
 // ── Pre-update: enforce completion rules on findOneAndUpdate ──
-goalSchema.pre('findOneAndUpdate', function(next) {
+goalSchema.pre('findOneAndUpdate', async function() {
   const update = this.getUpdate();
-  if (update.$set) {
+  if (update?.$set) {
     // ── Check completion only when `saved` is being updated ──
     if (update.$set.saved) {
       const savedAmount = parseFloat(update.$set.saved);
       // Need the current doc to compare against target
-      this.model.findOne(this.getQuery()).then(doc => {
-        if (doc && savedAmount >= parseFloat(doc.target)) {
-          update.$set.saved = doc.target;
-          update.$set.is_completed = true;
-          update.$set.completed_at = new Date();
-        }
-        next();
-      }).catch(next);
-    } else {
-      next();
+      const doc = await this.model.findOne(this.getQuery()).session(this.getOptions().session || null);
+      if (doc && savedAmount >= parseFloat(doc.target)) {
+        update.$set.saved = doc.target;
+        update.$set.is_completed = true;
+        update.$set.completed_at = new Date();
+      }
     }
-  } else {
-    next();
   }
 });
 
 // ── Pre-validate: sanitize string inputs ──
-goalSchema.pre('validate', function(next) {
+goalSchema.pre('validate', function() {
   if (this.name) {
     this.name = this.name.trim().replace(/[<>]/g, '');
   }
   if (this.notes) {
     this.notes = this.notes.trim().substring(0, 1000);
   }
-  next();
 });
 
 /* —————————————————————————————————————

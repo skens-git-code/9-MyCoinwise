@@ -5,32 +5,32 @@
 
 [data-theme="light"] {
   color-scheme: light;
-  // ── Surfaces ──
-  --surface-0: #f4f7fb;
+  // ── Surfaces (Premium Light Mode) ──
+  --surface-0: #f3f5f2;
   --surface-1: #ffffff;
-  --surface-2: #eef3fa;
-  --surface-3: #dbe4f0;
+  --surface-2: #f0f2f3;
+  --surface-3: #e4e4e7;
   --bg-primary: var(--surface-0);
   --glass-card: var(--surface-1);
   --glass-card-hover: var(--surface-2);
   --card-bg: var(--surface-1);
-  --border-color: var(--glass-border);
+  --border-color: #e4e4e7;
 
   // ── Glass ──
-  --glass-1: rgba(255, 255, 255, 0.72);
-  --glass-2: rgba(255, 255, 255, 0.88);
-  --glass-3: rgba(255, 255, 255, 0.96);
-  --glass-border: rgba(9, 13, 22, 0.09);
-  --glass-border-hover: rgba(37, 99, 235, 0.38);
-  --glass-border-active: rgba(37, 99, 235, 0.65);
-  --glass-shadow: 0 8px 28px rgba(9, 13, 22, 0.05);
-  --glass-shadow-hover: 0 16px 40px rgba(9, 13, 22, 0.09);
+  --glass-1: rgba(255, 255, 255, 0.8);
+  --glass-2: rgba(240, 242, 243, 0.92);
+  --glass-3: rgba(255, 255, 255, 0.98);
+  --glass-border: #e4e4e7;
+  --glass-border-hover: rgba(91, 33, 182, 0.35);
+  --glass-border-active: rgba(91, 33, 182, 0.65);
+  --glass-shadow: 0 8px 24px rgba(16, 16, 16, 0.05);
+  --glass-shadow-hover: 0 12px 32px rgba(16, 16, 16, 0.08);
 
   // ── Text ──
-  --text-primary: #090d16;
-  --text-secondary: #1e293b;
-  --text-muted: #475569;
-  --text-dim: #64748b;
+  --text-primary: #101010;
+  --text-secondary: #52525b;
+  --text-muted: #62626b;
+  --text-dim: #62626b;
 
   // ── Toast & Alert Notification Tokens (Light Theme) ──
   --toast-bg: #ffffff;
@@ -91,32 +91,32 @@
 
 [data-theme="amoled"] {
   color-scheme: dark;
-  // ── Surfaces (true AMOLED black #000000 & Deep Charcoal #151717) ──
+  // ── Surfaces (True AMOLED Black #000000 & Elevated Dark #121212 / #181818 / #202020) ──
   --surface-0: #000000;
-  --surface-1: #151717;
-  --surface-2: #1c1f1f;
-  --surface-3: #242929;
+  --surface-1: #121212;
+  --surface-2: #181818;
+  --surface-3: #202020;
   --bg-primary: var(--surface-0);
   --glass-card: var(--surface-1);
   --glass-card-hover: var(--surface-2);
   --card-bg: var(--surface-1);
-  --border-color: var(--glass-border);
+  --border-color: #303030;
 
   // ── Glass ──
-  --glass-1: rgba(255, 255, 255, 0.02);
-  --glass-2: rgba(255, 255, 255, 0.04);
-  --glass-3: rgba(255, 255, 255, 0.06);
-  --glass-border: rgba(255, 255, 255, 0.15);
-  --glass-border-hover: rgba(0, 240, 160, 0.45);
-  --glass-border-active: rgba(0, 240, 160, 0.72);
-  --glass-shadow: 0 16px 48px rgba(0, 0, 0, 0.95);
-  --glass-shadow-hover: 0 24px 64px rgba(0, 0, 0, 0.98);
+  --glass-1: rgba(255, 255, 255, 0.03);
+  --glass-2: rgba(255, 255, 255, 0.05);
+  --glass-3: rgba(255, 255, 255, 0.08);
+  --glass-border: #303030;
+  --glass-border-hover: rgba(218, 252, 136, 0.42);
+  --glass-border-active: rgba(218, 252, 136, 0.72);
+  --glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.85);
+  --glass-shadow-hover: 0 18px 44px rgba(0, 0, 0, 0.92);
 
-  // ── Text (crisp high-contrast AAA on #000) ──
+  // ── Text (High-Contrast on #000000 / #121212) ──
   --text-primary: #f8fafc;
-  --text-secondary: #e2e8f0; // AAA on #000
-  --text-muted: #b8c4d4; // AAA on #000
-  --text-dim: #8b9bb0; // AAA on #000
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+  --text-dim: #a1a1aa;
 
   // ── Toast & Alert Notification Tokens (AMOLED True Black) ──
   --toast-bg: #050507;

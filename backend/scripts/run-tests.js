@@ -61,6 +61,7 @@ const TEST_FILES = [
   'test/subscription-model.test.js',
   'test/auth-user-account-hardening.test.js',
   'test/taxEngine.test.js',
+  'test/financial-integrity-live.test.js',
   'test/pagination.test.js',
   'test/auth-middleware.test.js',
   'test/security-integration.test.js',
@@ -91,6 +92,19 @@ const TEST_ENV_DEFAULTS = {
 
 for (const [key, value] of Object.entries(TEST_ENV_DEFAULTS)) {
   if (!process.env[key]) process.env[key] = value;
+}
+
+// Several integration suites create and delete fixture documents. Refuse to
+// start the runner unless the configured database is explicitly a test DB.
+let testDatabaseName = '';
+try {
+  testDatabaseName = decodeURIComponent(new URL(process.env.MONGO_URI).pathname.slice(1));
+} catch {
+  // The normal configuration validator will report an invalid URI later.
+}
+if (process.env.NODE_ENV !== 'test' || !/_test$/.test(testDatabaseName)) {
+  console.error('Refusing integration tests: NODE_ENV=test and a database name ending in _test are required.');
+  process.exit(1);
 }
 
 /**

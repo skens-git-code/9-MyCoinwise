@@ -174,11 +174,12 @@ router.get('/:userId', checkOwnership('userId'), async (req, res) => {
 
     if (accounts.length === 0) return res.json([]);
 
-    // ── Aggregate non-deleted transaction counts per account ──
+    // ── Aggregate non-deleted transaction counts per account (uses compound index) ──
     const accountIds = accounts.map((a) => a._id);
     const counts = await Transaction.aggregate([
       {
         $match: {
+          user_id: userId,
           account_id: { $in: accountIds },
           is_deleted: { $ne: true },
         },
@@ -239,7 +240,7 @@ router.post('/', async (req, res) => {
       currency: String(currency || 'INR').trim().toUpperCase(),
       initial_balance: openingBalance,
       current_balance: openingBalance,
-      color: color || '#3b82f6',
+      color: color || '#8b78e6',
       icon: icon || 'Wallet',
       is_active: true,
     });
@@ -299,6 +300,7 @@ router.put('/:id', async (req, res) => {
       const newCurrency = String(currency).trim().toUpperCase();
       if (newCurrency !== account.currency) {
         const txCount = await Transaction.countDocuments({
+          user_id: req.userId,
           account_id: account._id,
           is_deleted: { $ne: true },
         });
@@ -321,7 +323,7 @@ router.put('/:id', async (req, res) => {
     // ── Attach fresh transaction count for the response ──
     const [countResult] = await Transaction.aggregate([
       {
-        $match: { account_id: account._id, is_deleted: { $ne: true } },
+        $match: { user_id: account.user_id, account_id: account._id, is_deleted: { $ne: true } },
       },
       { $group: { _id: null, count: { $sum: 1 } } },
     ]);
@@ -351,6 +353,7 @@ router.delete('/:id', async (req, res) => {
 
     // ── Block deletion if non-deleted transactions still reference it ──
     const txCount = await Transaction.countDocuments({
+      user_id: req.userId,
       account_id: account._id,
       is_deleted: { $ne: true },
     });

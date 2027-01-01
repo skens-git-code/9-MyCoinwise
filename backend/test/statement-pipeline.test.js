@@ -23,6 +23,10 @@ const { config } = require('../config/env');
 const User = require('../models/User');
 const Transaction = require('../models/Transaction');
 const Account = require('../models/Account');
+// This parser/HTTP test uses in-memory model stubs; transaction behavior is
+// covered separately by the replica-set integration suite.
+const transactionHelper = require('../utils/withTransaction');
+transactionHelper.withMongoTransaction = async (work) => ({ result: await work({}), transactional: false });
 const transactionsRouter = require('../routes/transactions');
 const { parseOoxmlViaZipXml } = require('../services/statement/excelParser');
 const { parseStatement } = require('../services/statementParser');
@@ -50,6 +54,7 @@ async function runTests() {
 
   const origUserFindById = User.findById;
   const origUserFindByIdAndUpdate = User.findByIdAndUpdate;
+  const origUserUpdateOne = User.updateOne;
   const origTxFind = Transaction.find;
   const origTxCount = Transaction.countDocuments;
   const origTxInsertMany = Transaction.insertMany;
@@ -63,22 +68,31 @@ async function runTests() {
       : null;
     const q = Promise.resolve(doc);
     q.select = () => q;
-    q.lean = () => Promise.resolve(doc);
+    q.lean = () => q;
+    q.session = () => q;
     return q;
   };
   User.findByIdAndUpdate = async () => ({ _id: fakeUserId, balance: 24550 });
+  User.updateOne = async () => ({ modifiedCount: 1 });
 
   Transaction.find = () => {
     const rows = [];
+    const result = Promise.resolve(rows);
     const chain = {
       select: () => chain,
       sort: () => chain,
       limit: () => chain,
-      lean: async () => rows,
+      session: () => chain,
+      lean: () => chain,
+      then: result.then.bind(result),
     };
     return chain;
   };
-  Transaction.countDocuments = async () => insertedStore.length;
+  Transaction.countDocuments = () => {
+    const query = Promise.resolve(insertedStore.length);
+    query.session = () => query;
+    return query;
+  };
   Transaction.insertMany = async (docs) => {
     const saved = docs.map((d) => ({
       ...d,
@@ -87,11 +101,13 @@ async function runTests() {
     insertedStore.push(...saved);
     return saved;
   };
-  Account.find = () => ({
-    select: () => ({
-      lean: async () => [],
-    }),
-  });
+  Account.find = () => {
+    const query = Promise.resolve([]);
+    query.select = () => query;
+    query.session = () => query;
+    query.lean = () => query;
+    return query;
+  };
 
   const app = express();
   app.use(express.json({ limit: '15mb' }));
@@ -360,6 +376,7 @@ async function runTests() {
     server.close();
     User.findById = origUserFindById;
     User.findByIdAndUpdate = origUserFindByIdAndUpdate;
+    User.updateOne = origUserUpdateOne;
     Transaction.find = origTxFind;
     Transaction.countDocuments = origTxCount;
     Transaction.insertMany = origTxInsertMany;
