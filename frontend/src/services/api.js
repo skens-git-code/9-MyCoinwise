@@ -14,7 +14,7 @@
  *   - Otherwise reads from localStorage, then sessionStorage.
  *
  * Global timeout:
- *   - 30s, to tolerate cold starts on Render.com.
+ *   - 50s by default; individual operations may use shorter limits.
  * ————————————————————————————————————— */
 
 import axios from 'axios';
@@ -82,7 +82,7 @@ apiClient.interceptors.request.use((config) => {
 
   if (!isUnauthenticatedRoute) {
     const token = getStoredToken();
-    if (token) {
+    if (token && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${token}`;
     }
   }
@@ -97,9 +97,10 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const config = error.config;
-    // Auto-retry transient network timeouts or container spin-ups on idempotent GET requests (up to 2 attempts)
-    if (config && config.method?.toLowerCase() === 'get' && (!config._retryCount || config._retryCount < 2)) {
-      const isTransient = error.code === 'ECONNABORTED' || !error.response || (error.response?.status >= 502 && error.response?.status <= 504);
+    // Retry a transient GET failure once. A timed-out request has already
+    // consumed its full deadline, so replaying it can stall the UI for minutes.
+    if (config && !config.signal?.aborted && error.code !== 'ERR_CANCELED' && !config._skipRetry && config.method?.toLowerCase() === 'get' && !config._retryCount) {
+      const isTransient = error.code !== 'ECONNABORTED' && (!error.response || (error.response?.status >= 502 && error.response?.status <= 504));
       if (isTransient) {
         config._retryCount = (config._retryCount || 0) + 1;
         const delayMs = config._retryCount * 1200;
@@ -110,7 +111,8 @@ apiClient.interceptors.response.use(
 
     if (error.response?.status === 401) {
       const requestUrl = String(error.config?.url || '');
-      if (!requestUrl.includes('/auth/')) {
+      const requestToken = String(error.config?.headers?.Authorization || '').replace(/^Bearer\s+/i, '');
+      if (!requestUrl.includes('/auth/') && requestToken && requestToken === getStoredToken()) {
         const reason = error.response?.data?.reason || 'token_expired';
         window.dispatchEvent(new CustomEvent('mcw:auth-expired', {
           detail: {
@@ -184,66 +186,43 @@ export const AVATAR_COLORS = ['#059669', '#06b6d4', '#10b981', '#f59e0b', '#ef44
  * All methods return `res.data` or (for blob / silent failures) a
  * documented fallback. Interceptors handle auth and error signalling.
  * ————————————————————————————————————— */
+let pendingHealthCheck = null;
+
 export const api = {
   /* ─────────────────────────────────────
    * Health & Server Wake-Up
    * ───────────────────────────────────── */
 
   // ── Ping the backend; returns null on failure (used for cold-start banners & pre-warming) ──
-  healthCheck: async (options = {}) => {
-    try {
+  healthCheck: (options = {}) => {
+    if (pendingHealthCheck) return pendingHealthCheck;
+    pendingHealthCheck = (async () => {
+      try {
       const { timeout = 15000, ...rest } = options || {};
       const res = await apiClient.get(`${API_URL}/health`, {
         ...rest,
         timeout,
+        _skipRetry: true,
         validateStatus: (status) => (status >= 200 && status < 300) || status === 503,
       });
       return res.status === 200 && res.data?.status === 'OK' ? res.data : null;
-    } catch {
-      return null;
-    }
+      } catch {
+        return null;
+      } finally {
+        pendingHealthCheck = null;
+      }
+    })();
+    return pendingHealthCheck;
   },
 
   /* ─────────────────────────────────────
    * Auth
    * ───────────────────────────────────── */
 
-  // ── Log in and return { token, user } (with automatic retry for cold-start waking backends) ──
+  // A login can create a session even if its response is lost; do not replay it.
   login: async (credentials, config = {}) => {
-    let lastError;
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      if (config?.signal?.aborted) {
-        const abortErr = new Error('Login request aborted');
-        abortErr.name = 'AbortError';
-        abortErr.code = 'ERR_CANCELED';
-        throw abortErr;
-      }
-      try {
-        const res = await apiClient.post(`${API_URL}/auth/login`, credentials, config);
-        return res.data;
-      } catch (err) {
-        lastError = err;
-        if (config?.signal?.aborted) {
-          throw err;
-        }
-        const status = err?.response?.status;
-        const isColdStart =
-          err?.code === 'ECONNABORTED' ||
-          err?.code === 'ERR_NETWORK' ||
-          !err?.response ||
-          status === 502 ||
-          status === 503 ||
-          status === 504;
-        // Do not retry explicit client rejections (400 bad data, 401 invalid creds, 403, 423 locked, 429 rate limit)
-        if (!isColdStart || (status && status < 500 && status !== 408)) {
-          throw err;
-        }
-        if (attempt < 2) {
-          await new Promise((resolve) => setTimeout(resolve, 1200 * (attempt + 1)));
-        }
-      }
-    }
-    throw lastError;
+    const res = await apiClient.post(`${API_URL}/auth/login`, credentials, config);
+    return res.data;
   },
 
   // ── Register a new account and return { token, user } ──
@@ -262,6 +241,7 @@ export const api = {
         ...rest,
         params: { username },
         timeout,
+        _skipRetry: true,
       });
       return res.data;
     } catch (err) {
@@ -286,7 +266,10 @@ export const api = {
 
   // ── Invalidate the current session server-side ──
   logout: async () => {
-    const res = await apiClient.post(`${API_URL}/auth/logout`);
+    const token = getStoredToken();
+    const res = await apiClient.post(`${API_URL}/auth/logout`, undefined, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
     return res.data;
   },
 
@@ -353,8 +336,8 @@ export const api = {
    * ───────────────────────────────────── */
 
   // ── List a user's transactions ──
-  // Fetches up to 2000 transactions in a single fast backend round-trip
-  // using legacy=1, preserving full array shape for all callers.
+  // Load legacy-sized pages for the shared dashboard data, including older
+  // records restored from backups that exceed the current creation limit.
   getTransactions: async (userId, params = {}) => {
     const merged = { ...params };
     // Explicit paging requested → single page, preserve legacy shape.
@@ -364,26 +347,29 @@ export const api = {
       if (res.data && Array.isArray(res.data.items)) return res.data.items;
       return [];
     }
-    const MAX_ITEMS = Math.min(
-      2000,
-      Math.max(1, Number.parseInt(merged.limit, 10) || 2000)
-    );
-    try {
-      const res = await apiClient.get(`${API_URL}/transactions/${userId}`, {
-        params: { ...merged, legacy: 1, limit: MAX_ITEMS },
-      });
-      if (Array.isArray(res.data)) return res.data;
-      if (Array.isArray(res.data?.items)) return res.data.items;
-      return [];
-    } catch {
-      // Fallback: try default endpoint shape if legacy query is not supported
-      const res = await apiClient.get(`${API_URL}/transactions/${userId}`, {
-        params: { ...merged, limit: Math.min(200, MAX_ITEMS) },
-      });
-      if (Array.isArray(res.data)) return res.data;
-      if (Array.isArray(res.data?.items)) return res.data.items;
-      return [];
+    const MAX_ITEMS = Math.min(10000, Math.max(1, Number.parseInt(merged.limit, 10) || 10000));
+    const pageSize = Math.min(2000, MAX_ITEMS);
+    const res = await apiClient.get(`${API_URL}/transactions/${userId}`, {
+      params: { ...merged, legacy: 1, limit: pageSize, include_total: 'true' },
+    });
+    if (Array.isArray(res.data)) return res.data;
+    if (Array.isArray(res.data?.items)) {
+      const items = [...res.data.items];
+      const total = Number(res.data.total);
+      if (Number.isFinite(total)) {
+        for (let page = 2; (page - 1) * pageSize < Math.min(total, MAX_ITEMS); page += 1) {
+          const next = await apiClient.get(`${API_URL}/transactions/${userId}`, {
+            params: { ...merged, legacy: 1, limit: pageSize, page },
+          });
+          if (!Array.isArray(next.data)) throw new Error('Unexpected transaction page response');
+          items.push(...next.data);
+        }
+        items.length = Math.min(items.length, MAX_ITEMS);
+        Object.defineProperty(items, 'totalCount', { value: total });
+      }
+      return items;
     }
+    throw new Error('Unexpected transaction list response');
   },
 
   // ── List transactions with cursor metadata for pagination ──

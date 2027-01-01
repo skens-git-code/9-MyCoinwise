@@ -7,17 +7,9 @@
 // ── Load dependencies ──
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
-const { LRUCache } = require('lru-cache');
 const User = require('../models/User');
 const Session = require('../models/Session');
 const { logger } = require('../utils/logger');
-
-// ── High-performance LRU cache for authenticated active sessions (15s TTL) ──
-// Coalesces the initial flurry of parallel requests on page load without hitting MongoDB 8x
-const sessionAuthCache = new LRUCache({
-  max: 1000,
-  ttl: 15 * 1000, // 15 seconds
-});
 
 // ── Define authentication middleware ──
 const authenticateRequest = async (req, res, next) => {
@@ -69,16 +61,9 @@ const authenticateRequest = async (req, res, next) => {
     let authenticatedUser = null;
     let activeSession = null;
 
-    const cacheKey = decodedToken.jti ? `${userId}:${decodedToken.jti}` : null;
-    if (cacheKey) {
-      const cached = sessionAuthCache.get(cacheKey);
-      if (cached && (cached.authenticatedUser.session_version || 0) <= (decodedToken.session_version || 0)) {
-        authenticatedUser = cached.authenticatedUser;
-        activeSession = cached.activeSession;
-      }
-    }
-
-    if (!authenticatedUser && decodedToken.jti) {
+    // Check persistent session state on every request so revocation is honored
+    // immediately, including when another application instance revoked it.
+    if (decodedToken.jti) {
       const results = await Session.aggregate([
         { $match: { token_id: decodedToken.jti, user_id: uid, is_active: true } },
         { $project: { _id: 1, last_active: 1, user_id: 1 } },
@@ -88,7 +73,7 @@ const authenticateRequest = async (req, res, next) => {
             localField: 'user_id',
             foreignField: '_id',
             pipeline: [
-              { $project: { _id: 1, session_version: 1, household_id: 1 } }
+              { $project: { _id: 1, session_version: 1, household_id: 1, is_active: 1 } }
             ],
             as: 'user',
           },
@@ -99,49 +84,10 @@ const authenticateRequest = async (req, res, next) => {
       if (results.length > 0) {
         activeSession = results[0];
         authenticatedUser = results[0].user;
-        if (cacheKey) {
-          sessionAuthCache.set(cacheKey, { authenticatedUser, activeSession });
-        }
       } else {
-        // Check if session was explicitly deactivated / revoked
-        const revokedSession = await Session.findOne({
-          token_id: decodedToken.jti,
-          user_id: uid,
-          is_active: false,
-        }).select('_id');
-
-        if (revokedSession) {
-          return res.status(401).json({ error: 'This session has been revoked. Please log in again.' });
-        }
-
-        // Reject purged/missing session records if token is older than the initial 5-minute race window
-        const tokenIssuedAt = decodedToken.iat ? decodedToken.iat * 1000 : 0;
-        const tokenAgeMs = Date.now() - tokenIssuedAt;
-        if (tokenAgeMs > 5 * 60 * 1000) {
-          return res.status(401).json({ error: 'Session has been revoked or expired. Please log in again.' });
-        }
-
-        // If within recent issuance window, verify user still exists before repairing session
-        authenticatedUser = await User.findById(uid);
-        if (!authenticatedUser) {
-          return res.status(401).json({ error: 'User associated with this token no longer exists.' });
-        }
-
-        // Create missing session record
-        try {
-          activeSession = await Session.create({
-            user_id: authenticatedUser._id,
-            token_id: decodedToken.jti,
-            device: 'Active session',
-            ip: req.ip || req.headers['x-forwarded-for'] || '',
-            user_agent: req.headers['user-agent'] || '',
-            is_active: true,
-          });
-        } catch (createErr) {
-          const { logger } = require('../utils/logger');
-          logger.warn(`[auth] Session repair failed for user ${userId}: ${createErr.message}`);
-          activeSession = null;
-        }
+        // Issuers persist the session before returning a token. A missing or
+        // inactive record must never be recreated by an authenticated request.
+        return res.status(401).json({ error: 'Session has been revoked or expired. Please log in again.' });
       }
     } else {
       // Legacy token without jti claim
@@ -149,6 +95,10 @@ const authenticateRequest = async (req, res, next) => {
       if (!authenticatedUser) {
         return res.status(401).json({ error: 'User associated with this token no longer exists.' });
       }
+    }
+
+    if (authenticatedUser.is_active === false) {
+      return res.status(401).json({ error: 'Session has been revoked or expired. Please log in again.' });
     }
 
     // ── Reject revoked session versions ──

@@ -1137,7 +1137,7 @@ export default function Register() {
                 </button>
               </div>
 
-              {/* ── 2FA tip strip ── */}
+              {/* ── Account security tip ── */}
               <div
                 style={{
                   marginTop: 20, padding: '10px 14px', borderRadius: 10,
@@ -1149,8 +1149,8 @@ export default function Register() {
                 <Smartphone size={16} style={{ flexShrink: 0 }} aria-hidden="true" />
                 <span>
                   {tr(
-                    'two_factor_nudge',
-                    'Tip: enable two-factor authentication in Settings → Security for extra protection.'
+                    'security_sessions_tip',
+                    'Tip: review your active sessions in Settings → Security.'
                   )}
                 </span>
               </div>

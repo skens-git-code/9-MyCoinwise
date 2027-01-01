@@ -1495,6 +1495,7 @@ export default function Goals() {
         ))}
       </div>
 
+
       {/* ===================== Goals grid ===================== */}
       {filteredGoals.length === 0 ? (
         /* ── Empty state: no goals OR filters yield nothing ── */

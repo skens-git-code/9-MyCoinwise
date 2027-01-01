@@ -410,6 +410,12 @@ All routes are mounted under `/api`. Below is the complete inventory:
 | POST | `/:id/switch` | Switch to linked household profile. |
 | POST | `/:userId/import` | Restore JSON backup (versions 1–5). |
 
+Backup restore requires MongoDB transactions (a replica set or sharded cluster).
+On a standalone MongoDB server, restore returns HTTP 503 without replacing data.
+The dashboard loads up to 10,000 transaction records and warns when more exist;
+accounts above that limit need server-side pagination and aggregation for complete
+on-screen totals.
+
 #### `/api/transactions` (`routes/transactions.js`)
 
 | Method | Endpoint | Description |

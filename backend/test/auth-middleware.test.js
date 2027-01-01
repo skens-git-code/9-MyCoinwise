@@ -221,7 +221,7 @@ async function runLiveIntegrationTests() {
 
     assert.strictEqual(getStatus(), 401, 'Expected 401 status for nonexistent user');
     assert.strictEqual(nextCalled, false, 'next() should not be called');
-    assert.strictEqual(getBody().error, 'User associated with this token no longer exists.');
+    assert.strictEqual(getBody().error, 'Session has been revoked or expired. Please log in again.');
     console.log('  ✅ Test 3: Nonexistent user token rejected with 401');
   }
 
@@ -244,14 +244,16 @@ async function runLiveIntegrationTests() {
 
     assert.strictEqual(getStatus(), 401, 'Expected 401 status for revoked session');
     assert.strictEqual(nextCalled, false, 'next() should not be called');
-    assert.strictEqual(getBody().error, 'This session has been revoked. Please log in again.');
+    assert.strictEqual(getBody().error, 'Session has been revoked or expired. Please log in again.');
     console.log('  ✅ Test 4: Revoked session rejected with 401');
   }
 
   // Test 5: Outdated session version rejected
   {
+    const staleJti = crypto.randomUUID();
+    await Session.create({ user_id: user._id, token_id: staleJti, is_active: true });
     const staleVersionToken = jwt.sign(
-      { id: user._id, session_version: 0, jti: crypto.randomUUID() },
+      { id: user._id, session_version: 0, jti: staleJti },
       process.env.JWT_SECRET,
       { expiresIn: '1h', algorithm: 'HS256' }
     );

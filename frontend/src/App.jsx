@@ -263,6 +263,13 @@ const getStoredCollection = (key) => {
   }
 };
 
+const clearStoredCollections = () => {
+  for (const key of ['mcw-transactions', 'mcw-goals', 'mcw-budgets', 'mcw-accounts', 'mcw-subscriptions', 'mcw-events']) {
+    localStorage.removeItem(key);
+    sessionStorage.removeItem(key);
+  }
+};
+
 export default function App() {
   const [theme, setTheme] = useState(() => normalizeTheme(localStorage.getItem('mcw-theme')));
   const [lang, setLang] = useState(() => localStorage.getItem('mcw-lang') || 'en');
@@ -298,7 +305,7 @@ export default function App() {
   useEffect(() => {
     // Fire immediate non-blocking health check on mount to warm up Render container
     try {
-      const p = api?.healthCheck?.({ timeout: 20000 });
+      const p = api?.healthCheck?.({ timeout: 50000 });
       if (p && typeof p.catch === 'function') p.catch(() => {});
     } catch { /* best effort */ }
 
@@ -511,23 +518,13 @@ export default function App() {
 
   const logout = useCallback(() => {
     api.logout().catch(() => { });
+    userRef.current = null;
     localStorage.removeItem('mcw-token');
     sessionStorage.removeItem('mcw-token');
     localStorage.removeItem('mcw-user');
     sessionStorage.removeItem('mcw-user');
     sessionStorage.removeItem('mcw-previous-session');
-    localStorage.removeItem('mcw-transactions');
-    localStorage.removeItem('mcw-goals');
-    localStorage.removeItem('mcw-budgets');
-    localStorage.removeItem('mcw-accounts');
-    localStorage.removeItem('mcw-subscriptions');
-    localStorage.removeItem('mcw-events');
-    sessionStorage.removeItem('mcw-transactions');
-    sessionStorage.removeItem('mcw-goals');
-    sessionStorage.removeItem('mcw-budgets');
-    sessionStorage.removeItem('mcw-accounts');
-    sessionStorage.removeItem('mcw-subscriptions');
-    sessionStorage.removeItem('mcw-events');
+    clearStoredCollections();
     setPreviousSession(null);
     setToken(null);
     setUser(null);
@@ -538,43 +535,40 @@ export default function App() {
     setAccounts([]);
     setSubscriptions([]);
     setEvents([]);
+    setIsInitialAuthLoad(false);
+    setIsBackgroundSyncing(false);
+    setGlobalError(null);
   }, []);
   const tRef = useRef(t);
   useEffect(() => {
     tRef.current = t;
   }, [t]);
 
-  const lastAuthRedirectRef = useRef(0);
   const inFlightFetchRef = useRef(null);
   const lastFetchedTokenRef = useRef(null);
 
   useEffect(() => {
-    const handleAuthExpired = (event) => {
-      const now = Date.now();
-      if (now - lastAuthRedirectRef.current < 60000) return;
-      lastAuthRedirectRef.current = now;
-
-      const reason = event.detail?.reason || 'token_expired';
-
+    const handleAuthExpired = () => {
       localStorage.removeItem('mcw-token');
       sessionStorage.removeItem('mcw-token');
       localStorage.removeItem('mcw-user');
       sessionStorage.removeItem('mcw-user');
+      clearStoredCollections();
+      userRef.current = null;
       setToken(null);
       setUser(null);
-
-      if (reason === 'session_revoked' || reason === 'user_deleted') {
-        sessionStorage.removeItem('mcw-previous-session');
-        setPreviousSession(null);
-        setAllUsers([]);
-        setTransactions([]);
-        setGoals([]);
-        setBudgets([]);
-        setAccounts([]);
-        setSubscriptions([]);
-        setEvents([]);
-        setGlobalError(null);
-      }
+      sessionStorage.removeItem('mcw-previous-session');
+      setPreviousSession(null);
+      setAllUsers([]);
+      setTransactions([]);
+      setGoals([]);
+      setBudgets([]);
+      setAccounts([]);
+      setSubscriptions([]);
+      setEvents([]);
+      setIsInitialAuthLoad(false);
+      setIsBackgroundSyncing(false);
+      setGlobalError(null);
     };
     window.addEventListener('mcw:auth-expired', handleAuthExpired);
     return () => window.removeEventListener('mcw:auth-expired', handleAuthExpired);
@@ -619,6 +613,8 @@ export default function App() {
           api.getAllUsers()
         ]);
 
+        if (getStoredToken() !== activeToken) return;
+
         if (meRes.status === 'fulfilled' && (meRes.value?._id || meRes.value?.id)) {
           me = meRes.value;
         } else if (meRes.status === 'rejected' && (meRes.reason?.response?.status === 401 || meRes.reason?.response?.status === 404)) {
@@ -631,6 +627,7 @@ export default function App() {
         [txResult, goalsResult, subsResult, eventsResult, budgetsResult, accountsResult, usersResult] = resourceResults;
       } else {
         me = await api.getMe();
+        if (getStoredToken() !== activeToken) return;
         if (!me || (!me._id && !me.id)) {
           throw new Error('Invalid user profile response');
         }
@@ -645,6 +642,7 @@ export default function App() {
           api.getAccounts(activeId),
           api.getAllUsers()
         ]);
+        if (getStoredToken() !== activeToken) return;
         [txResult, goalsResult, subsResult, eventsResult, budgetsResult, accountsResult, usersResult] = results;
       }
 
@@ -723,6 +721,8 @@ export default function App() {
         setGlobalError("Offline or syncing with server. Displaying cached data. Retrying in background...");
       } else if (txData === null && accountsData === null && (!transactions.length || !accounts.length)) {
         setGlobalError("Unable to connect to live services. Retrying in background...");
+      } else if (Number.isFinite(txData?.totalCount) && txData.totalCount > 10000) {
+        setGlobalError(`This account contains ${txData.totalCount.toLocaleString()} transaction records. Only the latest 10,000 are loaded; totals and reports may be incomplete.`);
       } else {
         if (failedResources.length > 0) {
           console.warn(`[Coinwise Sync] Secondary resources pending: ${failedResources.join(', ')}`);
@@ -737,6 +737,7 @@ export default function App() {
       document.documentElement.setAttribute('data-theme', resolveEffectiveTheme(resolvedTheme));
       localStorage.setItem('mcw-theme', resolvedTheme);
     } catch (err) {
+      if (getStoredToken() !== activeToken) return;
       console.error('Error loading data:', err);
       if (err.response?.status === 401 || err.response?.status === 404) {
         logout();
@@ -749,8 +750,10 @@ export default function App() {
         }
       }
       } finally {
-        setIsInitialAuthLoad(false);
-        setIsBackgroundSyncing(false);
+        if (getStoredToken() === activeToken) {
+          setIsInitialAuthLoad(false);
+          setIsBackgroundSyncing(false);
+        }
         if (inFlightFetchRef.current?.promise === currentPromise) {
           inFlightFetchRef.current = null;
         }
@@ -762,7 +765,19 @@ export default function App() {
     return currentPromise;
   }, [token, logout]);
 
+  const clearDisplayedCollections = useCallback(() => {
+    clearStoredCollections();
+    setAllUsers([]);
+    setTransactions([]);
+    setGoals([]);
+    setBudgets([]);
+    setAccounts([]);
+    setSubscriptions([]);
+    setEvents([]);
+  }, []);
+
   const login = useCallback(async (newToken, userData, rememberMe = true) => {
+    clearDisplayedCollections();
     localStorage.removeItem('mcw-token');
     sessionStorage.removeItem('mcw-token');
     localStorage.removeItem('mcw-user');
@@ -778,7 +793,7 @@ export default function App() {
     setToken(newToken);
     lastFetchedTokenRef.current = newToken;
     fetchData(newToken, userData);
-  }, [fetchData]);
+  }, [fetchData, clearDisplayedCollections]);
 
   useEffect(() => {
     if (token && lastFetchedTokenRef.current === token) return;
@@ -851,7 +866,9 @@ export default function App() {
   }, []);
 
   const createUser = useCallback(async (data, { autoSwitch = true } = {}) => {
+    const originalToken = getStoredToken();
     const result = await api.createUser(data);
+    if (getStoredToken() !== originalToken) throw new Error('Your session changed. Please try again.');
     if (autoSwitch && result?.token && result?.user) {
       const curUser = userRef.current;
       if (curUser) {
@@ -869,48 +886,69 @@ export default function App() {
       }
 
       const usedSessionStorage = !!sessionStorage.getItem('mcw-token');
+      clearDisplayedCollections();
       localStorage.removeItem('mcw-token');
       sessionStorage.removeItem('mcw-token');
-      (usedSessionStorage ? sessionStorage : localStorage).setItem('mcw-token', result.token);
+      localStorage.removeItem('mcw-user');
+      sessionStorage.removeItem('mcw-user');
+      const storage = usedSessionStorage ? sessionStorage : localStorage;
+      storage.setItem('mcw-token', result.token);
+      storage.setItem('mcw-user', JSON.stringify(result.user));
+      userRef.current = result.user;
+      setUser(result.user);
       setToken(result.token);
       await fetchData(result.token, result.user);
     } else {
       await fetchData();
     }
     return result;
-  }, [fetchData]);
+  }, [fetchData, clearDisplayedCollections]);
 
   const switchUser = useCallback(async (userId, password) => {
     try {
       setIsBackgroundSyncing(true);
-
+      const originalToken = getStoredToken();
       const curSession = previousSessionRef.current;
       const curUser = userRef.current;
-      // If switching back to previous session, clear it; otherwise record current user
-      if (curSession && String(curSession.id) === String(userId)) {
-        sessionStorage.removeItem('mcw-previous-session');
-        setPreviousSession(null);
-      } else if (curUser) {
-        const prevSessionData = {
-          id: curUser.id || curUser._id,
-          username: curUser.username,
-          last_name: curUser.last_name || '',
-          profile_avatar: curUser.profile_avatar,
-          profile_color: curUser.profile_color,
-          email: curUser.email,
-          switchedAt: Date.now(),
-        };
-        sessionStorage.setItem('mcw-previous-session', JSON.stringify(prevSessionData));
-        setPreviousSession(prevSessionData);
-      }
-
       const response = await api.switchUser(userId, password);
+      if (getStoredToken() !== originalToken) throw new Error('Your session changed. Please try again.');
       if (response && response.token) {
+        // Update the return target only after the server accepts the switch.
+        if (curSession && String(curSession.id) === String(userId)) {
+          sessionStorage.removeItem('mcw-previous-session');
+          setPreviousSession(null);
+        } else if (curUser) {
+          const prevSessionData = {
+            id: curUser.id || curUser._id,
+            username: curUser.username,
+            last_name: curUser.last_name || '',
+            profile_avatar: curUser.profile_avatar,
+            profile_color: curUser.profile_color,
+            email: curUser.email,
+            switchedAt: Date.now(),
+          };
+          sessionStorage.setItem('mcw-previous-session', JSON.stringify(prevSessionData));
+          setPreviousSession(prevSessionData);
+        }
         // Preserve the original storage type (respects the "remember me" login preference)
         const usedSessionStorage = !!sessionStorage.getItem('mcw-token');
+        clearDisplayedCollections();
         localStorage.removeItem('mcw-token');
         sessionStorage.removeItem('mcw-token');
-        (usedSessionStorage ? sessionStorage : localStorage).setItem('mcw-token', response.token);
+        localStorage.removeItem('mcw-user');
+        sessionStorage.removeItem('mcw-user');
+        const storage = usedSessionStorage ? sessionStorage : localStorage;
+        storage.setItem('mcw-token', response.token);
+        if (response.user) {
+          storage.setItem('mcw-user', JSON.stringify(response.user));
+          userRef.current = response.user;
+          setUser(response.user);
+        } else {
+          localStorage.removeItem('mcw-user');
+          sessionStorage.removeItem('mcw-user');
+          userRef.current = null;
+          setUser(null);
+        }
         setToken(response.token);
         await fetchData(response.token, response.user);
         return response;
@@ -922,7 +960,7 @@ export default function App() {
       setIsBackgroundSyncing(false);
       setIsInitialAuthLoad(false);
     }
-  }, [fetchData]);
+  }, [fetchData, clearDisplayedCollections]);
 
   const revertSession = useCallback(async () => {
     if (!previousSessionRef.current?.id) return;

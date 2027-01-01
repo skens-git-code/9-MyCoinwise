@@ -482,12 +482,23 @@ export default function AppLayout({ children }) {
 
   // ── First-visit onboarding ──
   useEffect(() => {
-    const isCompleted = localStorage.getItem('mcw-onboarding-completed');
-    if (!isCompleted) {
-      const timer = setTimeout(() => setShowOnboardingTour(true), 1200);
-      return () => clearTimeout(timer);
-    }
-    return undefined;
+    let timer;
+    const scheduleTour = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!localStorage.getItem('mcw-onboarding-completed') && !document.querySelector('.cookie-consent-banner')) {
+          setShowOnboardingTour(true);
+        }
+      }, 1200);
+    };
+    scheduleTour();
+    window.addEventListener('cookie-consent-changed', scheduleTour);
+    window.addEventListener('cookie-notice-dismissed', scheduleTour);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('cookie-consent-changed', scheduleTour);
+      window.removeEventListener('cookie-notice-dismissed', scheduleTour);
+    };
   }, []);
 
   // ── Progressive Background Route & Modal Preloader during Idle ──
