@@ -1,0 +1,978 @@
+/* ================================================================
+   MYCOINWISE — EXPRESSIVE BENTO GRID DASHBOARD REDESIGN
+   Inspired by modern electric-lime / lavender / obsidian / white /
+   emerald-teal / warm-peach asymmetric bento fintech architecture.
+   True AMOLED #000000 canvas in dark mode; crisp #f1f4f2 in light.
+   ================================================================ */
+
+@keyframes bentoTileLiftIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Force pure canvas behind dashboard across all viewports */
+[data-theme='amoled'],
+[data-theme='dark'] {
+  .app-island-layout:has(.bento-dashboard),
+  .island-main:has(.bento-dashboard),
+  .island-content-wrapper:has(.bento-dashboard) {
+    background: #000000 !important;
+  }
+}
+
+[data-theme='light'] {
+  .app-island-layout:has(.bento-dashboard),
+  .island-main:has(.bento-dashboard),
+  .island-content-wrapper:has(.bento-dashboard) {
+    background: var(--bento-canvas) !important;
+  }
+}
+
+.bento-dashboard {
+  max-width: 1460px !important;
+  margin: 0 auto !important;
+  gap: 16px !important;
+  padding: clamp(14px, 1.8vw, 24px) !important;
+  background: transparent !important;
+
+  /* ── Page Header ─────────────────────────────────────────────── */
+  .bento-header .bento-page-title {
+    font-family: var(--font-head) !important;
+    font-size: clamp(1.65rem, 2.5vw, 2.25rem) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.04em !important;
+  }
+
+  .bento-header .bbtn-pri.bbtn-primary-prominent {
+    background: var(--bento-lime) !important;
+    color: var(--bento-lime-ink) !important;
+    border: 1px solid rgba(14, 17, 12, 0.12) !important;
+    border-radius: 9999px !important;
+    font-weight: 700 !important;
+    min-height: 44px !important;
+    padding: 0 20px !important;
+    box-shadow: 0 6px 18px rgba(212, 255, 114, 0.22) !important;
+
+    &:hover:not(:disabled) {
+      background: var(--bento-lime-hover) !important;
+      transform: translateY(-1px) !important;
+      box-shadow: 0 10px 24px rgba(212, 255, 114, 0.32) !important;
+    }
+  }
+
+  .bento-header .bbtn-icon,
+  .bento-header .bbtn-export {
+    border-radius: 9999px !important;
+    min-height: 44px !important;
+    background: var(--bento-card) !important;
+    border: 1px solid var(--bento-card-border) !important;
+  }
+
+  /* ── Expressive Top Hero Asymmetric 3-Tile Bento ─────────────── */
+  .dashboard-balance-hero {
+    overflow: visible !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+
+    .bento-balance-grid {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1.9fr) !important;
+      gap: 16px !important;
+      align-items: stretch !important;
+    }
+
+    .bento-balance-divider {
+      display: none !important;
+    }
+
+    .bento-subgrid-wrap {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+      gap: 16px !important;
+    }
+
+    /* Tile 1: ELECTRIC LIME Available Balance Hero */
+    .bento-balance-primary {
+      background: var(--bento-lime) !important;
+      color: var(--bento-lime-ink) !important;
+      border: 1px solid rgba(14, 17, 12, 0.08) !important;
+      border-radius: var(--bento-radius) !important;
+      padding: clamp(20px, 2.2vw, 28px) !important;
+      box-shadow: 0 12px 32px rgba(218, 252, 136, 0.16) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 12px !important;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease !important;
+
+      &:hover {
+        transform: translateY(-2px);
+        background: var(--bento-lime-hover) !important;
+      }
+
+      .bento-balance-eyebrow {
+        color: var(--bento-lime-muted) !important;
+        font-family: var(--font-head) !important;
+        font-size: 0.78rem !important;
+        font-weight: 700 !important;
+      }
+
+      .bento-balance-number,
+      .bento-balance-number.finance-positive,
+      .bento-balance-number.finance-negative,
+      .bento-balance-number.finance-neutral {
+        color: var(--bento-lime-ink) !important;
+        font-family: var(--font-head) !important;
+        font-size: clamp(2.35rem, 4vw, 3.4rem) !important;
+        font-weight: 800 !important;
+        letter-spacing: -0.045em !important;
+        line-height: 1.05 !important;
+        margin: 4px 0 !important;
+      }
+
+      .bento-wallet-squircle {
+        background: var(--bento-lime-ink) !important;
+        color: var(--bento-lime) !important;
+        border-radius: 9999px !important;
+        width: 44px !important;
+        height: 44px !important;
+        box-shadow: none !important;
+      }
+
+      .badge-surplus,
+      .badge-deficit {
+        background: rgba(14, 17, 12, 0.12) !important;
+        color: var(--bento-lime-ink) !important;
+        border: 1px solid rgba(14, 17, 12, 0.14) !important;
+        font-weight: 700 !important;
+      }
+
+      .badge-in {
+        background: rgba(14, 17, 12, 0.08) !important;
+        color: #064e3b !important;
+        border: 1px solid rgba(6, 78, 59, 0.18) !important;
+        font-weight: 700 !important;
+      }
+
+      .badge-out {
+        background: rgba(14, 17, 12, 0.08) !important;
+        color: #9f1239 !important;
+        border: 1px solid rgba(159, 18, 57, 0.18) !important;
+        font-weight: 700 !important;
+      }
+
+      .bento-wallet-status-label {
+        color: var(--bento-lime-muted) !important;
+        font-weight: 600 !important;
+      }
+
+      .bento-beacon-dot,
+      .bento-beacon-ping,
+      .bento-pulse-dot {
+        background: #0d7a5f !important;
+        box-shadow: none !important;
+      }
+    }
+
+    /* Tile 2: VIBRANT LAVENDER-PURPLE Net Cashflow Capsule */
+    .bento-balance-subcard.bento-net-cashflow {
+      background: linear-gradient(155deg, #8666ed 0%, var(--bento-purple) 100%) !important;
+      color: var(--bento-purple-ink) !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      border-radius: var(--bento-radius) !important;
+      padding: clamp(20px, 2vw, 26px) !important;
+      box-shadow: 0 12px 30px rgba(119, 85, 224, 0.24) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+
+      &:hover {
+        transform: translateY(-2px);
+      }
+
+      .bento-subcard-title {
+        color: var(--bento-purple-muted) !important;
+        font-size: 0.78rem !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.04em !important;
+      }
+
+      .bento-jewel-icon {
+        background: rgba(255, 255, 255, 0.18) !important;
+        color: #ffffff !important;
+        border-radius: 10px !important;
+      }
+
+      .bento-subcard-metric,
+      .bento-subcard-metric.pos,
+      .bento-subcard-metric.neg {
+        color: #ffffff !important;
+        font-family: var(--font-head) !important;
+        font-size: clamp(1.75rem, 2.8vw, 2.45rem) !important;
+        font-weight: 800 !important;
+        letter-spacing: -0.04em !important;
+        margin: 8px 0 !important;
+      }
+
+      .bento-subcard-pill {
+        background: rgba(255, 255, 255, 0.18) !important;
+        color: #ffffff !important;
+        border: 1px solid rgba(255, 255, 255, 0.22) !important;
+        font-weight: 700 !important;
+      }
+
+      .bento-status-chip {
+        background: rgba(14, 17, 12, 0.22) !important;
+        color: #ffffff !important;
+        border: 0 !important;
+        font-weight: 600 !important;
+
+        .chip-dot {
+          background: var(--bento-lime) !important;
+        }
+      }
+    }
+
+    /* Tile 3: CRISP PURE WHITE Income Retained Progress Card */
+    .bento-balance-subcard.bento-retention-meter {
+      background: var(--bento-white) !important;
+      color: var(--bento-white-ink) !important;
+      border: 1px solid rgba(14, 17, 12, 0.08) !important;
+      border-radius: var(--bento-radius) !important;
+      padding: clamp(20px, 2vw, 26px) !important;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+
+      &:hover {
+        transform: translateY(-2px);
+      }
+
+      .bento-subcard-title {
+        color: var(--bento-white-muted) !important;
+        font-size: 0.78rem !important;
+        font-weight: 700 !important;
+      }
+
+      .bento-jewel-icon {
+        background: #ecfdf5 !important;
+        color: #0d7a5f !important;
+        border-radius: 10px !important;
+      }
+
+      .bento-subcard-metric,
+      .bento-subcard-metric.pos,
+      .bento-subcard-metric.neg {
+        color: var(--bento-white-ink) !important;
+        font-family: var(--font-head) !important;
+        font-size: clamp(1.9rem, 3vw, 2.6rem) !important;
+        font-weight: 800 !important;
+        letter-spacing: -0.045em !important;
+      }
+
+      .bento-retention-sub {
+        color: var(--bento-white-muted) !important;
+        font-weight: 600 !important;
+      }
+
+      .bento-subcard-pill.pos {
+        background: var(--bento-emerald-strong) !important;
+        color: #ffffff !important;
+        border: 0 !important;
+      }
+
+      .bento-subcard-pill.neg {
+        background: #e11d48 !important;
+        color: #ffffff !important;
+        border: 0 !important;
+      }
+
+      .bento-dual-track {
+        background: #f1f5f9 !important;
+        height: 10px !important;
+        border-radius: 999px !important;
+      }
+
+      .bento-track-retained {
+        background: linear-gradient(90deg, var(--bento-emerald), #10b981) !important;
+        border-radius: 999px !important;
+      }
+
+      .bento-metric-caption {
+        color: var(--bento-white-muted) !important;
+        font-weight: 600 !important;
+      }
+    }
+  }
+
+  /* ── Bento Quick Stats Ribbon ────────────────────────────────── */
+  .dashboard-quick-stats-strip {
+    background: var(--bento-card) !important;
+    border: 1px solid var(--bento-card-border) !important;
+    border-radius: var(--bento-radius-sm) !important;
+    padding: 14px 20px !important;
+    box-shadow: none !important;
+
+    .dqs-label {
+      color: var(--finance-muted) !important;
+      font-weight: 600 !important;
+    }
+
+    .dqs-val {
+      font-family: var(--font-head) !important;
+      font-weight: 800 !important;
+      font-size: 1.12rem !important;
+    }
+
+    .dqs-pill:nth-of-type(3) .dqs-badge {
+      background: var(--bento-peach) !important;
+      color: var(--bento-peach-ink) !important;
+      border: 0 !important;
+    }
+
+    .dqs-pill:nth-of-type(5) .dqs-badge {
+      background: var(--bento-lime) !important;
+      color: var(--bento-lime-ink) !important;
+      border: 0 !important;
+    }
+  }
+
+  /* ── Period Filter Pills ─────────────────────────────────────── */
+  .bento-filters .dashboard-presets .dashboard-preset-btn {
+    border-radius: 9999px !important;
+    min-height: 40px !important;
+    padding: 0 18px !important;
+    font-weight: 600 !important;
+    background: var(--bento-card) !important;
+    border: 1px solid var(--bento-card-border) !important;
+    color: var(--finance-text-secondary) !important;
+
+    &.active {
+      background: var(--bento-lime) !important;
+      color: var(--bento-lime-ink) !important;
+      border-color: var(--bento-lime) !important;
+      font-weight: 800 !important;
+      box-shadow: 0 4px 16px rgba(212, 255, 114, 0.25) !important;
+    }
+  }
+
+  /* ── Lower Asymmetric Bento Cards ────────────────────────────── */
+  .premium-dashboard-grid {
+    gap: 16px !important;
+  }
+
+  .dashboard-column-left,
+  .dashboard-column-right {
+    gap: 16px !important;
+  }
+
+  .bento-tile,
+  .stat-card,
+  .premium-card {
+    border-radius: var(--bento-radius) !important;
+    border: 1px solid var(--bento-card-border) !important;
+    background: var(--bento-card) !important;
+    box-shadow: none !important;
+    animation: bentoTileLiftIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+    transition: border-color 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease !important;
+
+    &:hover {
+      border-color: color-mix(in srgb, var(--bento-emerald) 45%, var(--bento-card-border)) !important;
+    }
+  }
+
+  /* Reference-Style Rounded Bar Performance Card */
+  .bento-tile.bento-expense-spikes {
+    .bento-pill-peach {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 9999px;
+      background: var(--bento-peach);
+      color: var(--bento-peach-ink);
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+  }
+
+  /* Reference-Style ELECTRIC LIME Balance History Card (locked across all themes & hover) */
+  .bento-tile.bento-networth,
+  .bento-tile.bento-networth:hover,
+  .bento-tile.bento-networth:focus-within {
+    background: #dafc88 !important;
+    color: #101010 !important;
+    border: 1px solid rgba(16, 16, 16, 0.10) !important;
+    box-shadow: none !important;
+
+    .bt-header .heading-accent {
+      color: #101010 !important;
+      -webkit-text-fill-color: #101010 !important;
+      background: none !important;
+      border-left: 0 !important;
+      padding-left: 0 !important;
+      font-size: 1.08rem !important;
+      font-weight: 800 !important;
+    }
+
+    .bt-header .heading-accent::before,
+    .bt-header .heading-accent::after {
+      display: none !important;
+    }
+
+    .bt-icon-muted {
+      color: #262e18 !important;
+    }
+
+    .bento-lime-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: #101010;
+      color: #dafc88;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .bento-empty-sub {
+      color: #262e18 !important;
+    }
+
+    .bento-empty > div {
+      background: rgba(16, 16, 16, 0.10) !important;
+      color: #101010 !important;
+      border-color: rgba(16, 16, 16, 0.18) !important;
+    }
+  }
+
+  .bento-tile.bento-networth:hover {
+    background: #e4ff9f !important;
+  }
+
+  /* Reference-Style Segmented Donut Expense Breakdown Card */
+  .bento-tile.bento-pie {
+    .bento-pill-lime {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 9999px;
+      background: var(--bento-lime);
+      color: var(--bento-lime-ink);
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .bento-donut-stage {
+      position: relative;
+      height: 230px;
+      width: 100%;
+    }
+
+    .bento-donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+      gap: 2px;
+
+      .bdc-eyebrow {
+        font-size: 0.68rem;
+        font-weight: 700;
+        color: var(--finance-muted) !important;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      strong,
+      .bdc-total {
+        font-family: var(--font-head);
+        font-size: clamp(1.75rem, 2.7vw, 2.35rem);
+        font-weight: 800;
+        color: var(--finance-text) !important;
+        letter-spacing: -0.04em;
+        line-height: 1.05;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .bdc-count {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: var(--finance-muted) !important;
+        margin-top: 2px;
+      }
+    }
+
+    .bento-donut-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--bento-card-border);
+    }
+
+    .bento-donut-legend-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 6px 8px;
+      min-height: 40px;
+      border-radius: 12px;
+      border: 0;
+      background: transparent;
+      color: var(--finance-text) !important;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.15s ease;
+
+      &:hover {
+        background: color-mix(in srgb, var(--finance-text) 6%, transparent);
+      }
+
+      &.is-active {
+        background: color-mix(in srgb, var(--bento-purple) 14%, transparent);
+      }
+
+      .bdl-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+      }
+
+      .bdl-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 999px;
+        flex: 0 0 auto;
+      }
+
+      .bdl-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--finance-text) !important;
+      }
+
+      .bdl-amt {
+        font-size: 0.76rem;
+        font-weight: 600;
+        color: var(--finance-muted) !important;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .bdl-pct {
+        font-family: var(--font-head);
+        font-weight: 700;
+        min-width: 34px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        color: var(--finance-text) !important;
+      }
+
+      .bdl-track {
+        display: block;
+        width: 100%;
+        height: 5px;
+        border-radius: 9999px;
+        background: color-mix(in srgb, var(--finance-text) 10%, transparent);
+        overflow: hidden;
+      }
+
+      .bdl-fill {
+        display: block;
+        height: 100%;
+        border-radius: 9999px;
+        transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+    }
+
+    .bento-donut-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--bento-card-border);
+      font-size: 0.78rem;
+
+      .bdf-label {
+        color: var(--finance-muted) !important;
+        font-weight: 500;
+      }
+
+      .bdf-val {
+        color: var(--finance-text) !important;
+        font-weight: 700;
+      }
+    }
+  }
+
+  /* Expressive Income & Expense Summary Tiles */
+  .stat-card.bento-income {
+    background: linear-gradient(155deg, rgba(54, 201, 162, 0.16) 0%, var(--bento-card) 75%) !important;
+    border-color: rgba(54, 201, 162, 0.34) !important;
+
+    .stat-value {
+      font-family: var(--font-head) !important;
+      font-weight: 800 !important;
+      color: var(--finance-positive-display) !important;
+    }
+  }
+
+  .stat-card.bento-expense {
+    background: linear-gradient(155deg, rgba(255, 107, 147, 0.16) 0%, var(--bento-card) 75%) !important;
+    border-color: rgba(255, 107, 147, 0.34) !important;
+
+    .stat-value {
+      font-family: var(--font-head) !important;
+      font-weight: 800 !important;
+      color: var(--finance-expense-display) !important;
+    }
+  }
+
+  /* Tablet Reorganization */
+  @media (max-width: 1180px) {
+    .dashboard-balance-hero {
+      .bento-balance-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+
+      .bento-subgrid-wrap {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+    }
+  }
+
+  @media (max-width: 640px) {
+    .dashboard-balance-hero .bento-subgrid-wrap {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+  }
+}
+
+/* Light mode subtle tweaks for vibrant bento balance */
+[data-theme='light'] .bento-dashboard {
+  .bento-header .bbtn-pri.bbtn-primary-prominent {
+    background: #111514 !important;
+    color: var(--bento-lime) !important;
+    border-color: #111514 !important;
+    box-shadow: 0 6px 18px rgba(17, 21, 20, 0.18) !important;
+
+    &:hover:not(:disabled) {
+      background: #1f2624 !important;
+    }
+  }
+
+  /* Theme-matched high-contrast Expense Breakdown & Performance cards */
+  .bento-tile.bento-pie,
+  .bento-tile.bento-expense-spikes {
+    background: #ffffff !important;
+    border-color: #dce2de !important;
+    color: #0e110c !important;
+
+    .heading-accent,
+    .bento-donut-center strong,
+    .bento-donut-center .bdc-total,
+    .bento-donut-legend-row,
+    .bento-donut-legend-row .bdl-name,
+    .bento-donut-legend-row .bdl-pct,
+    .bento-donut-footer .bdf-val {
+      color: #0e110c !important;
+      -webkit-text-fill-color: #0e110c !important;
+    }
+
+    .bento-donut-center .bdc-eyebrow,
+    .bento-donut-center .bdc-count,
+    .bento-donut-legend-row .bdl-amt,
+    .bento-donut-footer .bdf-label {
+      color: #47524c !important;
+    }
+
+    .bento-donut-legend,
+    .bento-donut-footer {
+      border-top-color: #e5e9e7 !important;
+    }
+
+    .bento-donut-legend-row:hover {
+      background: rgba(14, 17, 12, 0.05) !important;
+    }
+
+    .bento-donut-legend-row .bdl-track {
+      background: #edf0ef !important;
+    }
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   MOBILE EXPRESSIVE BENTO OVERVIEW ( <= 767px )
+   Vibrant Lime / Lavender Purple / White / Warm Peach / Obsidian
+   ════════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+  .mobile-overview {
+    gap: 12px !important;
+
+    .mobile-overview-toolbar {
+      .mobile-overview-add {
+        background: var(--bento-lime) !important;
+        color: var(--bento-lime-ink) !important;
+        border: 1px solid rgba(14, 17, 12, 0.12) !important;
+        border-radius: 9999px !important;
+        font-family: var(--font-head) !important;
+        font-weight: 800 !important;
+        box-shadow: 0 6px 18px rgba(212, 255, 114, 0.24) !important;
+      }
+
+      .mobile-overview-icon {
+        border-radius: 9999px !important;
+        background: var(--bento-card) !important;
+        border: 1px solid var(--bento-card-border) !important;
+        color: var(--finance-text) !important;
+      }
+    }
+
+    /* Electric Lime Hero Balance Card */
+    .mobile-overview-balance {
+      background: var(--bento-lime) !important;
+      color: var(--bento-lime-ink) !important;
+      border: 1px solid rgba(14, 17, 12, 0.08) !important;
+      border-radius: 26px !important;
+      padding: 20px !important;
+      box-shadow: 0 12px 30px rgba(212, 255, 114, 0.16) !important;
+
+      .mobile-overview-balance-heading h2 {
+        color: var(--bento-lime-muted) !important;
+        font-family: var(--font-head) !important;
+        font-weight: 700 !important;
+      }
+
+      .mobile-overview-privacy {
+        color: var(--bento-lime-muted) !important;
+      }
+
+      .mobile-overview-wallet {
+        background: var(--bento-lime-ink) !important;
+        color: var(--bento-lime) !important;
+        border: 0 !important;
+        border-radius: 9999px !important;
+        width: 38px !important;
+        height: 38px !important;
+      }
+
+      .mobile-overview-total,
+      .mobile-overview-value-positive,
+      .mobile-overview-value-negative,
+      .mobile-overview-value-expense,
+      .mobile-overview-value-neutral {
+        color: var(--bento-lime-ink) !important;
+        font-family: var(--font-head) !important;
+        font-size: clamp(2.15rem, 9.5vw, 2.85rem) !important;
+        font-weight: 800 !important;
+        letter-spacing: -0.045em !important;
+      }
+
+      .mobile-overview-movements {
+        border-top: 1px solid rgba(14, 17, 12, 0.14) !important;
+
+        dt {
+          color: var(--bento-lime-muted) !important;
+          font-weight: 700 !important;
+        }
+
+        div:first-child dd,
+        div:first-child svg {
+          color: #064e3b !important;
+        }
+
+        div:last-child dd,
+        div:last-child svg {
+          color: #9f1239 !important;
+        }
+      }
+
+      .mobile-overview-period {
+        color: var(--bento-lime-muted) !important;
+        font-weight: 600 !important;
+      }
+    }
+
+    /* 2x2 Expressive Colored Metric Tiles */
+    .mobile-overview-metric {
+      border-radius: 24px !important;
+      padding: 16px !important;
+      border: 1px solid transparent !important;
+      box-shadow: none !important;
+      transition: transform 0.18s ease !important;
+
+      &:active {
+        transform: scale(0.985);
+      }
+
+      strong {
+        font-family: var(--font-head) !important;
+        font-weight: 800 !important;
+        font-size: clamp(1.3rem, 5.6vw, 1.65rem) !important;
+      }
+
+      /* Tile 1: Net Cashflow — Vibrant Purple */
+      &:nth-child(1) {
+        background: linear-gradient(155deg, #8666ed 0%, var(--bento-purple) 100%) !important;
+        color: #ffffff !important;
+
+        h3,
+        p {
+          color: rgba(255, 255, 255, 0.86) !important;
+        }
+
+        strong {
+          color: #ffffff !important;
+        }
+
+        .mobile-overview-metric-icon {
+          background: rgba(255, 255, 255, 0.18) !important;
+          color: #ffffff !important;
+          border-color: rgba(255, 255, 255, 0.22) !important;
+        }
+      }
+
+      /* Tile 2: Income Retained — Crisp Pure White */
+      &:nth-child(2) {
+        background: #ffffff !important;
+        color: #0e110c !important;
+        border-color: rgba(14, 17, 12, 0.08) !important;
+
+        h3,
+        p {
+          color: #475569 !important;
+        }
+
+        strong {
+          color: #0e110c !important;
+        }
+
+        .mobile-overview-metric-icon {
+          background: #ecfdf5 !important;
+          color: #0d7a5f !important;
+          border-color: rgba(13, 122, 95, 0.18) !important;
+        }
+      }
+
+      /* Tile 3: Daily Average — Warm Amber Peach */
+      &:nth-child(3) {
+        background: var(--bento-peach) !important;
+        color: var(--bento-peach-ink) !important;
+
+        h3,
+        p {
+          color: var(--bento-peach-muted) !important;
+        }
+
+        strong {
+          color: var(--bento-peach-ink) !important;
+        }
+
+        .mobile-overview-metric-icon {
+          background: rgba(26, 18, 6, 0.12) !important;
+          color: var(--bento-peach-ink) !important;
+          border-color: rgba(26, 18, 6, 0.14) !important;
+        }
+      }
+
+      /* Tile 4: Top Expense — Deep Obsidian Anchor */
+      &:nth-child(4) {
+        background: #111514 !important;
+        color: #f5f7f6 !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
+
+        h3,
+        p {
+          color: #b5bfb9 !important;
+        }
+
+        strong {
+          color: var(--bento-lime) !important;
+        }
+
+        .mobile-overview-metric-icon {
+          background: rgba(139, 109, 240, 0.22) !important;
+          color: #c4b5fd !important;
+          border-color: rgba(139, 109, 240, 0.34) !important;
+        }
+      }
+    }
+
+    /* Distribution Card */
+    .mobile-overview-distribution {
+      border-radius: 24px !important;
+      background: var(--bento-card) !important;
+      border: 1px solid var(--bento-card-border) !important;
+      padding: 18px !important;
+
+      .mobile-overview-track {
+        height: 11px !important;
+        border-radius: 999px !important;
+
+        span {
+          background: linear-gradient(90deg, var(--bento-emerald) 0%, var(--bento-lime) 100%) !important;
+        }
+      }
+    }
+  }
+
+  [data-theme='light'] .mobile-overview .mobile-overview-toolbar .mobile-overview-add {
+    background: #111514 !important;
+    color: var(--bento-lime) !important;
+    box-shadow: 0 6px 18px rgba(17, 21, 20, 0.16) !important;
+  }
+
+  [data-theme='amoled'] .mobile-overview,
+  [data-theme='dark'] .mobile-overview {
+    .mobile-overview-distribution {
+      background: #151717 !important;
+      border-color: rgba(255, 255, 255, 0.1) !important;
+    }
+
+    .mobile-overview-metric:nth-child(4) {
+      background: #151717 !important;
+      border-color: rgba(255, 255, 255, 0.12) !important;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bento-dashboard .bento-tile,
+  .bento-dashboard .stat-card,
+  .bento-dashboard .premium-card {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1957,7 +1957,7 @@
 
     &.active {
       background: var(--brand-primary) !important;
-      color: #fff !important;
+      color: var(--finance-action-ink, #101010) !important;
       box-shadow: none !important;
       border-color: var(--brand-primary) !important;
     }
@@ -3581,7 +3581,7 @@
 
     &.active {
       background: var(--brand-primary);
-      color: white;
+      color: var(--finance-action-ink, #101010);
       border-color: transparent;
       box-shadow: var(--shadow-glow-sm);
     }
@@ -10538,7 +10538,7 @@ select {
 
 .ili-note-snip {
   color: var(--text-muted);
-  font-style: italic;
+  font-style: normal;
 }
 
 .idp-btn.duplicate {
@@ -11767,7 +11767,7 @@ select {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--primary-grad, linear-gradient(135deg, #00d4ff, #0070f3));
+    background: var(--finance-action, #dafc88);
     color: #ffffff;
     border: none;
     box-shadow: 0 4px 14px rgba(0, 112, 243, 0.35);

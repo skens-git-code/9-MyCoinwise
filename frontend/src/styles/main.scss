@@ -19,6 +19,8 @@
 @use 'protection-perf';
 @use 'financial-tokens';
 @use 'mobile-navigation-refined';
+@use 'bento-design-system';
+@use 'floating-navigation';
 
 @media print {
   body {

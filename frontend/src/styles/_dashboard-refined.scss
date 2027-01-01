@@ -189,7 +189,9 @@
     padding: clamp(16px, 1.7vw, 24px) !important;
     transition: border-color .2s ease, box-shadow .2s ease !important;
   }
-  .bento-tile:hover, .stat-card:hover, .premium-card:hover {
+  .bento-tile:not(.bento-networth):not(.bento-pie):not(.bento-expense-spikes):hover,
+  .stat-card:hover,
+  .premium-card:hover {
     background: var(--dash-card) !important;
     border-color: var(--finance-border-hover) !important;
     box-shadow: var(--finance-shadow-hover) !important;

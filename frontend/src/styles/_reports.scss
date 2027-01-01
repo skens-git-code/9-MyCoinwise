@@ -1,0 +1,506 @@
+/* ================================================================
+   MYCOINWISE — STATEMENTS & REPORT CENTER WORKSPACE
+   Full-width Bento Split-Panel Layout:
+     - Top 3-Card Bento Summary: Lime (#DAFC88) | Lavender (#8B78E6) | Peach (#FFD18A)
+     - Left Panel: Configuration controls (#151717 / #FFFFFF)
+     - Right Panel: Interactive pure-white A4 Document Preview
+   ================================================================ */
+
+.reports-page-wrap {
+  width: 100%;
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: clamp(12px, 1.8vw, 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  box-sizing: border-box;
+  color: var(--finance-text);
+
+  /* ── Top Header ─────────────────────────────────────────────── */
+  .reports-hero-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 0;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    min-height: 0 !important;
+
+    .rh-titles {
+      min-width: 0;
+
+      h1 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        font-family: var(--font-head);
+        font-size: clamp(1.55rem, 2.5vw, 2.15rem);
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        color: var(--finance-text);
+        line-height: 1.15;
+      }
+
+      p {
+        margin: 5px 0 0;
+        color: var(--finance-muted);
+        font-size: 0.92rem;
+        font-weight: 500;
+      }
+    }
+
+    .rh-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+
+      .btn-primary {
+        background: #dafc88 !important;
+        color: #101010 !important;
+        border: 1px solid rgba(16, 16, 16, 0.12) !important;
+        border-radius: 9999px !important;
+        box-shadow: none !important;
+        font-weight: 800 !important;
+        min-height: 44px;
+        padding: 0 20px !important;
+
+        svg {
+          color: #101010 !important;
+          stroke: #101010 !important;
+        }
+
+        &:hover:not(:disabled) {
+          background: #e4ff9f !important;
+          transform: translateY(-1px);
+        }
+      }
+
+      .btn-secondary {
+        min-height: 44px;
+        border-radius: 9999px !important;
+        background: var(--bento-card) !important;
+        border: 1px solid var(--bento-card-border) !important;
+        color: var(--finance-text) !important;
+        padding: 0 16px !important;
+        font-weight: 600 !important;
+      }
+    }
+  }
+
+  /* ── Top 3-Card Bento Summary Row ───────────────────────────── */
+  .reports-bento-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .reports-kpi-card {
+    border-radius: 24px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    border: 1px solid rgba(16, 16, 16, 0.08);
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+
+    &:hover {
+      transform: translateY(-2px);
+    }
+
+    .rkc-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .rkc-value {
+      font-family: var(--font-head);
+      font-size: clamp(1.5rem, 2.5vw, 2.15rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .rkc-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    &.is-lime {
+      background: #dafc88;
+      color: #101010;
+      .rkc-label,
+      .rkc-meta { color: #262e18; }
+      .rkc-value { color: #101010; }
+    }
+
+    &.is-lavender {
+      background: #8b78e6;
+      color: #101010;
+      .rkc-label,
+      .rkc-meta { color: #1a1236; }
+      .rkc-value { color: #0e0a1a; }
+
+      .rkc-chip {
+        background: rgba(16, 16, 16, 0.12);
+        color: #0e0a1a;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-weight: 700;
+      }
+    }
+
+    &.is-peach {
+      background: #ffd18a;
+      color: #1a1206;
+      .rkc-label,
+      .rkc-meta { color: #4a3518; }
+      .rkc-value { color: #1a1206; }
+    }
+  }
+
+  /* ── Split-Panel Reporting Workspace ────────────────────────── */
+  .reports-workspace-grid {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  /* Left Configuration Panel */
+  .reports-config-card {
+    position: sticky;
+    top: 84px;
+    background: var(--bento-card) !important;
+    border: 1px solid var(--bento-card-border) !important;
+    border-radius: 24px !important;
+    padding: 22px !important;
+    box-shadow: none !important;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+
+    .rc-heading {
+      margin: 0;
+      font-family: var(--font-head);
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--finance-text);
+    }
+
+    .rc-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rc-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--finance-muted);
+    }
+
+    .rc-type-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .rc-period-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .rc-pill {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--bento-card-border);
+      background: var(--finance-surface-elevated);
+      color: var(--finance-text-secondary);
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+
+      &.is-centered {
+        justify-content: center;
+        text-align: center;
+        padding: 8px 10px;
+        font-size: 0.82rem;
+      }
+
+      &:hover:not(.active) {
+        border-color: var(--finance-border-hover);
+        color: var(--finance-text);
+      }
+
+      &:focus-visible {
+        outline: 2px solid #dafc88;
+        outline-offset: 2px;
+      }
+
+      &.active {
+        background: #dafc88 !important;
+        color: #101010 !important;
+        border-color: transparent !important;
+        font-weight: 800 !important;
+        box-shadow: none !important;
+
+        svg {
+          color: #101010 !important;
+          stroke: #101010 !important;
+        }
+      }
+    }
+
+    .rc-select-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--bento-card-border);
+      background: var(--finance-surface-elevated);
+      color: var(--finance-muted);
+
+      select {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 42px;
+        border: 0 !important;
+        background: transparent !important;
+        color: var(--finance-text) !important;
+        font-size: 0.88rem;
+        font-weight: 600;
+        padding: 0 !important;
+        outline: none;
+        box-shadow: none !important;
+
+        option {
+          background: var(--bento-card);
+          color: var(--finance-text);
+        }
+      }
+    }
+
+    .rc-elements {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+
+      label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 36px;
+        color: var(--finance-text-secondary);
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+
+        input[type='checkbox'] {
+          width: 18px;
+          height: 18px;
+          accent-color: #dafc88;
+          cursor: pointer;
+        }
+      }
+    }
+  }
+
+  /* Right Preview Panel */
+  .reports-preview-panel {
+    background: var(--bento-card);
+    border: 1px solid var(--bento-card-border);
+    border-radius: 24px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .reports-preview-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 2px 4px;
+
+    .rpt-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+
+      h2 {
+        margin: 0;
+        font-family: var(--font-head);
+        font-size: 1.08rem;
+        font-weight: 800;
+        color: var(--finance-text);
+      }
+
+      .rpt-count-pill {
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: var(--finance-surface-elevated);
+        border: 1px solid var(--bento-card-border);
+        color: var(--finance-muted);
+        font-size: 0.74rem;
+        font-weight: 700;
+      }
+    }
+
+    .rpt-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+
+      .rpt-btn {
+        min-height: 38px;
+        min-width: 38px;
+        padding: 0 11px;
+        border-radius: 10px;
+        border: 1px solid var(--bento-card-border);
+        background: var(--finance-surface-elevated);
+        color: var(--finance-text);
+        font-size: 0.8rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+
+        &:hover {
+          border-color: #dafc88;
+        }
+      }
+
+      .rpt-zoom-readout {
+        min-width: 48px;
+        text-align: center;
+        font-size: 0.8rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--finance-muted);
+      }
+    }
+  }
+
+  .reports-viewport-scrollable {
+    overflow-x: auto;
+    padding: 20px 12px;
+    background: var(--bento-canvas);
+    border-radius: 18px;
+    border: 1px solid var(--bento-card-border);
+    display: flex;
+    justify-content: center;
+    box-shadow: none !important;
+  }
+
+  /* ── Responsive Tablet & Mobile ─────────────────────────────── */
+  @media (max-width: 1120px) {
+    .reports-workspace-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .reports-config-card {
+      position: static;
+
+      .rc-type-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  }
+
+  @media (max-width: 767px) {
+    padding: 12px 10px calc(104px + env(safe-area-inset-bottom, 12px));
+
+    .reports-bento-summary {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+
+      .reports-kpi-card:last-child {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .reports-kpi-card {
+      padding: 16px;
+      border-radius: 20px;
+    }
+
+    .reports-config-card {
+      padding: 16px !important;
+      border-radius: 20px !important;
+
+      .rc-type-list {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .reports-preview-panel {
+      padding: 12px;
+      border-radius: 20px;
+    }
+
+    .reports-preview-toolbar .rpt-controls .rpt-btn {
+      min-height: 44px;
+      min-width: 44px;
+    }
+
+    .reports-hero-header .rh-actions {
+      width: 100%;
+
+      .btn-primary {
+        flex: 1 1 100%;
+        justify-content: center;
+      }
+
+      .btn-secondary {
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+    }
+  }
+}
+
+[data-theme='amoled'] .reports-page-wrap .reports-viewport-scrollable,
+[data-theme='dark'] .reports-page-wrap .reports-viewport-scrollable {
+  background: #000000 !important;
+}

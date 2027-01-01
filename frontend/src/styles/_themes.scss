@@ -41,21 +41,21 @@
   --toast-action-bg: rgba(0, 0, 0, 0.05);
   --toast-action-hover: rgba(0, 0, 0, 0.10);
 
-  // ── Brand ──
-  --brand-primary: #2563eb;
-  --brand-secondary: #7c3aed;
-  --brand-accent: #0284c7;
-  --brand-primary-rgb: 37, 99, 235;
-  --brand-secondary-rgb: 124, 58, 237;
-  --brand-gradient: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #7c3aed 100%);
-  --brand-gradient-vibrant: linear-gradient(135deg, #3b82f6 0%, #2563eb 45%, #4f46e5 100%);
-  --brand-glow: rgba(37, 99, 235, 0.24);
+  // ── Brand (Unified Bento Palette — zero legacy blue-purple gradients) ──
+  --brand-primary: #151717;
+  --brand-secondary: #745fd9;
+  --brand-accent: #0d7a5f;
+  --brand-primary-rgb: 21, 23, 23;
+  --brand-secondary-rgb: 116, 95, 217;
+  --brand-gradient: #151717;
+  --brand-gradient-vibrant: #151717;
+  --brand-glow: rgba(218, 252, 136, 0.28);
 
   // ── Navigation ──
   --sidebar-bg: rgba(255, 255, 255, 0.96);
-  --nav-active-bg: rgba(37, 99, 235, 0.10);
-  --nav-active-text: #2563eb;
-  --nav-hover-bg: rgba(9, 13, 22, 0.045);
+  --nav-active-bg: #dafc88;
+  --nav-active-text: #101010;
+  --nav-hover-bg: rgba(14, 17, 12, 0.05);
 
   // ── Shadows ──
   --shadow-glow: 0 0 40px rgba(5, 150, 105, 0.15), 0 0 80px rgba(5, 150, 105, 0.06);
@@ -91,11 +91,11 @@
 
 [data-theme="amoled"] {
   color-scheme: dark;
-  // ── Surfaces (true AMOLED black) ──
+  // ── Surfaces (true AMOLED black #000000 & Deep Charcoal #151717) ──
   --surface-0: #000000;
-  --surface-1: #050507;
-  --surface-2: #0b0d10;
-  --surface-3: #13161b;
+  --surface-1: #151717;
+  --surface-2: #1c1f1f;
+  --surface-3: #242929;
   --bg-primary: var(--surface-0);
   --glass-card: var(--surface-1);
   --glass-card-hover: var(--surface-2);
@@ -127,25 +127,25 @@
   --toast-action-bg: rgba(255, 255, 255, 0.10);
   --toast-action-hover: rgba(255, 255, 255, 0.20);
 
-  // ── Brand (Obsidian Electric Emerald / Cyan / Violet) ──
-  --brand-primary: #00e5a3;
-  --brand-secondary: #b794ff;
-  --brand-accent: #00e5c3;
-  --brand-primary-rgb: 0, 229, 163;
-  --brand-secondary-rgb: 183, 148, 255;
-  --brand-glow: rgba(0, 229, 163, 0.36);
-  --brand-gradient: linear-gradient(135deg, #00f0a0 0%, #00c4d4 52%, #b794ff 100%);
-  --brand-gradient-vibrant: linear-gradient(135deg, #00f0a0 0%, #00e5c3 55%, #00c4d4 100%);
+  // ── Brand (Electric Lime / Lavender / Emerald Teal) ──
+  --brand-primary: #dafc88;
+  --brand-secondary: #8b78e6;
+  --brand-accent: #3ba990;
+  --brand-primary-rgb: 218, 252, 136;
+  --brand-secondary-rgb: 139, 120, 230;
+  --brand-glow: rgba(218, 252, 136, 0.28);
+  --brand-gradient: linear-gradient(135deg, #dafc88 0%, #3ba990 52%, #8b78e6 100%);
+  --brand-gradient-vibrant: linear-gradient(135deg, #dafc88 0%, #3ba990 100%);
 
   // ── Navigation ──
-  --sidebar-bg: #000000;
-  --nav-active-bg: rgba(0, 229, 163, 0.14);
-  --nav-active-text: #00f0a0;
+  --sidebar-bg: #151717;
+  --nav-active-bg: #dafc88;
+  --nav-active-text: #0e110c;
   --nav-hover-bg: rgba(255, 255, 255, 0.06);
 
   // ── Status ──
-  --success: #00f0a0;
-  --danger: #ff4d79;
+  --success: #3ba990;
+  --danger: #ff6b93;
 
   // ── Shadows ──
   --shadow-glow: 0 0 60px rgba(16, 185, 129, 0.35), 0 0 120px rgba(16, 185, 129, 0.12);

@@ -165,9 +165,9 @@
     .card,
     .stat-card,
     .chart-card {
-      background: linear-gradient(160deg, rgba(10, 12, 16, 0.94), rgba(4, 4, 6, 0.98));
-      backdrop-filter: blur(20px) saturate(125%);
-      -webkit-backdrop-filter: blur(20px) saturate(125%);
+      background: #151717;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
     }
   }
 

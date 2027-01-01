@@ -28,11 +28,11 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import {
   LayoutDashboard, ArrowLeftRight, BarChart3, Target, Activity, Briefcase,
-  Settings, ChevronRight,
+  Settings, ChevronRight, ChevronDown,
   Bell, AlertCircle, RefreshCw, LogOut, Sparkles, Calendar as CalendarIcon,
   Menu, X, Zap, Search, Keyboard, User, Users, Sun, Moon, Check,
   HelpCircle, ExternalLink, Languages, Coins, Info, PieChart, Repeat, Landmark, Calculator as CalculatorIcon, ReceiptText,
-  Home as HomeIcon, Cloud, FileCheck, MoreVertical
+  Home as HomeIcon, Cloud, FileCheck, MoreHorizontal, Plus
 } from 'lucide-react';
 import { useAppState, useAppActions } from '../contexts/AppContext';
 import { CURRENCIES } from '../services/api';
@@ -86,6 +86,18 @@ const MOBILE_NAV_ITEMS = [
   { to: '/transactions', icon: ArrowLeftRight, labelKey: 'transactions', mobileLabel: 'Txns' },
   { to: '/calendar', icon: CalendarIcon, labelKey: 'calendar', mobileLabel: 'Calendar' },
   { to: '/analytics', icon: BarChart3, labelKey: 'analytics', mobileLabel: 'Analytics' },
+];
+
+// Primary destinations rendered inside the desktop center Navigation Island.
+// Tier classes drive progressive overflow disclosure at narrow desktop widths.
+const HEADER_NAV_ITEMS = [
+  { to: '/', labelKey: 'dashboard', fallback: 'Dashboard', tier: 'core', end: true },
+  { to: '/transactions', labelKey: 'transactions', fallback: 'Transactions', tier: 'core' },
+  { to: '/analytics', labelKey: 'analytics', fallback: 'Analytics', tier: 'core' },
+  { to: '/budgets', labelKey: 'budgets', fallback: 'Budgets', tier: 'secondary' },
+  { to: '/goals', labelKey: 'goals', fallback: 'Savings Goals', tier: 'secondary' },
+  { to: '/wealth', labelKey: 'wealth', fallback: 'Wealth', title: 'Wealth Management', tier: 'tertiary' },
+  { to: '/about', labelKey: 'about', fallback: 'About', title: 'About Us', tier: 'tertiary' },
 ];
 
 // ── Rules for how user names are displayed ──
@@ -893,6 +905,7 @@ export default function AppLayout({ children }) {
             navigate={navigate}
             refetch={refetch}
             isBackgroundSyncing={isBackgroundSyncing}
+            globalError={globalError}
           />
 
           {/* ── Global error banner ── */}
@@ -946,10 +959,12 @@ export default function AppLayout({ children }) {
           </div>
         </main>
 
-        {/* ── Mobile bottom dock ── */}
+        {/* ── Dual-island floating mobile bottom dock ── */}
         <MobileBottomNav
           t={t}
+          drawerOpen={drawerOpen}
           onOpenDrawer={handleOpenDrawer}
+          onOpenAddTx={() => setShowAddTx(true)}
         />
 
         {/* ── Mobile drawer overlay + panel ── */}
@@ -1159,7 +1174,7 @@ const DesktopSidebar = React.memo(({
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                     >
-                      {t?.(item.labelKey) || item.labelKey}
+                      {t?.(item.labelKey) || (item.labelKey === 'reports' ? 'Reports' : (PAGE_TITLE_FALLBACKS[item.labelKey] || item.labelKey))}
                     </motion.span>
                   )}
                 </AnimatePresence>
@@ -1250,7 +1265,8 @@ const Header = React.memo(({
   onOpenHelp, onOpenTour,
   activeAlerts, onDismissAllAlerts,
   financialSummary, currencySymbol,
-  logout, user, fmt, navigate, refetch, isBackgroundSyncing
+  logout, user, fmt, navigate, refetch, isBackgroundSyncing,
+  globalError
 }) => {
   // ── Online/offline, sync preference, scroll state ──
   const [isOnline, setIsOnline] = useState(() =>
@@ -1258,7 +1274,17 @@ const Header = React.memo(({
   );
   const [syncEnabled, setSyncEnabled] = useState(getStoredSyncEnabled);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [statusAutoHidden, setStatusAutoHidden] = useState(false);
   const lastRefetchRef = useRef(0);
+  const location = useLocation();
+  const isCompactNavOverflow = useMediaQuery('(max-width: 1120px)');
+  const isOverflowRouteActive = useMemo(
+    () =>
+      location.pathname === '/wealth' ||
+      location.pathname === '/about' ||
+      (isCompactNavOverflow && (location.pathname === '/budgets' || location.pathname === '/goals')),
+    [location.pathname, isCompactNavOverflow]
+  );
 
   // ── React to online/offline and tab visibility changes ──
   useEffect(() => {
@@ -1295,22 +1321,46 @@ const Header = React.memo(({
     }
   }, [syncEnabled]);
 
-  // [FIX #11] Priority order: offline > saving. A failing request must
-  // never be reported as "Saving" — the user must know the network is down.
-  const syncState = !syncEnabled
-    ? 'disabled'
-    : !isOnline
-      ? 'offline'
-      : isBackgroundSyncing
-        ? 'saving'
-        : 'online';
+  // [FIX #11] Priority order: offline > error > saving > disabled > online.
+  const syncState = !isOnline
+    ? 'offline'
+    : globalError
+      ? 'error'
+      : !syncEnabled
+        ? 'disabled'
+        : isBackgroundSyncing
+          ? 'saving'
+          : 'online';
 
   const syncCopy = {
     online: t?.('connection_online') || 'Online',
     offline: t?.('connection_offline') || 'Offline',
+    error: t?.('connection_error') || 'Error',
     saving: t?.('connection_saving') || 'Saving',
     disabled: t?.('connection_disabled') || 'Sync off',
   }[syncState];
+
+  const statusLabel = {
+    online: t?.('status_operational') || 'All systems operational',
+    offline: t?.('status_offline') || 'Offline · check connection',
+    error: t?.('status_error') || 'Connection issue · tap to retry',
+    saving: t?.('status_syncing') || 'Syncing your data…',
+    disabled: t?.('status_sync_off') || 'Cloud sync paused',
+  }[syncState];
+
+  // Auto-collapse healthy status strip after 4.2s to maximize mobile viewport space.
+  // Any non-healthy state (offline/error/saving/disabled) stays visible immediately.
+  useEffect(() => {
+    if (syncState !== 'online') return undefined;
+    const showTimer = setTimeout(() => setStatusAutoHidden(false), 0);
+    const hideTimer = setTimeout(() => setStatusAutoHidden(true), 4200);
+    return () => {
+      clearTimeout(showTimer);
+      clearTimeout(hideTimer);
+    };
+  }, [syncState]);
+
+  const showStatusStrip = syncState !== 'online' || (!statusAutoHidden && !isScrolled);
 
   // ── Toggle sync (ignored while a sync is in flight) ──
   const toggleSync = () => {
@@ -1346,540 +1396,820 @@ const Header = React.memo(({
 
   return (
     <header
-      className={`portfolio-header ${isScrolled ? 'is-scrolled' : ''}`}
+      className={`portfolio-header segmented-header ${isScrolled ? 'is-scrolled' : ''}`}
       aria-label={`Coinwise Navigation - ${pageTitle}`}
     >
-      <div className={`nav-container ${isScrolled ? 'is-scrolled' : ''}`}>
-        {/* ── Brand + mobile title ── */}
-        <div className="nav-brand-group">
-          <NavLink to="/" className="port" aria-label="Coinwise Home" {...getPrefetchHandlers('/')}>
+      <div className={`nav-container segmented-islands ${isScrolled ? 'is-scrolled' : ''}`}>
+        {/* ── Island / Module 1: Branding (Full name on desktop, compact mark on mobile) ── */}
+        <div className="nav-island nav-island-brand">
+          <NavLink
+            to="/"
+            className="port island-brand-link"
+            aria-label="MyCoinwise Home"
+            title="MyCoinwise"
+            {...getPrefetchHandlers('/')}
+          >
             <BrandLogo size={22} className="brand-logo-svg" />
+            <span className="brand-wordmark" aria-hidden="true">
+              <span className="brand-wordmark-my">My</span>
+              <span className="brand-wordmark-core">Coinwise</span>
+            </span>
           </NavLink>
-          <span className="mobile-header-title" aria-current="page">
-            {pageTitle || 'MyCoinwise'}
-          </span>
         </div>
 
-        {/* ── Primary nav links ── */}
-        <nav className="nav-links" aria-label="Main Navigation">
-          <NavLink to="/" end {...getPrefetchHandlers('/')} className={({ isActive }) => `nav-link nav-link-core ${isActive ? 'active' : ''}`}>
-            {t?.('dashboard') || 'Dashboard'}
-          </NavLink>
-          <NavLink to="/transactions" {...getPrefetchHandlers('/transactions')} className={({ isActive }) => `nav-link nav-link-core ${isActive ? 'active' : ''}`}>
-            {t?.('transactions') || 'Transactions'}
-          </NavLink>
-          <NavLink to="/analytics" {...getPrefetchHandlers('/analytics')} className={({ isActive }) => `nav-link nav-link-core ${isActive ? 'active' : ''}`}>
-            {t?.('analytics') || 'Analytics'}
-          </NavLink>
-          <NavLink to="/budgets" {...getPrefetchHandlers('/budgets')} className={({ isActive }) => `nav-link nav-link-secondary ${isActive ? 'active' : ''}`}>
-            {t?.('budgets') || 'Budgets'}
-          </NavLink>
-          <NavLink to="/goals" {...getPrefetchHandlers('/goals')} className={({ isActive }) => `nav-link nav-link-secondary ${isActive ? 'active' : ''}`}>
-            {t?.('goals') || 'Goals'}
-          </NavLink>
-          <NavLink to="/wealth" {...getPrefetchHandlers('/wealth')} className={({ isActive }) => `nav-link nav-link-tertiary ${isActive ? 'active' : ''}`}>
-            {t?.('wealth') || 'Wealth'}
-          </NavLink>
-          <NavLink to="/about" {...getPrefetchHandlers('/about')} className={({ isActive }) => `nav-link nav-link-tertiary ${isActive ? 'active' : ''}`}>
-            {t?.('about') || 'About'}
-          </NavLink>
-        </nav>
-
-        <div className="nav-separator" aria-hidden="true" />
-
-        {/* ── Action buttons ── */}
-        <div className="nav-actions">
-          {/* ── Sync toggle ── */}
+        {/* ── Mobile/Tablet Module 2: Dynamic Page Title + Quick Page Switcher ── */}
+        <div className="nav-island nav-island-title dropdown-container">
           <button
             type="button"
-            className={`connection-toggle nav-btn-sync connection-toggle-${syncState}`}
-            onClick={toggleSync}
-            disabled={isBackgroundSyncing}
-            aria-pressed={syncEnabled}
-            aria-label={`Cloud sync: ${syncCopy}`}
-            title={`Cloud sync: ${syncCopy}`}
+            className="mobile-title-trigger"
+            onClick={() => onDropdownToggle('mobilePages')}
+            aria-expanded={activeDropdown === 'mobilePages'}
+            aria-haspopup="menu"
+            aria-label={`${pageTitle || 'Dashboard'} — switch page`}
           >
-            <Cloud size={16} strokeWidth={1.8} />
-            <span className="connection-toggle-dot" aria-hidden="true" />
+            <span className="mobile-title-copy">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={pageTitle || 'Dashboard'}
+                  className="mobile-header-title"
+                  aria-current="page"
+                  initial={{ opacity: 0, y: 3 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -3 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {pageTitle || 'Dashboard'}
+                </motion.span>
+              </AnimatePresence>
+            </span>
+            <ChevronDown
+              size={16}
+              strokeWidth={2.2}
+              className={`mobile-title-chevron ${activeDropdown === 'mobilePages' ? 'is-open' : ''}`}
+              aria-hidden="true"
+            />
           </button>
 
-          {/* ── Currency converter ── */}
-          <button
-            type="button"
-            className="theme-toggle nav-btn-converter"
-            onClick={onShowConverter}
-            title="Currency Converter (FX Rates)"
-            aria-label="Currency converter (FX rates)"
-          >
-            <Coins size={18} strokeWidth={1.75} />
-          </button>
-
-          {/* ── AI assistant ── */}
-          <button
-            type="button"
-            className="theme-toggle nav-btn-ai"
-            onClick={onShowAI}
-            title="AI Financial Assistant"
-            aria-label="AI Assistant"
-          >
-            <Sparkles size={18} strokeWidth={1.75} />
-          </button>
-
-          {/* ── Theme toggle ── */}
-          <button
-            type="button"
-            className="theme-toggle nav-btn-theme"
-            id="themeToggle"
-            onClick={onToggleTheme}
-            title={`Switch to ${theme === 'dark' || theme === 'amoled' ? 'Light' : 'Dark'} theme`}
-            aria-label="Toggle theme"
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.span
-                key={theme === 'dark' || theme === 'amoled' ? 'sun' : 'moon'}
-                initial={{ rotate: -90, scale: 0.6, opacity: 0 }}
-                animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                exit={{ rotate: 90, scale: 0.6, opacity: 0 }}
-                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+          <AnimatePresence>
+            {activeDropdown === 'mobilePages' && (
+              <motion.div
+                className="mobile-page-switcher"
+                role="menu"
+                aria-label="Quick page navigation"
+                initial={{ opacity: 0, y: -8, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.97 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                onClick={(e) => e.stopPropagation()}
               >
-                {theme === 'dark' || theme === 'amoled' ? (
-                  <Sun size={18} strokeWidth={1.75} />
-                ) : (
-                  <Moon size={18} strokeWidth={1.75} />
-                )}
-              </motion.span>
-            </AnimatePresence>
-          </button>
+                <div className="mobile-page-switcher-grid">
+                  {NAV_ITEMS.map((item) => {
+                    const translated = t?.(item.labelKey);
+                    const label =
+                      translated && translated !== item.labelKey
+                        ? translated
+                        : PAGE_TITLE_FALLBACKS[item.labelKey] || item.labelKey;
+                    return (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end={item.to === '/'}
+                        role="menuitem"
+                        className={({ isActive }) => `mobile-page-switcher-item ${isActive ? 'active' : ''}`}
+                        onClick={onCloseDropdowns}
+                      >
+                        <item.icon size={16} strokeWidth={2} aria-hidden="true" />
+                        <span>{label}</span>
+                      </NavLink>
+                    );
+                  })}
+                  <NavLink
+                    to="/settings"
+                    role="menuitem"
+                    className={({ isActive }) => `mobile-page-switcher-item ${isActive ? 'active' : ''}`}
+                    onClick={onCloseDropdowns}
+                  >
+                    <Settings size={16} strokeWidth={2} aria-hidden="true" />
+                    <span>{t?.('settings') || 'Settings'}</span>
+                  </NavLink>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
-          {/* ── Alerts dropdown ── */}
-          <div className="dropdown-container nav-dropdown-alerts" style={{ position: 'relative' }}>
+        {/* ── Island 2: Center Primary Navigation (Desktop) ── */}
+        <div className="nav-island nav-island-links">
+          <nav className="nav-links" aria-label="Main Navigation">
+            {HEADER_NAV_ITEMS.map((item) => {
+              const translated = t?.(item.labelKey);
+              const label =
+                translated && translated !== item.labelKey ? translated : item.fallback;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={Boolean(item.end)}
+                  title={item.title || label}
+                  aria-label={item.title || label}
+                  {...getPrefetchHandlers(item.to)}
+                  className={({ isActive }) =>
+                    `nav-link nav-link-${item.tier} ${isActive ? 'active' : ''}`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      {isActive && (
+                        <motion.span
+                          className="nav-link-active-pill"
+                          layoutId="topNavActivePill"
+                          transition={{
+                            type: 'spring',
+                            stiffness: 420,
+                            damping: 32,
+                            mass: 0.7,
+                          }}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="nav-link-label">{label}</span>
+                    </>
+                  )}
+                </NavLink>
+              );
+            })}
+          </nav>
+
+          {/* Progressive overflow menu for narrow desktop viewports (1025px–1260px) */}
+          <div className="dropdown-container nav-overflow-wrap">
             <button
               type="button"
-              className="theme-toggle nav-btn-alerts"
-              onClick={() => onDropdownToggle('notifications')}
-              aria-expanded={activeDropdown === 'notifications'}
-              aria-label={`Alerts${urgentAlertsCount > 0 ? `, ${urgentAlertsCount} urgent` : totalUnreadCount > 0 ? `, ${totalUnreadCount} unread` : ''}`}
-              title="Notifications & Alerts"
+              className={`nav-overflow-btn ${isOverflowRouteActive || activeDropdown === 'overflow' ? 'is-active' : ''}`}
+              onClick={() => onDropdownToggle('overflow')}
+              aria-expanded={activeDropdown === 'overflow'}
+              aria-haspopup="menu"
+              aria-label={t?.('more_pages') || 'More pages'}
+              title={t?.('more_pages') || 'More pages'}
             >
-              <Bell size={18} strokeWidth={1.75} />
-              {urgentAlertsCount > 0 ? (
-                <span className="nav-unread-dot" />
-              ) : totalUnreadCount > 0 ? (
-                <span className="nav-unread-dot" style={{ background: 'var(--brand-primary)', boxShadow: '0 0 6px var(--brand-glow)' }} />
-              ) : null}
+              <MoreHorizontal size={18} strokeWidth={2} />
             </button>
-
             <AnimatePresence>
-              {activeDropdown === 'notifications' && (
+              {activeDropdown === 'overflow' && (
                 <motion.div
-                  className="header-alerts-dropdown"
-                  initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                  className="nav-overflow-menu"
+                  role="menu"
+                  initial={{ opacity: 0, y: -8, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -10, scale: 0.95 }}
-                  onClick={e => e.stopPropagation()}
+                  exit={{ opacity: 0, y: -8, scale: 0.96 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  <div className="had-header">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span className="had-title">{t?.('smart_alerts') || 'Smart Alerts'}</span>
-                      {totalUnreadCount > 0 && (
-                        <span className="ac-unread-indicator-badge" style={{ fontSize: '0.62rem', padding: '1px 6px' }}>
-                          {totalUnreadCount} unread
-                        </span>
-                      )}
-                    </div>
-                    {activeAlerts.length > 0 && (
-                      <button
-                        type="button"
-                        className="had-mark-read"
-                        onClick={onMarkAllAlertsRead || onDismissAllAlerts}
-                        title="Mark all as read"
-                      >
-                        <Check size={13} /> {t?.('mark_read') || 'Mark read'}
-                      </button>
-                    )}
-                  </div>
-                  <div className="had-list">
-                    {activeAlerts.length > 0 ? (
-                      activeAlerts.slice(0, 4).map((a, idx) => {
-                        const alertId = a.id || `${a.title}-${idx}`;
-                        const isRead = readAlertIds?.has(String(a.id || a.title));
-                        return (
-                          <div
-                            key={alertId}
-                            className={`had-item ${a.type || 'info'} ${isRead ? 'read' : 'unread'}`}
-                            onClick={() => {
-                              notificationManager.markAsRead(a.id || a.title);
-                              onCloseDropdowns?.();
-                              if (a.actionRoute) navigate(a.actionRoute);
-                              else onShowAlerts?.();
-                            }}
-                            style={{ cursor: 'pointer', opacity: isRead ? 0.72 : 1 }}
-                          >
-                            <span className="had-item-icon">{a.icon || '💡'}</span>
-                            <div className="had-item-body">
-                              {a.title && <div className="had-item-title">{a.title}</div>}
-                              <div className="had-item-msg">{a.message || a.title}</div>
-                            </div>
-                            {!isRead && (
-                              <span
-                                style={{
-                                  width: 6,
-                                  height: 6,
-                                  borderRadius: '50%',
-                                  background: a.type === 'danger' || a.type === 'warning' ? 'var(--danger)' : 'var(--brand-primary)',
-                                  flexShrink: 0,
-                                  alignSelf: 'center',
-                                }}
-                              />
-                            )}
-                          </div>
-                        );
-                      })
-                    ) : (
-                      <div className="had-empty">
-                        {t?.('no_unread_alerts') || 'No unread alerts'}
-                      </div>
-                    )}
-                  </div>
-                  <div className="had-footer">
-                    <button
-                      type="button"
-                      className="had-view-all-btn"
-                      onClick={() => {
-                        onCloseDropdowns?.();
-                        onShowAlerts?.();
-                      }}
-                    >
-                      {t?.('open_alerts_center') || 'Open Notification Center'} <ExternalLink size={13} />
-                    </button>
-                  </div>
+                  <NavLink
+                    to="/budgets"
+                    className={({ isActive }) => `nav-overflow-item nav-overflow-secondary ${isActive ? 'active' : ''}`}
+                    role="menuitem"
+                    onClick={onCloseDropdowns}
+                  >
+                    <PieChart size={16} />
+                    <span>{t?.('budgets') || 'Budgets'}</span>
+                  </NavLink>
+                  <NavLink
+                    to="/goals"
+                    className={({ isActive }) => `nav-overflow-item nav-overflow-secondary ${isActive ? 'active' : ''}`}
+                    role="menuitem"
+                    onClick={onCloseDropdowns}
+                  >
+                    <Target size={16} />
+                    <span>{t?.('goals') || 'Savings Goals'}</span>
+                  </NavLink>
+                  <NavLink
+                    to="/wealth"
+                    className={({ isActive }) => `nav-overflow-item ${isActive ? 'active' : ''}`}
+                    role="menuitem"
+                    onClick={onCloseDropdowns}
+                  >
+                    <Briefcase size={16} />
+                    <span>{t?.('wealth') || 'Wealth Management'}</span>
+                  </NavLink>
+                  <NavLink
+                    to="/about"
+                    className={({ isActive }) => `nav-overflow-item ${isActive ? 'active' : ''}`}
+                    role="menuitem"
+                    onClick={onCloseDropdowns}
+                  >
+                    <Info size={16} />
+                    <span>{t?.('about') || 'About Us'}</span>
+                  </NavLink>
+                  <button
+                    type="button"
+                    className="nav-overflow-item"
+                    role="menuitem"
+                    style={{ border: 0, background: 'transparent', width: '100%', textAlign: 'left', cursor: 'pointer' }}
+                    onClick={() => { onCloseDropdowns(); onShowConverter?.(); }}
+                  >
+                    <Coins size={16} />
+                    <span>{t?.('converter') || 'Currency Converter'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="nav-overflow-item"
+                    role="menuitem"
+                    style={{ border: 0, background: 'transparent', width: '100%', textAlign: 'left', cursor: 'pointer' }}
+                    onClick={() => { onCloseDropdowns(); onShowAI?.(); }}
+                  >
+                    <Sparkles size={16} />
+                    <span>{t?.('ai_assistant') || 'AI Assistant'}</span>
+                  </button>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
+        </div>
 
-      
-          {/* ── Profile dropdown ── */}
-          <div className="dropdown-container nav-dropdown-profile" style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+        {/* ── Island 3: Utility Controls ── */}
+        <div className="nav-island nav-island-utilities">
+          <div className="nav-actions">
+            {/* ── Sync toggle ── */}
             <button
               type="button"
-              className="theme-toggle nav-avatar-btn nav-btn-profile"
-              onClick={onOpenProfile}
-              title="User profile"
-              aria-expanded={activeDropdown === 'profile'}
-              aria-label="User profile"
-              style={{
-                background: userInfo.avatarColor,
-                overflow: 'hidden',
-                padding: 0,
-                border: 'none',
-                boxShadow: '0 1px 4px rgba(0, 0, 0, 0.12)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                verticalAlign: 'middle',
-              }}
+              className={`connection-toggle nav-btn-sync connection-toggle-${syncState}`}
+              onClick={toggleSync}
+              disabled={isBackgroundSyncing}
+              aria-pressed={syncEnabled}
+              aria-label={`Cloud sync: ${syncCopy}`}
+              title={`Cloud sync: ${syncCopy}`}
             >
-              {userInfo.isBase64Avatar ? (
-                <img
-                  src={userInfo.avatar}
-                  alt=""
-                  className="nav-avatar-img"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', borderRadius: '50%' }}
-                />
-              ) : (
-                <span className="nav-avatar-text" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', lineHeight: 1 }}>
-                  {userInfo.avatar}
-                </span>
-              )}
+              <Cloud size={18} strokeWidth={1.9} />
+              <span className="connection-toggle-dot" aria-hidden="true" />
             </button>
 
-            <AnimatePresence>
-              {activeDropdown === 'profile' && (
-                <motion.div
-                  className="header-profile-dropdown"
-                  initial={{ opacity: 0, y: -10, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -10, scale: 0.95 }}
-                  onClick={e => e.stopPropagation()}
+            {/* ── Currency converter ── */}
+            <button
+              type="button"
+              className="theme-toggle nav-btn-converter"
+              onClick={onShowConverter}
+              title="Currency Converter (FX Rates)"
+              aria-label="Currency converter (FX rates)"
+            >
+              <Coins size={18} strokeWidth={1.85} />
+            </button>
+
+            {/* ── AI assistant ── */}
+            <button
+              type="button"
+              className="theme-toggle nav-btn-ai"
+              onClick={onShowAI}
+              title="AI Financial Assistant"
+              aria-label="AI Assistant"
+            >
+              <Sparkles size={18} strokeWidth={1.85} />
+            </button>
+
+            {/* ── Theme toggle ── */}
+            <button
+              type="button"
+              className="theme-toggle nav-btn-theme"
+              id="themeToggle"
+              onClick={onToggleTheme}
+              title={`Switch to ${theme === 'dark' || theme === 'amoled' ? 'Light' : 'Dark'} theme`}
+              aria-label="Toggle theme"
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={theme === 'dark' || theme === 'amoled' ? 'sun' : 'moon'}
+                  initial={{ rotate: -90, scale: 0.6, opacity: 0 }}
+                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                  exit={{ rotate: 90, scale: 0.6, opacity: 0 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <button type="button" className="hpd-item mobile-utility-action" onClick={toggleSync} disabled={isBackgroundSyncing} aria-pressed={syncEnabled}>
-                    <Cloud size={20} /> Cloud sync · {syncCopy}
-                  </button>
-                  {/* ── User card ── */}
-                  <div className="hpd-user-card">
-                    <div className="hpd-avatar" style={{ background: userInfo.avatarColor }}>
-                      {userInfo.isBase64Avatar ? (
-                        <img
-                          src={userInfo.avatar}
-                          alt=""
-                          style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
-                        />
-                      ) : (
-                        userInfo.avatar
+                  {theme === 'dark' || theme === 'amoled' ? (
+                    <Sun size={18} strokeWidth={1.9} />
+                  ) : (
+                    <Moon size={18} strokeWidth={1.9} />
+                  )}
+                </motion.span>
+              </AnimatePresence>
+            </button>
+
+            {/* ── Alerts dropdown ── */}
+            <div className="dropdown-container nav-dropdown-alerts" style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="theme-toggle nav-btn-alerts"
+                onClick={() => onDropdownToggle('notifications')}
+                aria-expanded={activeDropdown === 'notifications'}
+                aria-label={`Alerts${urgentAlertsCount > 0 ? `, ${urgentAlertsCount} urgent` : totalUnreadCount > 0 ? `, ${totalUnreadCount} unread` : ''}`}
+                title="Notifications & Alerts"
+              >
+                <Bell size={18} strokeWidth={1.85} />
+                {urgentAlertsCount > 0 ? (
+                  <span className="nav-unread-dot" aria-hidden="true" />
+                ) : totalUnreadCount > 0 ? (
+                  <span className="nav-unread-dot is-info" aria-hidden="true" />
+                ) : null}
+              </button>
+
+              <AnimatePresence>
+                {activeDropdown === 'notifications' && (
+                  <motion.div
+                    className="header-alerts-dropdown"
+                    initial={{ opacity: 0, y: -10, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -10, scale: 0.96 }}
+                    transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                    onClick={e => e.stopPropagation()}
+                  >
+                    <div className="had-header">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span className="had-title">{t?.('smart_alerts') || 'Smart Alerts'}</span>
+                        {totalUnreadCount > 0 && (
+                          <span className="ac-unread-indicator-badge" style={{ fontSize: '0.62rem', padding: '1px 6px' }}>
+                            {totalUnreadCount} unread
+                          </span>
+                        )}
+                      </div>
+                      {activeAlerts.length > 0 && (
+                        <button
+                          type="button"
+                          className="had-mark-read"
+                          onClick={onMarkAllAlertsRead || onDismissAllAlerts}
+                          title="Mark all as read"
+                        >
+                          <Check size={13} /> {t?.('mark_read') || 'Mark read'}
+                        </button>
                       )}
                     </div>
-                    <div className="hpd-info">
-                      <p className="hpd-name">{userInfo.displayName}</p>
-                      <p className="hpd-email">{user?.email || t?.('logged_in_user') || 'Logged in user'}</p>
-                      {formattedBalance && (
-                        <div className="hpd-balance-tag">
-                          <span>{t?.('balance') || 'Balance'}:</span> <strong>{formattedBalance}</strong>
+                    <div className="had-list">
+                      {activeAlerts.length > 0 ? (
+                        activeAlerts.slice(0, 4).map((a, idx) => {
+                          const alertId = a.id || `${a.title}-${idx}`;
+                          const isRead = readAlertIds?.has(String(a.id || a.title));
+                          return (
+                            <div
+                              key={alertId}
+                              className={`had-item ${a.type || 'info'} ${isRead ? 'read' : 'unread'}`}
+                              onClick={() => {
+                                notificationManager.markAsRead(a.id || a.title);
+                                onCloseDropdowns?.();
+                                if (a.actionRoute) navigate(a.actionRoute);
+                                else onShowAlerts?.();
+                              }}
+                              style={{ cursor: 'pointer', opacity: isRead ? 0.72 : 1 }}
+                            >
+                              <span className="had-item-icon">{a.icon || '💡'}</span>
+                              <div className="had-item-body">
+                                {a.title && <div className="had-item-title">{a.title}</div>}
+                                <div className="had-item-msg">{a.message || a.title}</div>
+                              </div>
+                              {!isRead && (
+                                <span
+                                  style={{
+                                    width: 6,
+                                    height: 6,
+                                    borderRadius: '50%',
+                                    background: a.type === 'danger' || a.type === 'warning' ? 'var(--danger)' : 'var(--brand-primary)',
+                                    flexShrink: 0,
+                                    alignSelf: 'center',
+                                  }}
+                                />
+                              )}
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <div className="had-empty">
+                          {t?.('no_unread_alerts') || 'No unread alerts'}
                         </div>
                       )}
                     </div>
-                  </div>
+                    <div className="had-footer">
+                      <button
+                        type="button"
+                        className="had-view-all-btn"
+                        onClick={() => {
+                          onCloseDropdowns?.();
+                          onShowAlerts?.();
+                        }}
+                      >
+                        {t?.('open_alerts_center') || 'Open Notification Center'} <ExternalLink size={13} />
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
 
-                  {/* ── Net & savings quick summary ── */}
-                  {financialSummary && (
-                    <div
-                      className="hpd-quick-summary"
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        padding: '8px 12px',
-                        margin: '4px 12px 8px',
-                        background: 'rgba(255, 255, 255, 0.04)',
-                        borderRadius: '8px',
-                        fontSize: '0.78rem'
-                      }}
-                    >
-                      <div>
-                        <span style={{ color: 'var(--text-secondary)' }}>{t?.('net') || 'Net'}: </span>
-                        <span style={{ color: financialSummary.net >= 0 ? '#10b981' : '#ef4444', fontWeight: 600 }}>
-                          {fmt
-                            ? fmt(financialSummary.net)
-                            : formatBalance(financialSummary.net, currencySymbol, lang)}
-                        </span>
+            {/* ── Profile dropdown ── */}
+            <div className="dropdown-container nav-dropdown-profile" style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+              <button
+                type="button"
+                className="theme-toggle nav-avatar-btn nav-btn-profile"
+                onClick={onOpenProfile}
+                title="User profile"
+                aria-expanded={activeDropdown === 'profile'}
+                aria-label="User profile"
+                style={userInfo.isBase64Avatar ? { overflow: 'hidden', padding: 0 } : undefined}
+              >
+                {userInfo.isBase64Avatar ? (
+                  <img
+                    src={userInfo.avatar}
+                    alt=""
+                    className="nav-avatar-img"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', borderRadius: '50%' }}
+                  />
+                ) : (
+                  <span className="nav-avatar-text">
+                    {userInfo.avatar}
+                  </span>
+                )}
+              </button>
+
+              <AnimatePresence>
+                {activeDropdown === 'profile' && (
+                  <motion.div
+                    className="header-profile-dropdown"
+                    initial={{ opacity: 0, y: -10, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -10, scale: 0.96 }}
+                    transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                    onClick={e => e.stopPropagation()}
+                  >
+                    <button type="button" className="hpd-item mobile-utility-action" onClick={toggleSync} disabled={isBackgroundSyncing} aria-pressed={syncEnabled}>
+                      <Cloud size={20} /> Cloud sync · {syncCopy}
+                    </button>
+                    <button type="button" className="hpd-item mobile-utility-action" onClick={() => { onCloseDropdowns(); onShowConverter?.(); }}>
+                      <Coins size={20} /> {t?.('converter') || 'Currency Converter'}
+                    </button>
+                    <button type="button" className="hpd-item mobile-utility-action" onClick={() => { onCloseDropdowns(); onShowAI?.(); }}>
+                      <Sparkles size={20} /> {t?.('ai_assistant') || 'AI Assistant'}
+                    </button>
+                    {/* ── User card ── */}
+                    <div className="hpd-user-card">
+                      <div className="hpd-avatar" style={{ background: userInfo.isBase64Avatar ? 'transparent' : 'var(--nav-island-lavender)', color: '#101010' }}>
+                        {userInfo.isBase64Avatar ? (
+                          <img
+                            src={userInfo.avatar}
+                            alt=""
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
+                          />
+                        ) : (
+                          userInfo.avatar
+                        )}
                       </div>
-                      <div>
-                        <span style={{ color: 'var(--text-secondary)' }}>{t?.('savings') || 'Savings'}: </span>
-                        <span style={{ color: '#00d4ff', fontWeight: 600 }}>{financialSummary.rate}%</span>
+                      <div className="hpd-info">
+                        <p className="hpd-name">{userInfo.displayName}</p>
+                        <p className="hpd-email">{user?.email || t?.('logged_in_user') || 'Logged in user'}</p>
+                        {formattedBalance && (
+                          <div className="hpd-balance-tag">
+                            <span>{t?.('balance') || 'Balance'}:</span> <strong>{formattedBalance}</strong>
+                          </div>
+                        )}
                       </div>
                     </div>
-                  )}
 
-                  {/* ── Action list ── */}
-                  <div className="hpd-actions">
-                    <button
-                      type="button"
-                      className="hpd-action-btn"
-                      onClick={() => { onLanguageChange?.(lang === 'en' ? 'hi' : 'en'); }}
-                    >
-                      <Languages size={16} />
-                      <span>
-                        {t?.('language') || 'Language'}:{' '}
-                        {lang === 'en' ? 'English (Switch to हिन्दी)' : 'हिन्दी (Switch to English)'}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className="hpd-action-btn"
-                      onClick={() => { onCloseDropdowns(); navigate('/settings'); }}
-                    >
-                      <Settings size={16} />
-                      <span>{t?.('settings') || 'Settings & Preferences'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="hpd-action-btn"
-                      onClick={() => { onCloseDropdowns(); navigate('/settings?tab=users'); }}
-                    >
-                      <Users size={16} />
-                      <span>{t?.('manage_users') || 'Manage Users'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="hpd-action-btn"
-                      onClick={() => { onCloseDropdowns(); onOpenShortcuts(); }}
-                    >
-                      <Keyboard size={16} />
-                      <span>{t?.('shortcuts') || 'Keyboard Shortcuts'}</span>
-                      <kbd className="hpd-kbd">?</kbd>
-                    </button>
-                    <button
-                      type="button"
-                      className="hpd-action-btn"
-                      onClick={() => { onCloseDropdowns(); onOpenCmdPalette(); }}
-                    >
-                      <Search size={16} />
-                      <span>{t?.('global_search') || 'Global Search'}</span>
-                      <kbd className="hpd-kbd">⌘K</kbd>
-                    </button>
-                    <button
-                      type="button"
-                      className="hpd-action-btn"
-                      onClick={() => { onCloseDropdowns(); onOpenHelp(); }}
-                    >
-                      <HelpCircle size={16} />
-                      <span>{t?.('help_center') || 'Help & Knowledge Base'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="hpd-action-btn"
-                      onClick={() => { onCloseDropdowns(); onOpenTour(); }}
-                    >
-                      <Sparkles size={16} />
-                      <span>{t?.('onboarding_tour') || 'Platform Onboarding Tour'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="hpd-action-btn"
-                      onClick={() => { onCloseDropdowns(); onToggleSidebar?.(); }}
-                    >
-                      <Menu size={16} />
-                      <span>{sidebarOpen
-                        ? (t?.('collapse_sidebar') || 'Collapse Sidebar')
-                        : (t?.('expand_sidebar') || 'Expand Sidebar')}</span>
-                      <kbd className="hpd-kbd">⌘B</kbd>
-                    </button>
-                    <button
-                      type="button"
-                      className="hpd-action-btn"
-                      onClick={() => { onToggleTheme(); }}
-                    >
-                      {theme === 'dark' || theme === 'amoled' ? <Sun size={16} /> : <Moon size={16} />}
-                      <span>{t?.('theme') || 'Theme'}: {theme === 'dark' || theme === 'amoled' ? 'Dark' : 'Light'}</span>
-                    </button>
-                  </div>
+                    {/* ── Net & savings quick summary ── */}
+                    {financialSummary && (
+                      <div
+                        className="hpd-quick-summary"
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          padding: '8px 12px',
+                          margin: '4px 12px 8px',
+                          background: 'var(--nav-island-control-bg)',
+                          borderRadius: '12px',
+                          fontSize: '0.78rem'
+                        }}
+                      >
+                        <div>
+                          <span style={{ color: 'var(--nav-island-eyebrow)' }}>{t?.('net') || 'Net'}: </span>
+                          <span style={{ color: financialSummary.net >= 0 ? 'var(--finance-positive)' : 'var(--finance-expense)', fontWeight: 700 }}>
+                            {fmt
+                              ? fmt(financialSummary.net)
+                              : formatBalance(financialSummary.net, currencySymbol, lang)}
+                          </span>
+                        </div>
+                        <div>
+                          <span style={{ color: 'var(--nav-island-eyebrow)' }}>{t?.('savings') || 'Savings'}: </span>
+                          <span style={{ color: 'var(--finance-retained)', fontWeight: 700 }}>{financialSummary.rate}%</span>
+                        </div>
+                      </div>
+                    )}
 
-                  {/* ── Logout ── */}
-                  <div className="hpd-footer">
-                    <button
-                      type="button"
-                      className="hpd-logout-btn text-danger"
-                      onClick={() => { onCloseDropdowns(); logout(); }}
-                    >
-                      <LogOut size={16} />
-                      <span>{t?.('logout') || 'Log Out'}</span>
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                    {/* ── Action list ── */}
+                    <div className="hpd-actions">
+                      <button
+                        type="button"
+                        className="hpd-action-btn"
+                        onClick={() => { onLanguageChange?.(lang === 'en' ? 'hi' : 'en'); }}
+                      >
+                        <Languages size={16} />
+                        <span>
+                          {t?.('language') || 'Language'}:{' '}
+                          {lang === 'en' ? 'English (Switch to हिन्दी)' : 'हिन्दी (Switch to English)'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="hpd-action-btn"
+                        onClick={() => { onCloseDropdowns(); navigate('/settings'); }}
+                      >
+                        <Settings size={16} />
+                        <span>{t?.('settings') || 'Settings & Preferences'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="hpd-action-btn"
+                        onClick={() => { onCloseDropdowns(); navigate('/settings?tab=users'); }}
+                      >
+                        <Users size={16} />
+                        <span>{t?.('manage_users') || 'Manage Users'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="hpd-action-btn"
+                        onClick={() => { onCloseDropdowns(); onOpenShortcuts(); }}
+                      >
+                        <Keyboard size={16} />
+                        <span>{t?.('shortcuts') || 'Keyboard Shortcuts'}</span>
+                        <kbd className="hpd-kbd">?</kbd>
+                      </button>
+                      <button
+                        type="button"
+                        className="hpd-action-btn"
+                        onClick={() => { onCloseDropdowns(); onOpenCmdPalette(); }}
+                      >
+                        <Search size={16} />
+                        <span>{t?.('global_search') || 'Global Search'}</span>
+                        <kbd className="hpd-kbd">⌘K</kbd>
+                      </button>
+                      <button
+                        type="button"
+                        className="hpd-action-btn"
+                        onClick={() => { onCloseDropdowns(); onOpenHelp(); }}
+                      >
+                        <HelpCircle size={16} />
+                        <span>{t?.('help_center') || 'Help & Knowledge Base'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="hpd-action-btn"
+                        onClick={() => { onCloseDropdowns(); onOpenTour(); }}
+                      >
+                        <Sparkles size={16} />
+                        <span>{t?.('onboarding_tour') || 'Platform Onboarding Tour'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="hpd-action-btn"
+                        onClick={() => { onCloseDropdowns(); onToggleSidebar?.(); }}
+                      >
+                        <Menu size={16} />
+                        <span>{sidebarOpen
+                          ? (t?.('collapse_sidebar') || 'Collapse Sidebar')
+                          : (t?.('expand_sidebar') || 'Expand Sidebar')}</span>
+                        <kbd className="hpd-kbd">⌘B</kbd>
+                      </button>
+                      <button
+                        type="button"
+                        className="hpd-action-btn"
+                        onClick={() => { onToggleTheme(); }}
+                      >
+                        {theme === 'dark' || theme === 'amoled' ? <Sun size={16} /> : <Moon size={16} />}
+                        <span>{t?.('theme') || 'Theme'}: {theme === 'dark' || theme === 'amoled' ? 'Dark' : 'Light'}</span>
+                      </button>
+                    </div>
+
+                    {/* ── Logout ── */}
+                    <div className="hpd-footer">
+                      <button
+                        type="button"
+                        className="hpd-logout-btn text-danger"
+                        onClick={() => { onCloseDropdowns(); logout(); }}
+                      >
+                        <LogOut size={16} />
+                        <span>{t?.('logout') || 'Log Out'}</span>
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
         </div>
       </div>
+
+      {/* ── Intelligent Live System Status Strip (Mobile/Tablet only, auto-collapses when healthy) ── */}
+      <AnimatePresence initial={false}>
+        {showStatusStrip && (
+          <motion.div
+            key={`status-${syncState}`}
+            className={`mobile-status-strip is-${syncState}`}
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {syncState === 'error' || syncState === 'offline' ? (
+              <button
+                type="button"
+                className="mobile-status-btn"
+                onClick={() => refetch?.()}
+              >
+                <span className="mobile-status-dot" aria-hidden="true" />
+                <span className="mobile-status-text">{statusLabel}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="mobile-status-btn"
+                onClick={() => {
+                  if (syncState === 'online') setStatusAutoHidden(true);
+                }}
+              >
+                <span className="mobile-status-dot" aria-hidden="true" />
+                <span className="mobile-status-text">{statusLabel}</span>
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 });
 Header.displayName = 'Header';
 
-// ── Mobile bottom dock (fixed nav for small screens) ──
-const MobileBottomNav = React.memo(({ t, onOpenDrawer }) => {
+// ── Dual-island floating mobile bottom dock + standalone lavender Add island ──
+const MobileBottomNav = React.memo(({ t, onOpenDrawer, onOpenAddTx, drawerOpen }) => {
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+
+  // Slide the floating dock out of the way when a virtual keyboard is open
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.visualViewport) return undefined;
+    const vv = window.visualViewport;
+    const checkViewport = () => {
+      const keyboardHeight = window.innerHeight - vv.height;
+      setIsKeyboardOpen(keyboardHeight > 160);
+    };
+    vv.addEventListener('resize', checkViewport);
+    return () => vv.removeEventListener('resize', checkViewport);
+  }, []);
+
   return (
-    <nav className="mobile-bottom-dock glass" aria-label="Mobile navigation">
-      {MOBILE_NAV_ITEMS.map((item) => {
-        // [FIX #14] aria-label matches the VISIBLE label so screen
-        // readers and sighted users hear/see the same name.
-        const visibleLabel = item.mobileLabel || t?.(item.labelKey) || item.labelKey;
-        return (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.to === '/'}
-            onMouseEnter={() => preloadRoute(item.to)}
-            onTouchStart={() => preloadRoute(item.to)}
-            className={({ isActive }) => `dock-item ${isActive ? 'active' : ''}`}
-            aria-label={visibleLabel}
-          >
-            {({ isActive }) => (
-              <>
-                <motion.div className="dock-icon-wrapper" whileTap={{ scale: 0.88 }}>
-                  {isActive && (
-                    <motion.div
+    <div className={`mobile-dock-shell ${isKeyboardOpen ? 'is-keyboard-open' : ''}`}>
+      <nav className="mobile-bottom-dock segmented-dock" aria-label="Mobile navigation">
+        {MOBILE_NAV_ITEMS.map((item) => {
+          const visibleLabel = item.mobileLabel || t?.(item.labelKey) || item.labelKey;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              onMouseEnter={() => preloadRoute(item.to)}
+              onTouchStart={() => preloadRoute(item.to)}
+              className={({ isActive }) => `dock-item ${isActive && !drawerOpen ? 'active' : ''}`}
+              aria-label={visibleLabel}
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && !drawerOpen && (
+                    <motion.span
                       className="dock-active-dot"
                       layoutId="dockActive"
-                      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                      style={{
-                        position: 'absolute',
-                        inset: 0,
-                        width: '100%',
-                        height: '100%',
-                        zIndex: 1,
-                        pointerEvents: 'none',
+                      transition={{
+                        type: 'spring',
+                        stiffness: 460,
+                        damping: 32,
+                        mass: 0.7,
                       }}
+                      aria-hidden="true"
                     />
                   )}
-                  <item.icon
-                    size={22}
-                    strokeWidth={1.75}
-                    className={`dock-icon nav-icon-${item.labelKey}`}
-                    style={{ position: 'relative', zIndex: 10 }}
-                  />
-                </motion.div>
-                <span className="dock-label">
-                  <span className="dock-label-full">{t?.(item.labelKey) || item.labelKey}</span>
-                  <span className="dock-label-short">{item.mobileLabel}</span>
-                </span>
-              </>
-            )}
-          </NavLink>
-        );
-      })}
+                  <motion.div className="dock-icon-wrapper" whileTap={{ scale: 0.9 }}>
+                    <item.icon
+                      size={21}
+                      strokeWidth={isActive && !drawerOpen ? 2.2 : 1.85}
+                      className={`dock-icon nav-icon-${item.labelKey}`}
+                    />
+                  </motion.div>
+                  <span className="dock-label">
+                    <span className="dock-label-full">{t?.(item.labelKey) || item.labelKey}</span>
+                    <span className="dock-label-short">{item.mobileLabel}</span>
+                  </span>
+                </>
+              )}
+            </NavLink>
+          );
+        })}
+        <button
+          type="button"
+          className={`dock-item dock-item-menu ${drawerOpen ? 'active' : ''}`}
+          onClick={onOpenDrawer}
+          aria-expanded={Boolean(drawerOpen)}
+          aria-label={t?.('more') || 'More'}
+        >
+          {drawerOpen && (
+            <motion.span
+              className="dock-active-dot"
+              layoutId="dockActive"
+              transition={{
+                type: 'spring',
+                stiffness: 460,
+                damping: 32,
+                mass: 0.7,
+              }}
+              aria-hidden="true"
+            />
+          )}
+          <motion.div className="dock-icon-wrapper" whileTap={{ scale: 0.9 }}>
+            <MoreHorizontal size={22} strokeWidth={2} className="dock-icon nav-icon-menu" />
+          </motion.div>
+          <span className="dock-label">{t?.('more') || 'More'}</span>
+        </button>
+      </nav>
+
+      {/* Standalone Electric Lavender Quick Add Transaction island */}
       <button
         type="button"
-        className="dock-item dock-item-menu"
-        onClick={onOpenDrawer}
-        aria-label={t?.('open_menu') || 'Open navigation menu'}
+        className="mobile-dock-add-btn"
+        onClick={onOpenAddTx}
+        aria-label={t?.('add_transaction') || 'Add transaction'}
+        title={t?.('add_transaction') || 'Add transaction'}
       >
-        <motion.div className="dock-icon-wrapper" whileTap={{ scale: 0.88 }}>
-          <MoreVertical size={22} strokeWidth={1.75} className="dock-icon nav-icon-menu" />
-        </motion.div>
-        <span className="dock-label">{t?.('more') || 'More'}</span>
+        <Plus size={24} strokeWidth={2.4} aria-hidden="true" />
+        <span>{t?.('add') || 'Add'}</span>
       </button>
-    </nav>
+    </div>
   );
 });
 MobileBottomNav.displayName = 'MobileBottomNav';
 
-// ── Mobile drawer (slide-in nav for small screens) ──
+// ── Bento-style Extended More Bottom Sheet (mobile & tablet) ──
+const MORE_SHEET_GROUPS = {
+  finance: [
+    { to: '/', icon: HomeIcon, labelKey: 'dashboard', fallback: 'Dashboard', tone: 'lavender', end: true },
+    { to: '/transactions', icon: ArrowLeftRight, labelKey: 'transactions', fallback: 'Transactions', tone: 'lime' },
+    { to: '/accounts', icon: Landmark, labelKey: 'accounts', fallback: 'Accounts', tone: 'teal' },
+    { to: '/budgets', icon: PieChart, labelKey: 'budgets', fallback: 'Budgets', tone: 'amber' },
+    { to: '/goals', icon: Target, labelKey: 'goals', fallback: 'Savings Goals', tone: 'emerald' },
+    { to: '/subscriptions', icon: Repeat, labelKey: 'subscriptions', fallback: 'Subscriptions', tone: 'lavender' },
+  ],
+  analysis: [
+    { to: '/analytics', icon: BarChart3, labelKey: 'analytics', fallback: 'Analytics', tone: 'lavender' },
+    { to: '/reports', icon: FileCheck, labelKey: 'reports', fallback: 'Reports', tone: 'teal' },
+    { to: '/tax', icon: ReceiptText, labelKey: 'tax', fallback: 'Tax Center', tone: 'amber' },
+    { to: '/cashflow', icon: Activity, labelKey: 'cashflow', fallback: 'Forecasting', tone: 'emerald' },
+    { to: '/calculator', icon: CalculatorIcon, labelKey: 'calculator', fallback: 'Calculator', tone: 'lavender' },
+    { to: '/calendar', icon: CalendarIcon, labelKey: 'calendar', fallback: 'Calendar', tone: 'teal' },
+  ],
+};
+
 const MobileDrawer = React.memo(({
   userInfo, formattedBalance, theme, onToggleTheme,
   lang, onLanguageChange, onShowConverter, onShowAlerts, onShowAI,
   urgentAlertsCount, logout, onClose, t
 }) => {
-  // SECURITY/ACCESSIBILITY: the drawer declares `aria-modal="true"` but had no
-  // focus trap, no Escape handler and no focus restoration, so a keyboard or
-  // screen-reader user could tab straight into the page behind it. The trap now
-  // keeps focus inside, closes on Escape, restores focus to the trigger, and
-  // locks background scroll. `isOpen` is hard-coded true because the parent
-  // only mounts this component while the drawer is open, so the hook's lifetime
-  // matches the drawer's exactly.
   const drawerRef = useRef(null);
   useFocusTrap({ isOpen: true, onClose, containerRef: drawerRef });
+  const isDark = theme === 'amoled' || theme === 'dark';
+
+  const getLabel = (item) => {
+    const translated = t?.(item.labelKey);
+    if (item.labelKey === 'reports') return 'Reports';
+    if (item.labelKey === 'wealth') return 'Wealth';
+    return translated && translated !== item.labelKey ? translated : item.fallback;
+  };
 
   return (
     <motion.aside
       ref={drawerRef}
       tabIndex={-1}
-      className="mobile-drawer"
+      className="mobile-drawer bento-more-sheet"
       role="dialog"
-      aria-label="Navigation menu"
+      aria-label="Workspace menu"
       aria-modal="true"
-      initial={{ x: '-100%' }}
-      animate={{ x: 0 }}
-      exit={{ x: '-100%' }}
-      transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-      drag="x"
+      initial={{ y: '100%' }}
+      animate={{ y: 0 }}
+      exit={{ y: '100%' }}
+      transition={{ type: 'spring', stiffness: 360, damping: 34, mass: 0.9 }}
+      drag="y"
       dragDirectionLock
-      dragConstraints={{ left: -340, right: 0 }}
-      dragElastic={{ left: 0.2, right: 0 }}
+      dragConstraints={{ top: 0, bottom: 260 }}
+      dragElastic={{ top: 0, bottom: 0.25 }}
       onDragEnd={(_e, info) => {
-        if (info.offset.x < -60 || info.velocity.x < -300) {
+        if (info.offset.y > 70 || info.velocity.y > 320) {
           onClose();
         }
       }}
     >
-      {/* ── Drawer header ── */}
+      <div className="bento-sheet-handle" aria-hidden="true" />
+
+      {/* ── Sheet header ── */}
       <div className="mobile-drawer-header">
-        <div className="drawer-brand">
-          <div className="brand-icon" aria-hidden="true">
-            <CoinwiseMark size={20} />
-          </div>
-          <span className="brand-name">MyCoinwise</span>
-        </div>
+        <span className="bento-sheet-heading">{t?.('workspace') || 'Workspace'}</span>
         <button
           type="button"
           className="drawer-close-btn ibtn"
@@ -1890,131 +2220,166 @@ const MobileDrawer = React.memo(({
         </button>
       </div>
 
-      {/* ── User card ── */}
-      <div className="drawer-user-card">
-        <div className="user-avatar" style={{ background: userInfo.avatarColor }}>
-          {userInfo.isBase64Avatar ? (
-            <img
-              src={userInfo.avatar}
-              alt=""
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
-          ) : (
-            userInfo.avatar
-          )}
-        </div>
-        <div className="user-info">
-          <p className="u-name">{userInfo.displayName}</p>
-          <p className="u-role">{userInfo.role || (t?.('role_trader') || 'Trader')}</p>
-        </div>
-        <span className="drawer-balance-pill">{formattedBalance}</span>
-      </div>
+      {/* ── Scrollable sheet content ── */}
+      <div className="bento-sheet-scroll">
+        {/* ── Electric Lime User & Balance Hero Card ── */}
+        <NavLink to="/settings" className="drawer-user-card bento-lime-profile" onClick={onClose}>
+          <div className="blp-top">
+            <div className="user-avatar">
+              {userInfo.isBase64Avatar ? (
+                <img
+                  src={userInfo.avatar}
+                  alt=""
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
+                />
+              ) : (
+                userInfo.avatar
+              )}
+            </div>
+            <div className="user-info">
+              <p className="u-name">{userInfo.displayName}</p>
+              <span className="u-role">{userInfo.role || (t?.('role_trader') || 'Trader')}</span>
+            </div>
+            <ChevronRight size={18} className="blp-chevron" aria-hidden="true" />
+          </div>
+          <div className="blp-balance-row">
+            <span className="blp-balance-label">{t?.('available_balance') || 'Available balance'}</span>
+            <strong className="blp-balance-val">{formattedBalance}</strong>
+          </div>
+        </NavLink>
 
-      {/* ── Navigation list ── */}
-      <p className="drawer-section-title">{t?.('navigation') || 'Navigation'}</p>
-      <div className="drawer-nav-list">
-        {NAV_ITEMS.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.to === '/'}
-            onMouseEnter={() => preloadRoute(item.to)}
-            onTouchStart={() => preloadRoute(item.to)}
-            className={({ isActive }) => `drawer-nav-item ${isActive ? 'active' : ''}`}
-            onClick={onClose}
-          >
-            {({ isActive }) => (
-              <>
-                <div className="drawer-nav-icon-box">
-                  <item.icon size={18} style={{ width: 18, height: 18 }} className={`drawer-nav-icon nav-icon-${item.labelKey}`} />
-                </div>
-                <span className="drawer-nav-label">{t?.(item.labelKey) || item.labelKey}</span>
-                {isActive && <div className="drawer-nav-active-indicator" />}
-              </>
+        {/* ── Quick Tools ── */}
+        <p className="bento-sheet-section-title">{t?.('tools') || 'Quick Tools'}</p>
+        <div className="bento-sheet-tools">
+          <button type="button" className="bento-tool-tile bento-tool-tile--peach" onClick={onShowConverter}>
+            <Coins size={19} strokeWidth={2} />
+            <span>{t?.('converter') || 'FX Rates'}</span>
+          </button>
+          <button type="button" className="bento-tool-tile bento-tool-tile--lavender" onClick={onShowAI}>
+            <Sparkles size={19} strokeWidth={2} />
+            <span>{t?.('ai_chat') || 'AI Chat'}</span>
+          </button>
+          <button type="button" className="bento-tool-tile bento-tool-tile--lime" onClick={onShowAlerts}>
+            <Bell size={19} strokeWidth={2} />
+            <span>{t?.('alerts') || 'Alerts'}</span>
+            {urgentAlertsCount > 0 && (
+              <span className="bento-tool-badge" aria-label={`${urgentAlertsCount} ${t?.('urgent') || 'urgent'}`}>
+                {urgentAlertsCount}
+              </span>
             )}
-          </NavLink>
-        ))}
+          </button>
+          <button
+            type="button"
+            className="bento-tool-tile bento-tool-tile--neutral"
+            onClick={onToggleTheme}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {isDark ? <Sun size={19} strokeWidth={2} /> : <Moon size={19} strokeWidth={2} />}
+            <span>{isDark ? (t?.('light_mode') || 'Light mode') : (t?.('dark_mode') || 'Dark mode')}</span>
+          </button>
+        </div>
+
+        {/* ── Financial Management ── */}
+        <p className="bento-sheet-section-title">{t?.('financial_management') || 'Financial Management'}</p>
+        <div className="bento-sheet-nav-grid">
+          {MORE_SHEET_GROUPS.finance.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={Boolean(item.end)}
+              onMouseEnter={() => preloadRoute(item.to)}
+              onTouchStart={() => preloadRoute(item.to)}
+              className={({ isActive }) => `bento-sheet-nav-tile ${isActive ? 'active' : ''}`}
+              onClick={onClose}
+            >
+              <item.icon size={18} strokeWidth={2} className={`bento-tile-ic tone-${item.tone}`} aria-hidden="true" />
+              <span className="bento-sheet-nav-tile-label">{getLabel(item)}</span>
+            </NavLink>
+          ))}
+        </div>
         <NavLink
-          to="/settings"
-          onMouseEnter={() => preloadRoute('/settings')}
-          onTouchStart={() => preloadRoute('/settings')}
-          className={({ isActive }) => `drawer-nav-item ${isActive ? 'active' : ''}`}
+          to="/wealth"
+          onMouseEnter={() => preloadRoute('/wealth')}
+          onTouchStart={() => preloadRoute('/wealth')}
+          className={({ isActive }) => `bento-sheet-row bento-sheet-row-wealth ${isActive ? 'active' : ''}`}
           onClick={onClose}
         >
-          {({ isActive }) => (
-            <>
-              <div className="drawer-nav-icon-box">
-                <Settings size={16} className="drawer-nav-icon nav-icon-settings" />
-              </div>
-              <span className="drawer-nav-label">{t?.('settings') || 'Settings'}</span>
-              {isActive && <div className="drawer-nav-active-indicator" />}
-            </>
-          )}
+          <Briefcase size={18} strokeWidth={2} className="bento-tile-ic tone-amber" aria-hidden="true" />
+          <span>{t?.('wealth_management') || 'Wealth Management'}</span>
+          <ChevronRight size={16} className="bsr-chev" aria-hidden="true" />
         </NavLink>
-      </div>
 
-      {/* ── Tools grid ── */}
-      <p className="drawer-section-title">{t?.('tools') || 'Tools'}</p>
-      <div className="drawer-tools-grid">
-        <button type="button" className="drawer-tool-chip" onClick={onShowConverter}>
-          <Coins size={14} /> {t?.('converter') || 'Converter'}
-        </button>
-        <button type="button" className="drawer-tool-chip" onClick={onShowAI}>
-          <Sparkles size={14} /> {t?.('ai_chat') || 'AI Chat'}
-        </button>
-        <button type="button" className="drawer-tool-chip" onClick={onShowAlerts} style={{ position: 'relative' }}>
-          <Bell size={14} />
-          {t?.('alerts') || 'Alerts'}
-          {urgentAlertsCount > 0 && (
-            <span
-              aria-label={`${urgentAlertsCount} ${t?.('urgent') || 'urgent'}`}
-              style={{
-                position: 'absolute', top: 6, right: 8,
-                width: 16, height: 16, borderRadius: '50%',
-                background: 'var(--danger)', color: '#fff',
-                fontSize: '0.62rem', fontWeight: 700,
-                display: 'flex', alignItems: 'center', justifyContent: 'center'
-              }}
+        {/* ── Analysis & Planning ── */}
+        <p className="bento-sheet-section-title">{t?.('analysis_planning') || 'Analysis & Planning'}</p>
+        <div className="bento-sheet-nav-grid">
+          {MORE_SHEET_GROUPS.analysis.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              onMouseEnter={() => preloadRoute(item.to)}
+              onTouchStart={() => preloadRoute(item.to)}
+              className={({ isActive }) => `bento-sheet-nav-tile ${isActive ? 'active' : ''}`}
+              onClick={onClose}
             >
-              {urgentAlertsCount}
-            </span>
-          )}
-        </button>
-        <button type="button" className="drawer-tool-chip" onClick={onToggleTheme}>
-          {theme === 'amoled' ? <Sun size={14} /> : <Moon size={14} />}
-          {theme === 'amoled' ? (t?.('light') || 'Light') : (t?.('amoled') || 'AMOLED')}
-        </button>
-      </div>
+              <item.icon size={18} strokeWidth={2} className={`bento-tile-ic tone-${item.tone}`} aria-hidden="true" />
+              <span className="bento-sheet-nav-tile-label">{getLabel(item)}</span>
+            </NavLink>
+          ))}
+        </div>
 
-      {/* ── Language selector ── */}
-      <p className="drawer-section-title">{t?.('language') || 'Language'}</p>
-      <div className="drawer-preferences-row">
-        {Object.entries(LANGUAGES || {}).map(([code, info]) => (
-          <button
-            key={code}
-            type="button"
-            className="drawer-pref-btn"
-            onClick={() => { onLanguageChange(code); }}
-            aria-pressed={lang === code}
-            style={lang === code
-              ? { borderColor: 'var(--brand-primary)', color: 'var(--brand-primary)', background: 'var(--nav-active-bg)' }
-              : undefined}
+        {/* ── Preferences ── */}
+        <p className="bento-sheet-section-title">{t?.('preferences') || 'Preferences'}</p>
+        <div className="bento-sheet-rows">
+          <NavLink
+            to="/settings"
+            onMouseEnter={() => preloadRoute('/settings')}
+            onTouchStart={() => preloadRoute('/settings')}
+            className={({ isActive }) => `bento-sheet-row ${isActive ? 'active' : ''}`}
+            onClick={onClose}
           >
-            {info.flag} {info.name.split(' ')[0]}
-          </button>
-        ))}
-      </div>
+            <Settings size={17} strokeWidth={2} aria-hidden="true" />
+            <span>{t?.('settings') || 'Settings'}</span>
+            <ChevronRight size={16} className="bsr-chev" aria-hidden="true" />
+          </NavLink>
+          <NavLink
+            to="/about"
+            onMouseEnter={() => preloadRoute('/about')}
+            onTouchStart={() => preloadRoute('/about')}
+            className={({ isActive }) => `bento-sheet-row ${isActive ? 'active' : ''}`}
+            onClick={onClose}
+          >
+            <Info size={17} strokeWidth={2} aria-hidden="true" />
+            <span>{t?.('about') || 'About Us'}</span>
+            <ChevronRight size={16} className="bsr-chev" aria-hidden="true" />
+          </NavLink>
+        </div>
 
-      {/* ── Logout ── */}
-      <div className="drawer-footer">
-        <button
-          type="button"
-          className="drawer-logout-btn"
-          onClick={() => { logout(); onClose(); }}
-        >
-          <LogOut size={15} />
-          {t?.('logout') || 'Log Out'}
-        </button>
+        {/* ── Language selector ── */}
+        <div className="drawer-preferences-row">
+          {Object.entries(LANGUAGES || {}).map(([code, info]) => (
+            <button
+              key={code}
+              type="button"
+              className="drawer-pref-btn"
+              onClick={() => { onLanguageChange(code); }}
+              aria-pressed={lang === code}
+            >
+              {info.flag} {info.name.split(' ')[0]}
+            </button>
+          ))}
+        </div>
+
+        {/* ── Logout ── */}
+        <div className="drawer-footer">
+          <button
+            type="button"
+            className="drawer-logout-btn"
+            onClick={() => { logout(); onClose(); }}
+          >
+            <LogOut size={16} />
+            {t?.('logout') || 'Log out'}
+          </button>
+        </div>
       </div>
     </motion.aside>
   );

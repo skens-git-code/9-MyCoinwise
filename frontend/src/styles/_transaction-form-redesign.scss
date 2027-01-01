@@ -1,33 +1,37 @@
-/* Transaction entry: scoped tokens keep the form consistent in every theme. */
+/* Transaction entry: scoped tokens aligned with the Bento Grid design system. */
 .transaction-modal {
   --tx-panel: #ffffff;
-  --tx-surface: #f4f7f9;
-  --tx-surface-hover: #eaf0f3;
-  --tx-border: #dbe4e9;
-  --tx-text: #172b3b;
-  --tx-muted: #526879;
-  --tx-accent: #b83245;
-  --tx-accent-soft: #fff0f2;
-  --tx-accent-border: #f2cdd3;
-  --tx-accent-solid: #b83245;
+  --tx-surface: #f4f6f5;
+  --tx-surface-hover: #e9eeeb;
+  --tx-border: #dce2de;
+  --tx-text: #0e110c;
+  --tx-muted: #47524c;
+  --tx-accent: #d61f52;
+  --tx-accent-soft: #fff0f4;
+  --tx-accent-border: #fec2d0;
+  --tx-accent-solid: #e11d48;
+  --tx-accent-ink: #ffffff;
+  --tx-accent-shadow: 0 6px 18px rgba(225, 29, 72, 0.24);
   width: min(620px, calc(100vw - 32px)) !important;
   max-width: 620px !important;
   max-height: min(90dvh, 860px) !important;
   padding: 0 !important;
   border: 1px solid var(--tx-border) !important;
-  border-radius: 24px !important;
+  border-radius: 26px !important;
   background: var(--tx-panel) !important;
-  box-shadow: 0 28px 90px rgba(4, 17, 27, .26), 0 2px 12px rgba(4, 17, 27, .08) !important;
+  box-shadow: 0 28px 90px rgba(14, 17, 12, 0.22), 0 4px 16px rgba(14, 17, 12, 0.08) !important;
   color: var(--tx-text);
   transition: border-color .18s ease, box-shadow .18s ease;
 
   &.type-expense, &.type-income { border-top: 1px solid var(--tx-border) !important; }
 
   &.type-income {
-    --tx-accent: #08745d;
-    --tx-accent-soft: #e8f7f1;
-    --tx-accent-border: #b7e3d3;
-    --tx-accent-solid: #08745d;
+    --tx-accent: #0d7a5f;
+    --tx-accent-soft: #e4f6f1;
+    --tx-accent-border: #9adcc9;
+    --tx-accent-solid: #0d7a5f;
+    --tx-accent-ink: #ffffff;
+    --tx-accent-shadow: 0 6px 18px rgba(13, 122, 95, 0.24);
   }
 }
 
@@ -43,27 +47,31 @@
 
 [data-theme='dark'] .transaction-modal,
 [data-theme='amoled'] .transaction-modal {
-  --tx-panel: #111b24;
-  --tx-surface: #192630;
-  --tx-surface-hover: #22333e;
-  --tx-border: #30424d;
-  --tx-text: #edf4f6;
-  --tx-muted: #a6bac4;
-  --tx-accent: #ff9eaa;
-  --tx-accent-soft: #35232c;
-  --tx-accent-border: #6b3a48;
-  --tx-accent-solid: #b83245;
+  --tx-panel: #151717;
+  --tx-surface: #1c1f1f;
+  --tx-surface-hover: #242929;
+  --tx-border: rgba(255, 255, 255, 0.12);
+  --tx-text: #f8fafc;
+  --tx-muted: #c2cbc7;
+  --tx-accent: #ff6b93;
+  --tx-accent-soft: rgba(255, 107, 147, 0.16);
+  --tx-accent-border: rgba(255, 107, 147, 0.36);
+  --tx-accent-solid: #e11d48;
+  --tx-accent-ink: #ffffff;
+  --tx-accent-shadow: 0 6px 20px rgba(225, 29, 72, 0.30);
 
   &.type-income {
-    --tx-accent: #78ddbc;
-    --tx-accent-soft: #173a35;
-    --tx-accent-border: #316756;
-    --tx-accent-solid: #08745d;
+    --tx-accent: #dafc88;
+    --tx-accent-soft: rgba(59, 169, 144, 0.18);
+    --tx-accent-border: rgba(218, 252, 136, 0.38);
+    --tx-accent-solid: #dafc88;
+    --tx-accent-ink: #0e110c;
+    --tx-accent-shadow: 0 6px 20px rgba(218, 252, 136, 0.24);
   }
 }
 
 .transaction-modal-overlay {
-  background: rgba(3, 12, 18, .68) !important;
+  background: rgba(0, 0, 0, 0.78) !important;
 }
 
 .transaction-modal .transaction-modal-header {
@@ -141,14 +149,14 @@
     color: var(--tx-muted);
     font-size: .88rem;
     font-weight: 700;
-    &.active { color: #fff !important; }
+    &.active { color: var(--tx-accent-ink) !important; }
   }
   .tx-segmented-slider {
     border-radius: 11px;
     transition: background-color .18s ease, box-shadow .18s ease;
     &.expense, &.income {
       background: var(--tx-accent-solid);
-      box-shadow: 0 3px 10px rgba(10, 23, 29, .16);
+      box-shadow: var(--tx-accent-shadow);
     }
   }
 }
@@ -307,13 +315,14 @@
   padding: 16px 24px 20px !important;
   background: var(--tx-panel);
   border-color: var(--tx-border);
-  .btn-secondary, .btn-submit-tx { min-height: 48px; height: auto; border-radius: 12px; }
+  .btn-secondary, .btn-submit-tx { min-height: 48px; height: auto; border-radius: 9999px; }
   .btn-secondary { color: var(--tx-text); background: var(--tx-surface); border: 1px solid var(--tx-border); }
   .btn-submit-tx.expense, .btn-submit-tx.income {
     background: var(--tx-accent-solid);
-    box-shadow: none;
-    color: #fff;
-    &:hover:not(:disabled) { transform: none; filter: brightness(1.08); box-shadow: 0 5px 14px rgba(0, 0, 0, .16); }
+    box-shadow: var(--tx-accent-shadow);
+    color: var(--tx-accent-ink);
+    font-weight: 700;
+    &:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); box-shadow: var(--tx-accent-shadow); }
   }
 }
 .transaction-modal button:focus-visible,

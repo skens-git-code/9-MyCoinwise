@@ -1229,7 +1229,7 @@
 
     .drawer-nav-icon-box {
       background: var(--brand-primary);
-      color: #fff;
+      color: var(--finance-action-ink, #101010);
       box-shadow: 0 0 10px var(--brand-glow);
     }
   }

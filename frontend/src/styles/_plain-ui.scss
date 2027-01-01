@@ -161,7 +161,7 @@ a,
   --text-secondary: #1e293b;
   --text-muted: #475569;
   --text-dim: #64748b;
-  --nav-active-text: #2563eb;
+  --nav-active-text: #101010;
   --nav-active-bg: rgba(37, 99, 235, 0.09);
   --nav-hover-bg: rgba(9, 13, 22, 0.045);
 }
@@ -213,15 +213,15 @@ a,
 [data-theme="light"] .island-sidebar .inav-item.active .inav-icon,
 [data-theme="light"] .mobile-drawer .drawer-nav-item.active,
 [data-theme="light"] .mobile-drawer .drawer-nav-item.active .drawer-nav-label {
-  color: #2563eb !important;
+  color: #0e110c !important;
 }
 
 /* ── AMOLED theme overrides (luminous crisp white on #000) ─── */
 [data-theme="amoled"] .island-brand .brand-name,
 [data-theme="amoled"] .mobile-drawer-header .brand-name,
 [data-theme="amoled"] .island-sidebar .user-info .u-name,
-[data-theme="amoled"] .drawer-user-card .user-info .u-name,
-[data-theme="amoled"] .mobile-drawer .u-name {
+[data-theme="amoled"] .drawer-user-card:not(.bento-lime-profile) .user-info .u-name,
+[data-theme="amoled"] .mobile-drawer:not(.bento-more-sheet) .u-name {
   color: #f8fafc !important;
   background: none !important;
   -webkit-text-fill-color: #f8fafc !important;
@@ -293,97 +293,16 @@ a,
   }
 }
 
-/* ── Navigation icon colors (stable semantic accents) ──────── */
+/* ── Navigation icon colors (unified Bento Design System) ──── */
 .island-sidebar .inav-icon,
 .mobile-drawer .drawer-nav-icon,
 .mobile-bottom-dock .dock-icon {
-  transition: color 0.16s ease, filter 0.16s ease;
-}
-
-/* Assign a distinct color per icon (keep even on active) */
-.island-sidebar .inav-icon.nav-icon-dashboard,
-.mobile-drawer .drawer-nav-icon.nav-icon-dashboard,
-.mobile-bottom-dock .dock-icon.nav-icon-dashboard {
-  color: #3b82f6 !important;
-}
-
-.island-sidebar .inav-icon.nav-icon-transactions,
-.mobile-drawer .drawer-nav-icon.nav-icon-transactions,
-.mobile-bottom-dock .dock-icon.nav-icon-transactions {
-  color: #8b5cf6 !important;
-}
-
-.island-sidebar .inav-icon.nav-icon-calendar,
-.mobile-drawer .drawer-nav-icon.nav-icon-calendar,
-.mobile-bottom-dock .dock-icon.nav-icon-calendar {
-  color: #f59e0b !important;
-}
-
-.island-sidebar .inav-icon.nav-icon-analytics,
-.mobile-drawer .drawer-nav-icon.nav-icon-analytics,
-.mobile-bottom-dock .dock-icon.nav-icon-analytics {
-  color: #06b6d4 !important;
-}
-
-.island-sidebar .inav-icon.nav-icon-calculator,
-.mobile-drawer .drawer-nav-icon.nav-icon-calculator,
-.mobile-bottom-dock .dock-icon.nav-icon-calculator {
-  color: #22c55e !important;
-}
-
-.island-sidebar .inav-icon.nav-icon-accounts,
-.mobile-drawer .drawer-nav-icon.nav-icon-accounts,
-.mobile-bottom-dock .dock-icon.nav-icon-accounts {
-  color: #14b8a6 !important;
-}
-
-.island-sidebar .inav-icon.nav-icon-budgets,
-.mobile-drawer .drawer-nav-icon.nav-icon-budgets,
-.mobile-bottom-dock .dock-icon.nav-icon-budgets {
-  color: #ec4899 !important;
-}
-
-.island-sidebar .inav-icon.nav-icon-goals,
-.mobile-drawer .drawer-nav-icon.nav-icon-goals,
-.mobile-bottom-dock .dock-icon.nav-icon-goals {
-  color: #f97316 !important;
-}
-
-.island-sidebar .inav-icon.nav-icon-subscriptions,
-.mobile-drawer .drawer-nav-icon.nav-icon-subscriptions,
-.mobile-bottom-dock .dock-icon.nav-icon-subscriptions {
-  color: #a855f7 !important;
-}
-
-.island-sidebar .inav-icon.nav-icon-cashflow,
-.mobile-drawer .drawer-nav-icon.nav-icon-cashflow,
-.mobile-bottom-dock .dock-icon.nav-icon-cashflow {
-  color: #10b981 !important;
-}
-
-.island-sidebar .inav-icon.nav-icon-wealth,
-.mobile-drawer .drawer-nav-icon.nav-icon-wealth,
-.mobile-bottom-dock .dock-icon.nav-icon-wealth {
-  color: #eab308 !important;
-}
-
-.island-sidebar .inav-icon.nav-icon-about,
-.mobile-drawer .drawer-nav-icon.nav-icon-about,
-.mobile-bottom-dock .dock-icon.nav-icon-about {
-  color: #64748b !important;
-}
-
-.island-sidebar .inav-icon.nav-icon-settings,
-.mobile-drawer .drawer-nav-icon.nav-icon-settings {
-  color: #6366f1 !important;
+  color: currentColor;
+  transition: color 0.16s ease, transform 0.16s ease;
 }
 
 .island-sidebar .inav-icon.nav-icon-logout {
-  color: #ef4444 !important;
-}
-
-.mobile-bottom-dock .dock-icon.nav-icon-menu {
-  color: #06b6d4 !important;
+  color: var(--finance-expense, #d61f52) !important;
 }
 
 /* ── Calculator history delete button ────────────────────────── */
@@ -918,7 +837,7 @@ a,
 .cashflow-page-wrap .fcb-pill.active {
   border-color: var(--brand-primary);
   background: var(--brand-primary);
-  color: #fff;
+  color: var(--finance-action-ink, #101010);
 }
 
 

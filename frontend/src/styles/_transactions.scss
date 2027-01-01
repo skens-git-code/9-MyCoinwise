@@ -51,13 +51,13 @@
   .ih-badge {
     font-size: 0.74rem;
     font-weight: 700;
-    background: rgba(14, 165, 233, 0.12);
-    color: #0284c7;
+    background: var(--finance-retained-tint);
+    color: var(--finance-retained);
     padding: 3px 10px;
     border-radius: 9999px;
     letter-spacing: 0.02em;
     font-variant-numeric: tabular-nums;
-    border: 1px solid rgba(14, 165, 233, 0.2);
+    border: 1px solid color-mix(in srgb, var(--finance-retained) 28%, transparent);
   }
 }
 
@@ -215,10 +215,10 @@
   }
 
   &.active {
-    background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%) !important;
-    color: #ffffff !important;
+    background: var(--finance-action, #dafc88) !important;
+    color: var(--finance-action-ink, #101010) !important;
     border-color: transparent !important;
-    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35) !important;
+    box-shadow: none !important;
     font-weight: 700;
   }
 }
@@ -265,13 +265,12 @@
       }
 
       &.net {
-        color: #4f46e5;
+        color: var(--finance-retained);
       }
     }
 
-    /* FRESH COLOR FOR TOTAL BALANCE LABEL */
     &.net-label {
-      color: #4f46e5 !important;
+      color: var(--finance-retained) !important;
       font-weight: 800 !important;
       letter-spacing: 0.08em;
     }
@@ -472,14 +471,15 @@
   align-items: center;
   gap: 10px;
   background: var(--glass-2);
-  padding: 10px 14px;
-  border-radius: 12px;
+  padding: 0 14px;
+  min-height: 44px;
+  border-radius: 14px;
   border: 1.5px solid var(--glass-border);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 
   &:focus-within {
-    border-color: #0284c7;
-    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    border-color: var(--finance-action);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--finance-action) 16%, transparent);
   }
 
   .il-search-icon {
@@ -488,17 +488,20 @@
   }
 
   input {
-    background: none;
-    border: none;
-    outline: none;
+    background: transparent !important;
+    border: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+    padding: 10px 0 !important;
     flex: 1;
+    min-width: 0;
     color: var(--text-primary);
     font-size: 0.88rem;
     font-weight: 500;
 
     &::placeholder {
       color: var(--text-muted);
-      opacity: 0.7;
+      opacity: 0.72;
     }
   }
 
@@ -548,8 +551,8 @@
 
     &:focus {
       outline: none;
-      border-color: #0284c7;
-      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15);
+      border-color: var(--finance-action);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--finance-action) 18%, transparent);
     }
   }
 
@@ -667,14 +670,14 @@
   }
 
   &.active {
-    border-color: #0284c7 !important;
-    background: rgba(2, 132, 199, 0.05) !important;
-    box-shadow: 0 0 0 1px #0284c7, 0 4px 16px rgba(2, 132, 199, 0.12) !important;
+    border-color: var(--finance-action) !important;
+    background: color-mix(in srgb, var(--finance-action) 10%, var(--surface-1)) !important;
+    box-shadow: none !important;
   }
 
   &.selected {
-    border-color: #6366f1 !important;
-    background: rgba(99, 102, 241, 0.05) !important;
+    border-color: var(--finance-retained) !important;
+    background: var(--finance-retained-tint) !important;
   }
 
   .il-checkbox-btn {
@@ -690,7 +693,7 @@
     transition: color 0.15s ease;
 
     &:hover {
-      color: #0284c7;
+      color: var(--finance-retained);
     }
   }
 
@@ -744,6 +747,7 @@
 
       .ili-note-snip {
         color: var(--text-secondary);
+        font-style: normal !important;
       }
     }
   }
@@ -1054,5 +1058,238 @@
   }
   to {
     opacity: 1;
+  }
+}
+
+/* ── Unified Mobile Transactions Workspace & Date Grouping ──────── */
+.il-select-all-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.il-count-caption {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--finance-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.il-bulk-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  border: 1px solid var(--bento-card-border);
+  background: var(--finance-surface-elevated);
+  color: var(--finance-text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+
+  &.is-active {
+    background: var(--mcw-lime);
+    color: #101010;
+    border-color: transparent;
+  }
+}
+
+.il-date-header {
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--finance-muted);
+  padding: 10px 4px 2px;
+  margin-top: 4px;
+}
+
+.tx-page .tx-preset-pill {
+  border-radius: 9999px !important;
+  font-weight: 600 !important;
+  background: var(--bento-card) !important;
+  border: 1px solid var(--bento-card-border) !important;
+  color: var(--finance-text-secondary) !important;
+
+  &.active {
+    background: var(--finance-action) !important;
+    color: var(--finance-action-ink) !important;
+    border-color: transparent !important;
+    font-weight: 700 !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  /* Mobile floating header already displays "Transactions" — remove redundant heading, count pill & duplicate +Add */
+  .tx-page .inbox-header .ih-titles,
+  .tx-page .inbox-header .ih-titles h2,
+  .tx-page .inbox-header .ih-badge {
+    display: none !important;
+  }
+
+  .tx-page .inbox-header-actions .tx-add-btn {
+    display: none !important;
+  }
+
+  .tx-page .inbox-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    margin: 0 0 8px 0 !important;
+    padding: 0 !important;
+  }
+
+  .tx-page .inbox-header-actions {
+    width: 100% !important;
+    justify-content: flex-start !important;
+  }
+
+  .tx-page .tx-presets-strip {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch;
+    gap: 8px !important;
+    padding: 2px 2px 6px !important;
+    margin: 0 0 8px 0 !important;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tx-preset-pill {
+      flex: 0 0 auto !important;
+      white-space: nowrap !important;
+    }
+  }
+
+  .tx-page .il-search {
+    border: 1px solid var(--bento-card-border) !important;
+    background: var(--bento-card) !important;
+    box-shadow: none !important;
+  }
+
+  .tx-page .il-search input {
+    border: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  .tx-page .tx-summary-strip {
+    border-radius: 20px !important;
+    border: 1px solid var(--bento-card-border) !important;
+    background: var(--bento-card) !important;
+    box-shadow: none !important;
+    margin-bottom: 10px !important;
+  }
+
+  .tx-page .inbox-list-pane {
+    padding: 12px !important;
+    border-radius: 22px !important;
+    box-shadow: none !important;
+  }
+
+  .tx-page .il-item {
+    border-color: rgba(255, 255, 255, 0.06) !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Vibrant AMOLED income/expense & semantic category icon tones */
+[data-theme='amoled'],
+[data-theme='dark'] {
+  .tx-page .tx-summary-strip .tss-val.income,
+  .tx-page .ili-amount span.income {
+    color: #34d399 !important;
+  }
+
+  .tx-page .tx-summary-strip .tss-val.expense,
+  .tx-page .ili-amount span.expense {
+    color: #fb7185 !important;
+  }
+
+  .tx-page .tx-summary-strip .tss-label.net-label,
+  .tx-page .tx-summary-strip .tss-label-icon.net {
+    color: #a99af5 !important;
+  }
+
+  .tx-page .il-item .ili-icon.cat-lavender {
+    background: rgba(169, 154, 245, 0.14) !important;
+    color: #a99af5 !important;
+    border-color: rgba(169, 154, 245, 0.24) !important;
+  }
+
+  .tx-page .il-item .ili-icon.cat-teal {
+    background: rgba(103, 220, 195, 0.14) !important;
+    color: #67dcc3 !important;
+    border-color: rgba(103, 220, 195, 0.24) !important;
+  }
+
+  .tx-page .il-item .ili-icon.cat-amber {
+    background: rgba(255, 209, 138, 0.14) !important;
+    color: #ffd18a !important;
+    border-color: rgba(255, 209, 138, 0.24) !important;
+  }
+
+  .tx-page .il-item .ili-icon.cat-emerald {
+    background: rgba(52, 211, 153, 0.14) !important;
+    color: #34d399 !important;
+    border-color: rgba(52, 211, 153, 0.24) !important;
+  }
+
+  .tx-page .il-item .ili-icon.cat-rose {
+    background: rgba(251, 113, 133, 0.14) !important;
+    color: #fb7185 !important;
+    border-color: rgba(251, 113, 133, 0.24) !important;
+  }
+}
+
+.tx-page .ili-note-snip {
+  font-style: normal !important;
+}
+
+[data-theme='light'] {
+  .tx-page .il-item .ili-icon.cat-lavender {
+    background: #efecfc !important;
+    color: #5b45c4 !important;
+    border-color: rgba(91, 69, 196, 0.2) !important;
+  }
+
+  .tx-page .il-item .ili-icon.cat-teal {
+    background: #e4f6f1 !important;
+    color: #0d7a5f !important;
+    border-color: rgba(13, 122, 95, 0.2) !important;
+  }
+
+  .tx-page .il-item .ili-icon.cat-amber {
+    background: #fff4df !important;
+    color: #a15200 !important;
+    border-color: rgba(161, 82, 0, 0.2) !important;
+  }
+
+  .tx-page .il-item .ili-icon.cat-emerald {
+    background: #e4f6f1 !important;
+    color: #059669 !important;
+    border-color: rgba(5, 150, 105, 0.2) !important;
+  }
+
+  .tx-page .il-item .ili-icon.cat-rose {
+    background: #fff0f4 !important;
+    color: #d61f52 !important;
+    border-color: rgba(214, 31, 82, 0.2) !important;
+  }
+
+  .tx-page .il-item {
+    border-color: #e5e9e7 !important;
+    box-shadow: none !important;
   }
 }

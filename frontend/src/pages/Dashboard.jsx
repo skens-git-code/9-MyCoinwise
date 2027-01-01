@@ -65,7 +65,31 @@ import { getCurrencySymbol } from '../utils/currencyUtils';
  * ============================================================ */
 
 // ── Pie chart color palette ──
-const PIE_COLORS = ['#00e5c3', '#a78bfa', '#38bdf8', '#ffc13b', '#ff4d79', '#00f0a0', '#60a5fa', '#f472b6'];
+const PIE_COLORS = ['#3BA990', '#8B78E6', '#DAFC88', '#FFD18A', '#FBBF24', '#FF6B93', '#B4A5F5', '#4ADE80'];
+
+// Compact display formatter for oversized donut center total (uses real computed data only).
+const formatCompactTotal = (value, symbol = '') => {
+  const num = Number(value) || 0;
+  const abs = Math.abs(num);
+  const sign = num < 0 ? '-' : '';
+  if (abs >= 1_000_000) return `${sign}${symbol}${(abs / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (abs >= 1_000) return `${sign}${symbol}${(abs / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
+  return `${sign}${symbol}${Math.round(abs).toLocaleString()}`;
+};
+
+// Reference-inspired rounded purple bar with electric lime top cap.
+const LimeCappedBar = (props) => {
+  const { x, y, width, height } = props;
+  if (!Number.isFinite(width) || !Number.isFinite(height) || height <= 0) return null;
+  const r = Math.min(10, width / 2, height / 2);
+  const capHeight = Math.min(6, Math.max(3, height * 0.14));
+  return (
+    <g>
+      <rect x={x} y={y} width={width} height={height} rx={r} ry={r} fill="#8B78E6" />
+      <rect x={x} y={y} width={width} height={capHeight} rx={Math.min(capHeight / 2, r)} ry={Math.min(capHeight / 2, r)} fill="#DAFC88" />
+    </g>
+  );
+};
 
 // ── Default category suggestions (union with user's actual categories) ──
 const DEFAULT_CATEGORIES = [
@@ -1532,19 +1556,6 @@ export default function Dashboard() {
   const negativeTextColor = isDark ? '#ff4d79' : '#e11d48';
   const chartMutedColor = isDark ? '#b8c4d4' : '#475569';
   const chartGridColor = isDark ? 'rgba(255, 255, 255, 0.10)' : '#e2e8f0';
-  const balanceTrendColor = rawBalance >= 0
-    ? positiveTextColor
-    : negativeTextColor;
-
-  // ── Chart tooltip style (dark / light aware) ──
-  const tooltipStyle = useMemo(() => ({
-    backgroundColor: isDark ? 'rgba(5, 5, 7, 0.98)' : 'rgba(255, 255, 255, 0.98)',
-    border: `1px solid ${isDark ? 'rgba(0, 240, 160, 0.34)' : 'rgba(37, 99, 235, 0.24)'}`,
-    borderRadius: 12,
-    color: isDark ? '#f8fafc' : '#090d16',
-    boxShadow: isDark ? '0 12px 36px rgba(0,0,0,0.85)' : '0 8px 24px rgba(9,13,22,0.12)',
-    backdropFilter: 'blur(12px)',
-  }), [isDark]);
 
   // ── Stable SVG gradient ids for each chart ──
   const gInId = useStableId('gIn');
@@ -1556,74 +1567,6 @@ export default function Dashboard() {
   // flex parents (especially on mobile where min-height is removed). ──
   const SPENDING_CHART_HEIGHT = 260;
   const NETWORTH_CHART_HEIGHT = 180;
-
-  // ── Custom pie chart label with clean leader lines (outside labels) ──
-  const renderCustomizedPieLabel = useCallback(
-    ({ cx, cy, midAngle, outerRadius, percent, index, name }) => {
-      // Hide leader lines for tiny slices (< 2.5%) to prevent overlapping clutter
-      if ((percent || 0) < 0.025) return null;
-
-      const RADIAN = Math.PI / 180;
-      const cos = Math.cos(-midAngle * RADIAN);
-      const sin = Math.sin(-midAngle * RADIAN);
-
-      // 1. Point on outer circumference of donut slice
-      const sx = cx + (outerRadius + 4) * cos;
-      const sy = cy + (outerRadius + 4) * sin;
-
-      // 2. Inflection elbow point
-      const mx = cx + (outerRadius + 18) * cos;
-      const my = cy + (outerRadius + 18) * sin;
-
-      // 3. Horizontal shelf extension
-      const isRight = cos >= 0;
-      const ex = mx + (isRight ? 18 : -18);
-      const ey = my;
-
-      const sliceColor = PIE_COLORS[index % PIE_COLORS.length];
-      const pctStr = `${Math.round(percent * 100)}%`;
-      const rawName = String(name || '');
-      const displayName = rawName.length > 10 ? `${rawName.slice(0, 9)}…` : rawName;
-
-      return (
-        <g className="pie-leader-label" style={{ pointerEvents: 'none' }}>
-          {/* Inflection leader polyline */}
-          <polyline
-            points={`${sx},${sy} ${mx},${my} ${ex},${ey}`}
-            stroke={sliceColor}
-            strokeWidth={1.5}
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            opacity={0.88}
-          />
-          {/* Terminal anchor dot */}
-          <circle cx={ex} cy={ey} r={2.5} fill={sliceColor} />
-
-          {/* Outside label: Category Name + Percentage */}
-          <text
-            x={ex + (isRight ? 5 : -5)}
-            y={ey}
-            textAnchor={isRight ? 'start' : 'end'}
-            dominantBaseline="central"
-            fill={isDark ? '#f8fafc' : '#090d16'}
-            style={{
-              fontSize: '11px',
-              fontWeight: 700,
-              fontFamily: 'inherit',
-              letterSpacing: '-0.01em',
-            }}
-          >
-            <tspan fontWeight="700">{displayName}</tspan>
-            <tspan fill={sliceColor} fontWeight="800" dx="4">
-              {pctStr}
-            </tspan>
-          </text>
-        </g>
-      );
-    },
-    [isDark]
-  );
 
   /* ============================================================
    * Event Handlers
@@ -2564,21 +2507,11 @@ export default function Dashboard() {
             <motion.div variants={CARD_VARIANTS} className="bento-tile bento-expense-spikes bento-spikes glass" style={{ width: '100%', boxSizing: 'border-box' }}>
               <div className="bt-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <h3 className="heading-accent" style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>
+                  <h3 className="heading-accent" style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#f5f7f6' }}>
                     Expense Spikes
                   </h3>
-                  <span
-                    style={{
-                      fontSize: '0.7rem',
-                      fontWeight: 700,
-                      padding: '2px 8px',
-                      borderRadius: 9999,
-                      background: isDark ? 'rgba(255, 77, 121, 0.14)' : 'rgba(225, 29, 72, 0.10)',
-                      color: negativeTextColor,
-                      border: isDark ? '1px solid rgba(255, 77, 121, 0.30)' : '1px solid rgba(225, 29, 72, 0.24)',
-                    }}
-                  >
-                    Spikes
+                  <span className="bento-pill-peach">
+                    Performance
                   </span>
                 </div>
               </div>
@@ -2591,10 +2524,10 @@ export default function Dashboard() {
                 {expenseSpikesData.length > 0 && expenseSpikesData.some((d) => d.amount > 0) ? (
                   <ResponsiveContainer width="100%" height={160}>
                     <BarChart data={expenseSpikesData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={chartGridColor} vertical={false} />
-                      <XAxis dataKey="name" tick={{ fill: chartMutedColor, fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255, 255, 255, 0.10)" vertical={false} />
+                      <XAxis dataKey="name" tick={{ fill: '#b5bfb9', fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} />
                       <YAxis
-                        tick={{ fill: chartMutedColor, fontSize: 9, fontWeight: 600 }}
+                        tick={{ fill: '#b5bfb9', fontSize: 9, fontWeight: 600 }}
                         axisLine={false}
                         tickLine={false}
                         width={35}
@@ -2606,22 +2539,23 @@ export default function Dashboard() {
                         }}
                       />
                       <Tooltip
+                        cursor={{ fill: 'rgba(255, 255, 255, 0.05)', radius: 8 }}
                         contentStyle={{
-                          background: isDark ? 'rgba(5, 5, 7, 0.96)' : 'rgba(255, 255, 255, 0.98)',
-                          borderRadius: 10,
-                          color: isDark ? '#f8fafc' : '#090d16',
-                          border: isDark ? '1px solid rgba(255, 77, 121, 0.32)' : '1px solid rgba(225, 29, 72, 0.24)',
-                          fontSize: '0.78rem',
-                          padding: '6px 10px',
+                          background: '#151717',
+                          borderRadius: 12,
+                          color: '#f8fafc',
+                          border: '1px solid rgba(218, 252, 136, 0.36)',
+                          fontSize: '0.8rem',
+                          padding: '8px 12px',
                         }}
                         formatter={(val) => [formatCurrencyText(val, safeFmt, currencySymbol), 'Expense']}
                       />
                       <Bar
                         dataKey="amount"
-                        fill={negativeTextColor}
-                        radius={[6, 6, 0, 0]}
-                        barSize={24}
-                        maxBarSize={32}
+                        fill="#8b6df0"
+                        shape={<LimeCappedBar />}
+                        barSize={30}
+                        maxBarSize={42}
                         isAnimationActive={!prefersReducedMotion}
                       />
                     </BarChart>
@@ -2649,10 +2583,24 @@ export default function Dashboard() {
             {/* Net Worth Over Time Chart */}
             <motion.div variants={CARD_VARIANTS} className="bento-tile bento-networth glass">
               <div className="bt-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                <h3 className="heading-accent" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>
+                <h3
+                  className="heading-accent"
+                  style={{
+                    margin: 0,
+                    fontSize: '1.08rem',
+                    fontWeight: 800,
+                    color: '#101010',
+                    WebkitTextFillColor: '#101010',
+                    background: 'none',
+                    borderLeft: 0,
+                    paddingLeft: 0,
+                  }}
+                >
                   Balance history
                 </h3>
-                <LineChart size={16} className="bt-icon-muted" aria-hidden="true" style={{ color: chartMutedColor }} />
+                <span className="bento-lime-pill">
+                  <LineChart size={12} aria-hidden="true" /> History
+                </span>
               </div>
 
               {isNetWorthFlat ? (
@@ -2675,15 +2623,15 @@ export default function Dashboard() {
                     <AreaChart data={netWorthData} margin={{ top: 5, right: 8, left: -5, bottom: 0 }}>
                       <defs>
                         <linearGradient id={gNWId} x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor={balanceTrendColor} stopOpacity={isDark ? 0.28 : 0.2} />
-                          <stop offset="95%" stopColor={balanceTrendColor} stopOpacity={0} />
+                          <stop offset="5%" stopColor="#0d7a5f" stopOpacity={0.28} />
+                          <stop offset="95%" stopColor="#0d7a5f" stopOpacity={0} />
                         </linearGradient>
                       </defs>
-                      <XAxis dataKey="name" tick={{ fill: chartMutedColor, fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} />
+                      <XAxis dataKey="name" tick={{ fill: '#2f3822', fontSize: 10, fontWeight: 700 }} axisLine={false} tickLine={false} />
                       <YAxis
                         domain={netWorthYAxisConfig.domain}
                         ticks={netWorthYAxisConfig.ticks}
-                        tick={{ fill: chartMutedColor, fontSize: 10, fontWeight: 600 }}
+                        tick={{ fill: '#2f3822', fontSize: 10, fontWeight: 700 }}
                         axisLine={false}
                         tickLine={false}
                         width={40}
@@ -2699,7 +2647,14 @@ export default function Dashboard() {
                         }}
                       />
                       <Tooltip
-                        contentStyle={tooltipStyle}
+                        contentStyle={{
+                          background: '#151717',
+                          color: '#DAFC88',
+                          border: '1px solid rgba(14, 17, 12, 0.25)',
+                          borderRadius: 12,
+                          fontSize: '0.8rem',
+                          fontWeight: 700,
+                        }}
                         formatter={(val) => formatCurrencyText(val, safeFmt, currencySymbol)}
                       />
                       <Area
@@ -2709,11 +2664,11 @@ export default function Dashboard() {
                         animationEasing="ease-out"
                         type="monotone"
                         dataKey="balance"
-                        stroke={balanceTrendColor}
+                        stroke="#0e110c"
                         fill={`url(#${gNWId})`}
-                        strokeWidth={2}
-                        dot={{ r: 2 }}
-                        activeDot={{ r: 5 }}
+                        strokeWidth={2.5}
+                        dot={{ r: 3, fill: '#0e110c', strokeWidth: 0 }}
+                        activeDot={{ r: 6, fill: '#7755e0', stroke: '#ffffff', strokeWidth: 2 }}
                       />
                     </AreaChart>
                   </ResponsiveContainer>
@@ -3161,24 +3116,12 @@ export default function Dashboard() {
             <motion.div variants={CARD_VARIANTS} className="bento-tile bento-pie glass">
               <div className="bt-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span className="bento-pill-lime">
+                    Expenses
+                  </span>
                   <h3 className="heading-accent" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>
                     {tr('breakdown', 'Breakdown')}
                   </h3>
-                  {pieTotal > 0 && (
-                    <span
-                      style={{
-                        fontSize: '0.72rem',
-                        fontWeight: 700,
-                        padding: '2px 8px',
-                        borderRadius: 999,
-                        background: 'var(--finance-expense-tint)',
-                        color: negativeTextColor,
-                        border: `1px solid ${isDark ? 'rgba(255, 77, 121, 0.32)' : 'rgba(225, 29, 72, 0.24)'}`,
-                      }}
-                    >
-                      {formatCurrencyText(pieTotal, safeFmt, currencySymbol)}
-                    </span>
-                  )}
                   {categoryFilter !== 'all' && (
                     <button
                       type="button"
@@ -3189,11 +3132,11 @@ export default function Dashboard() {
                       style={{
                         fontSize: '0.68rem',
                         fontWeight: 700,
-                        padding: '2px 7px',
+                        padding: '3px 9px',
                         borderRadius: 999,
-                        background: 'var(--finance-category-tint)',
-                        color: 'var(--finance-category)',
-                        border: `1px solid ${isDark ? 'rgba(183, 148, 255, 0.36)' : 'rgba(109, 40, 217, 0.28)'}`,
+                        background: 'var(--finance-retained-tint)',
+                        color: 'var(--finance-retained)',
+                        border: '1px solid color-mix(in srgb, var(--finance-retained) 40%, transparent)',
                         cursor: 'pointer',
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -3212,7 +3155,7 @@ export default function Dashboard() {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 4,
-                      color: chartMutedColor,
+                      color: 'var(--finance-muted)',
                       textDecoration: 'none',
                     }}
                     className="hover-brand"
@@ -3227,93 +3170,106 @@ export default function Dashboard() {
                 className="bt-pie-wrap"
                 role="img"
                 aria-label="Category spending breakdown chart"
-                style={{ height: 270, minHeight: 250, position: 'relative', overflow: 'visible' }}
+                style={{ minHeight: 230, position: 'relative', overflow: 'visible' }}
               >
                 {pieData.length > 0 ? (
                   <>
-                    <ResponsiveContainer width="100%" height={270} minWidth={1} minHeight={250}>
-                      <PieChart margin={{ top: 14, right: 62, bottom: 14, left: 62 }}>
-                        <Pie
-                          isAnimationActive={!prefersReducedMotion && !loading}
-                          animationBegin={100}
-                          animationDuration={900}
-                          animationEasing="ease-out"
-                          data={pieData}
-                          cx="50%"
-                          cy="44%"
-                          startAngle={90}
-                          endAngle={-270}
-                          innerRadius="44%"
-                          outerRadius="64%"
-                          paddingAngle={pieData.length > 1 ? 4 : 0}
-                          cornerRadius={pieData.length > 1 ? 5 : 0}
-                          dataKey="value"
-                          nameKey="name"
-                          stroke={pieData.length > 1 ? (isDark ? "#050507" : "#ffffff") : "none"}
-                          strokeWidth={pieData.length > 1 ? 2.5 : 0}
-                          label={renderCustomizedPieLabel}
-                          labelLine={false}
-                          onMouseEnter={(_, index) => setHoveredPieIndex(index)}
-                          onMouseLeave={() => setHoveredPieIndex(null)}
-                          onClick={(entry) => {
-                            const catName = entry?.name;
-                            if (catName) {
-                              setCategoryFilter((prev) => (prev.toLowerCase() === catName.toLowerCase() ? 'all' : catName));
-                            }
-                          }}
-                          style={{ cursor: 'pointer' }}
-                        >
-                          {pieData.map((entry, i) => (
-                            <Cell
-                              key={`cell-${String(entry.name || i).replace(/\s+/g, '-')}-${i}`}
-                              fill={PIE_COLORS[i % PIE_COLORS.length]}
-                            />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          contentStyle={tooltipStyle}
-                          formatter={(val, name) => {
-                            const amount = Number(val) || 0;
-                            const rawPct = pieTotal > 0 ? (amount / pieTotal) * 100 : 0;
-                            const pct = rawPct > 0 && rawPct < 0.1 ? '<0.1' : rawPct.toFixed(1);
-                            return [`${formatCurrencyText(amount, safeFmt, currencySymbol)} (${pct}%)`, name];
-                          }}
-                        />
-                        <Legend
-                          verticalAlign="bottom"
-                          iconType="circle"
-                          iconSize={8}
-                          wrapperStyle={{ fontSize: '0.74rem', fontWeight: 600, paddingTop: 6, lineHeight: '1.4', cursor: 'pointer' }}
-                          onClick={(e) => {
-                            const catName = e?.value;
-                            if (catName) {
-                              setCategoryFilter((prev) => (prev.toLowerCase() === catName.toLowerCase() ? 'all' : catName));
-                            }
-                          }}
-                          formatter={(value) => {
-                            const item = pieData.find((p) => p.name === value);
-                            let pct = '';
-                            if (item && pieTotal > 0) {
-                              const rawPct = (item.value / pieTotal) * 100;
-                              if (rawPct > 0 && rawPct < 1) {
-                                pct = ' (<1%)';
-                              } else {
-                                pct = ` (${Math.round(rawPct)}%)`;
+                    <div className="bento-donut-stage">
+                      <ResponsiveContainer width="100%" height={230} minWidth={1} minHeight={220}>
+                        <PieChart>
+                          <Pie
+                            isAnimationActive={!prefersReducedMotion && !loading}
+                            animationBegin={80}
+                            animationDuration={850}
+                            animationEasing="ease-out"
+                            data={pieData}
+                            cx="50%"
+                            cy="50%"
+                            startAngle={90}
+                            endAngle={-270}
+                            innerRadius="66%"
+                            outerRadius="86%"
+                            paddingAngle={pieData.length > 1 ? 6 : 0}
+                            cornerRadius={12}
+                            dataKey="value"
+                            nameKey="name"
+                            stroke="none"
+                            onMouseEnter={(_, index) => setHoveredPieIndex(index)}
+                            onMouseLeave={() => setHoveredPieIndex(null)}
+                            onClick={(entry) => {
+                              const catName = entry?.name;
+                              if (catName) {
+                                setCategoryFilter((prev) => (prev.toLowerCase() === catName.toLowerCase() ? 'all' : catName));
                               }
-                            }
-                            const isSelected = categoryFilter.toLowerCase() === String(value || '').toLowerCase();
-                            return (
-                              <span style={{
-                                color: isSelected ? 'var(--brand-primary, #6366f1)' : 'var(--text-secondary)',
-                                fontWeight: isSelected ? 700 : 600,
-                              }}>
-                                {value}{pct}
-                              </span>
-                            );
-                          }}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
+                            }}
+                            style={{ cursor: 'pointer' }}
+                          >
+                            {pieData.map((entry, i) => (
+                              <Cell
+                                key={`cell-${String(entry.name || i).replace(/\s+/g, '-')}-${i}`}
+                                fill={PIE_COLORS[i % PIE_COLORS.length]}
+                              />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            contentStyle={{
+                              background: '#0c0e0e',
+                              color: '#f5f7f6',
+                              border: '1px solid rgba(212, 255, 114, 0.32)',
+                              borderRadius: 12,
+                              fontSize: '0.8rem',
+                              fontWeight: 600,
+                            }}
+                            formatter={(val, name) => {
+                              const amount = Number(val) || 0;
+                              const rawPct = pieTotal > 0 ? (amount / pieTotal) * 100 : 0;
+                              const pct = rawPct > 0 && rawPct < 0.1 ? '<0.1' : rawPct.toFixed(1);
+                              return [`${formatCurrencyText(amount, safeFmt, currencySymbol)} (${pct}%)`, name];
+                            }}
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
+                      <div className="bento-donut-center" aria-hidden="true">
+                        <span className="bdc-eyebrow">Total spent</span>
+                        <strong className="bdc-total">{formatCompactTotal(pieTotal, currencySymbol)}</strong>
+                        <span className="bdc-count">{pieData.length} {pieData.length === 1 ? 'category' : 'categories'}</span>
+                      </div>
+                    </div>
+
+                    <div className="bento-donut-legend" role="list" aria-label="Expense categories">
+                      {pieData.slice(0, 6).map((item, i) => {
+                        const rawPct = pieTotal > 0 ? (item.value / pieTotal) * 100 : 0;
+                        const pct = Math.round(rawPct);
+                        const barWidth = Math.max(pct > 0 ? 3 : 0, Math.min(100, rawPct));
+                        const isSelected = categoryFilter.toLowerCase() === String(item.name || '').toLowerCase();
+                        const segColor = PIE_COLORS[i % PIE_COLORS.length];
+                        return (
+                          <button
+                            key={`legend-${item.name}-${i}`}
+                            type="button"
+                            role="listitem"
+                            className={`bento-donut-legend-row ${isSelected ? 'is-active' : ''}`}
+                            onClick={() => setCategoryFilter((prev) => (prev.toLowerCase() === String(item.name || '').toLowerCase() ? 'all' : item.name))}
+                          >
+                            <div className="bdl-top">
+                              <span className="bdl-dot" style={{ background: segColor }} aria-hidden="true" />
+                              <span className="bdl-name">{item.name}</span>
+                              <span className="bdl-amt">{formatCurrencyText(item.value, safeFmt, currencySymbol)}</span>
+                              <span className="bdl-pct">{pct === 0 && item.value > 0 ? '<1%' : `${pct}%`}</span>
+                            </div>
+                            <span className="bdl-track" aria-hidden="true">
+                              <span className="bdl-fill" style={{ width: `${barWidth}%`, background: segColor }} />
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {pieData[0]?.name && (
+                      <div className="bento-donut-footer">
+                        <span className="bdf-label">Highest expense category</span>
+                        <strong className="bdf-val">{pieData[0].name}</strong>
+                      </div>
+                    )}
                   </>
                 ) : (
                   <div className="bento-empty">

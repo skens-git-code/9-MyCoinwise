@@ -652,23 +652,15 @@ a:focus:not(:focus-visible),
   animation: glowPulse 3s ease-in-out infinite;
 }
 
-/* Heading accent — left border with gradient text */
+/* Heading accent — crisp readable heading with no gradient text masking */
 .heading-accent {
-  border-left: 2px solid var(--brand-primary);
-  padding-left: 10px;
+  border-left: 0;
+  padding-left: 0;
   display: inline-block;
   max-width: 100%;
-  color: var(--text-primary);
-}
-
-@supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  .heading-accent {
-    background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
-  }
+  color: inherit;
+  background: none;
+  -webkit-text-fill-color: currentColor;
 }
 
 /* Gradient text */
@@ -881,7 +873,7 @@ a:focus:not(:focus-visible),
       height: 34px;
       border-radius: 50%;
       background: var(--brand-primary);
-      color: white;
+      color: var(--finance-action-ink, #101010);
       border: none;
       display: flex;
       align-items: center;

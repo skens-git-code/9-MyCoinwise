@@ -696,32 +696,27 @@ export default function Reports() {
       <div className="reports-page-wrap">
 
         {/* ============ Header (hidden on print) ============ */}
-        <header className="island-header glass-sm no-print" style={{ marginBottom: '1.25rem' }}>
-          <div className="ih-left">
-            <div className="ih-titles">
-              <h1 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <FileCheck className="text-brand" size={24} aria-hidden />
-                {tr('reports_statements_title', COPY.pageTitle)}
-              </h1>
-              <p>{tr('reports_statements_sub', COPY.pageSubtitle)}</p>
-            </div>
+        <header className="reports-hero-header no-print">
+          <div className="rh-titles">
+            <h1>
+              <FileCheck size={26} style={{ color: 'var(--finance-positive)' }} aria-hidden="true" />
+              {tr('reports_statements_title', COPY.pageTitle)}
+            </h1>
+            <p>{tr('reports_statements_sub', COPY.pageSubtitle)}</p>
           </div>
 
-          <div className="inbox-header-actions" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <button type="button" className="btn-secondary" onClick={handlePrint}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem' }}>
-              <Printer size={15} /> <span>{tr('print', COPY.printLabel)}</span>
-            </button>
-
-            <button type="button" className="btn-secondary" onClick={handleDownloadExcel} disabled={isExportingExcel}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem' }}>
-              <FileSpreadsheet size={15} />
+          <div className="rh-actions">
+            <button type="button" className="btn-secondary" onClick={handleDownloadExcel} disabled={isExportingExcel}>
+              <FileSpreadsheet size={15} aria-hidden="true" />
               <span>{isExportingExcel ? COPY.exportInProgress : tr('excel', COPY.excelLabel)}</span>
             </button>
 
-            <button type="button" className="btn-secondary" onClick={handleDownloadCSV}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem' }}>
-              <FileCode size={15} /> <span>{tr('csv', COPY.csvLabel)}</span>
+            <button type="button" className="btn-secondary" onClick={handleDownloadCSV}>
+              <FileCode size={15} aria-hidden="true" /> <span>{tr('csv', COPY.csvLabel)}</span>
+            </button>
+
+            <button type="button" className="btn-secondary" onClick={handlePrint}>
+              <Printer size={15} aria-hidden="true" /> <span>{tr('print', COPY.printLabel)}</span>
             </button>
 
             <motion.button
@@ -731,9 +726,8 @@ export default function Reports() {
               className="btn-primary"
               onClick={handleDownloadPDF}
               disabled={isExportingPDF || (contextLoading && transactions.length === 0)}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', padding: '9px 18px' }}
             >
-              <Download size={16} />
+              <Download size={16} aria-hidden="true" />
               <span>
                 {isExportingPDF
                   ? tr('generating_pdf', COPY.exportPDFInProgress)
@@ -743,69 +737,112 @@ export default function Reports() {
           </div>
         </header>
 
-        {/* ============ Config strip (hidden on print) ============ */}
-        <div
-          className="reports-config-card glass no-print"
-          style={{
-            marginBottom: '1.25rem',
-            padding: '20px 24px',
-            background: 'var(--surface-1)',
-            borderRadius: '16px',
-            border: '1px solid var(--glass-border)',
-            boxShadow: 'var(--glass-shadow)',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: '24px',
-          }}
-        >
-          {/* Left Column: Report Type & Account */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div>
-              <label style={labelStyle}>{tr('statement_type', 'Report Type')}</label>
-              <div
-                className="tx-presets-strip"
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-                  gap: '6px',
-                  marginTop: '6px',
-                }}
-              >
+        {/* ============ Expressive Bento Summary Strip (hidden on print) ============ */}
+        <section className="reports-bento-summary no-print" aria-label="Statement financial summary">
+          <div className="reports-kpi-card is-lime">
+            <span className="rkc-label">Opening balance</span>
+            <strong className="rkc-value">
+              {symbol}{fromCents(openingCents).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </strong>
+            <span className="rkc-meta">{selectedAccountName}</span>
+          </div>
+
+          <div className="reports-kpi-card is-lavender">
+            <span className="rkc-label">Net movement</span>
+            <strong className="rkc-value">
+              {summaryMetrics.netCents >= 0 ? '+' : '-'}
+              {symbol}{Math.abs(fromCents(summaryMetrics.netCents)).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </strong>
+            <span className="rkc-meta">
+              <span className="rkc-chip">+{symbol}{fromCents(summaryMetrics.incomeCents).toLocaleString(locale, { maximumFractionDigits: 0 })}</span>
+              <span className="rkc-chip">-{symbol}{fromCents(summaryMetrics.expenseCents).toLocaleString(locale, { maximumFractionDigits: 0 })}</span>
+            </span>
+          </div>
+
+          <div className="reports-kpi-card is-peach">
+            <span className="rkc-label">Closing balance</span>
+            <strong className="rkc-value">
+              {closingCents < 0 ? '-' : ''}
+              {symbol}{Math.abs(fromCents(closingCents)).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </strong>
+            <span className="rkc-meta">{filteredTransactions.length} {filteredTransactions.length === 1 ? 'entry' : 'entries'} in period</span>
+          </div>
+        </section>
+
+        {/* ============ Split-Panel Reporting Workspace ============ */}
+        <div className="reports-workspace-grid">
+          {/* Left Panel: Configuration */}
+          <aside className="reports-config-card no-print" aria-label="Report configuration">
+            <h2 className="rc-heading">Report configuration</h2>
+
+            <div className="rc-section">
+              <span className="rc-label">{tr('statement_type', 'Report Type')}</span>
+              <div className="rc-type-list" role="group" aria-label="Report Type">
                 {STATEMENT_TYPES.map((st) => (
                   <button
                     key={st.id}
                     type="button"
-                    role="button"
-                    className={`tx-preset-pill ${statementType === st.id ? 'active' : ''}`}
+                    className={`rc-pill ${statementType === st.id ? 'active' : ''}`}
+                    aria-pressed={statementType === st.id}
                     onClick={() => setStatementType(st.id)}
                     title={st.desc}
-                    style={{
-                      fontSize: '0.8rem',
-                      padding: '7px 12px',
-                      textAlign: 'center',
-                      justifyContent: 'center',
-                      borderRadius: '8px',
-                      background: statementType === st.id ? undefined : 'var(--surface-2)',
-                      color: statementType === st.id ? '#ffffff' : 'var(--text-secondary)',
-                      border: `1px solid ${statementType === st.id ? 'transparent' : 'var(--glass-border)'}`,
-                      fontWeight: statementType === st.id ? 700 : 500,
-                    }}
                   >
-                    {st.label}
+                    <span>{st.label}</span>
                   </button>
                 ))}
               </div>
             </div>
 
-            <div>
-              <label style={labelStyle}>{tr('account_filter', 'Account Scope')}</label>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
-                <Landmark size={15} style={{ color: 'var(--text-muted)', flexShrink: 0 }} aria-hidden />
+            <div className="rc-section">
+              <span className="rc-label">{tr('period', 'Statement Period')}</span>
+              <div className="rc-period-grid" role="group" aria-label="Statement Period">
+                {PERIOD_PRESETS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`rc-pill is-centered ${periodPreset === p.id ? 'active' : ''}`}
+                    aria-pressed={periodPreset === p.id}
+                    onClick={() => setPeriodPreset(p.id)}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+
+              {periodPreset === 'custom' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '6px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--finance-muted)', minWidth: '36px' }}>From</span>
+                    <input
+                      type="date"
+                      value={customStartDate}
+                      onChange={(e) => setCustomStartDate(e.target.value)}
+                      aria-label={tr('custom_start_date', 'Custom start date')}
+                      style={{ ...dateInputStyle, flex: 1 }}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--finance-muted)', minWidth: '36px' }}>To</span>
+                    <input
+                      type="date"
+                      value={customEndDate}
+                      onChange={(e) => setCustomEndDate(e.target.value)}
+                      aria-label={tr('custom_end_date', 'Custom end date')}
+                      style={{ ...dateInputStyle, flex: 1 }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="rc-section">
+              <span className="rc-label">{tr('account_filter', 'Account Scope')}</span>
+              <div className="rc-select-wrap">
+                <Landmark size={15} aria-hidden="true" />
                 <select
                   value={selectedAccountId}
                   onChange={(e) => setSelectedAccountId(e.target.value)}
                   aria-label={tr('account_filter', 'Account filter')}
-                  style={{ ...selectStyle, width: '100%' }}
                 >
                   <option value="all">{tr('all_accounts', COPY.defaultAccountScope)}</option>
                   {accounts.map((acc) => {
@@ -819,70 +856,10 @@ export default function Reports() {
                 </select>
               </div>
             </div>
-          </div>
 
-          {/* Right Column: Statement Period & Elements */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div>
-              <label style={labelStyle}>{tr('period', 'Statement Period')}</label>
-              <div
-                className="tx-presets-strip"
-                style={{
-                  display: 'flex',
-                  gap: '6px',
-                  flexWrap: 'wrap',
-                  marginTop: '6px',
-                }}
-              >
-                {PERIOD_PRESETS.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className={`tx-preset-pill ${periodPreset === p.id ? 'active' : ''}`}
-                    onClick={() => setPeriodPreset(p.id)}
-                    style={{
-                      fontSize: '0.8rem',
-                      padding: '6px 14px',
-                      borderRadius: '8px',
-                      background: periodPreset === p.id ? undefined : 'var(--surface-2)',
-                      color: periodPreset === p.id ? '#ffffff' : 'var(--text-secondary)',
-                      border: `1px solid ${periodPreset === p.id ? 'transparent' : 'var(--glass-border)'}`,
-                    }}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-
-              {periodPreset === 'custom' && (
-                <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap', marginTop: '10px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>From:</span>
-                    <input
-                      type="date"
-                      value={customStartDate}
-                      onChange={(e) => setCustomStartDate(e.target.value)}
-                      aria-label={tr('custom_start_date', 'Custom start date')}
-                      style={dateInputStyle}
-                    />
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>To:</span>
-                    <input
-                      type="date"
-                      value={customEndDate}
-                      onChange={(e) => setCustomEndDate(e.target.value)}
-                      aria-label={tr('custom_end_date', 'Custom end date')}
-                      style={dateInputStyle}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div>
-              <label style={labelStyle}>{tr('options', 'Statement Elements')}</label>
-              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginTop: '8px' }}>
+            <div className="rc-section">
+              <span className="rc-label">{tr('options', 'Statement Elements')}</span>
+              <div className="rc-elements">
                 <Toggle
                   label={tr('show_categories', 'Category Distribution')}
                   checked={includeCategories}
@@ -900,82 +877,64 @@ export default function Reports() {
                 />
               </div>
             </div>
-          </div>
-        </div>
+          </aside>
 
-        {/* ============ Viewport toolbar (hidden on print) ============ */}
-        <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', padding: '0 4px', flexWrap: 'wrap', gap: '10px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-              {tr('preview_mode', COPY.previewMode)}
-            </span>
-            <span className="ih-badge" style={{ fontSize: '0.72rem' }}>
-              {filteredTransactions.length}{' '}
-              {filteredTransactions.length === 1
-                ? tr('transaction_single', 'Transaction')
-                : tr('transactions_plural', 'Transactions')}
-            </span>
-          </div>
+          {/* Right Panel: Interactive A4 Document Preview */}
+          <div className="reports-preview-panel">
+            <div className="reports-preview-toolbar no-print">
+              <div className="rpt-left">
+                <h2>Statement preview</h2>
+                <span className="rpt-count-pill">
+                  {filteredTransactions.length}{' '}
+                  {filteredTransactions.length === 1
+                    ? tr('transaction_single', 'Transaction')
+                    : tr('transactions_plural', 'Transactions')}
+                </span>
+              </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setZoomLevel((z) => Math.max(0.65, +(z - 0.1).toFixed(2)))}
-              title={tr('zoom_out', 'Zoom out')}
-              aria-label={tr('zoom_out', 'Zoom out')}
-              style={{ padding: '4px 8px' }}
-            >
-              <ZoomOut size={14} />
-            </button>
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', minWidth: '45px', textAlign: 'center', fontWeight: 600 }}>
-              {Math.round(zoomLevel * 100)}%
-            </span>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setZoomLevel((z) => Math.min(1.2, +(z + 0.1).toFixed(2)))}
-              title={tr('zoom_in', 'Zoom in')}
-              aria-label={tr('zoom_in', 'Zoom in')}
-              style={{ padding: '4px 8px' }}
-            >
-              <ZoomIn size={14} />
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={handleFitWidth}
-              title={tr('fit_to_screen', 'Fit to screen width')}
-              style={{ padding: '4px 10px', fontSize: '0.78rem' }}
-            >
-              Fit
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setZoomLevel(1)}
-              title={tr('reset_zoom', 'Reset zoom to default')}
-              style={{ padding: '4px 10px', fontSize: '0.78rem' }}
-            >
-              Reset
-            </button>
-          </div>
-        </div>
+              <div className="rpt-controls">
+                <button
+                  type="button"
+                  className="rpt-btn"
+                  onClick={() => setZoomLevel((z) => Math.max(0.65, +(z - 0.1).toFixed(2)))}
+                  title={tr('zoom_out', 'Zoom out')}
+                  aria-label={tr('zoom_out', 'Zoom out')}
+                >
+                  <ZoomOut size={15} />
+                </button>
+                <span className="rpt-zoom-readout">
+                  {Math.round(zoomLevel * 100)}%
+                </span>
+                <button
+                  type="button"
+                  className="rpt-btn"
+                  onClick={() => setZoomLevel((z) => Math.min(1.2, +(z + 0.1).toFixed(2)))}
+                  title={tr('zoom_in', 'Zoom in')}
+                  aria-label={tr('zoom_in', 'Zoom in')}
+                >
+                  <ZoomIn size={15} />
+                </button>
+                <button
+                  type="button"
+                  className="rpt-btn"
+                  onClick={handleFitWidth}
+                  title={tr('fit_to_screen', 'Fit to screen width')}
+                >
+                  Fit
+                </button>
+                <button
+                  type="button"
+                  className="rpt-btn"
+                  onClick={() => setZoomLevel(1)}
+                  title={tr('reset_zoom', 'Reset zoom to default')}
+                >
+                  Reset
+                </button>
+              </div>
+            </div>
 
-        {/* ============ Scrollable viewport ============ */}
-        <div
-          className="reports-viewport-scrollable"
-          style={{
-            overflowX: 'auto',
-            padding: '24px 12px',
-            background: 'rgba(0,0,0,0.3)',
-            borderRadius: '18px',
-            border: '1px solid var(--glass-border)',
-            display: 'flex',
-            justifyContent: 'center',
-            boxShadow: 'inset 0 4px 20px rgba(0,0,0,0.25)',
-          }}
-        >
+            {/* Scrollable A4 viewport (white paper preserved in both themes) */}
+            <div className="reports-viewport-scrollable">
           {/* Zoom wrapper — `zoom` affects layout so no dead space. */}
           <div style={{ zoom: zoomLevel }}>
             <div className="a4-document-sheet" style={sheetStyle}>
@@ -1177,6 +1136,8 @@ export default function Reports() {
               )}
             </div>
           </div>
+          </div>
+          </div>
         </div>
       </div>
     </>
@@ -1250,23 +1211,6 @@ function SummaryCard({
  * Style constants
  * ============================================================ */
 
-const labelStyle = {
-  fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)',
-  textTransform: 'uppercase', letterSpacing: '0.05em',
-};
-const selectStyle = {
-  fontSize: '0.82rem',
-  padding: '8px 12px',
-  borderRadius: '8px',
-  background: 'var(--surface-2)',
-  color: 'var(--text-primary)',
-  border: '1px solid var(--glass-border)',
-  maxWidth: '100%',
-  minWidth: 0,
-  boxSizing: 'border-box',
-  outline: 'none',
-  colorScheme: 'dark light',
-};
 const dateInputStyle = {
   padding: '6px 10px',
   fontSize: '0.8rem',

@@ -1,13 +1,16 @@
 .auth-page.auth-redesign {
-  --auth-canvas: #edf3fa;
-  --auth-panel: #fff;
-  --auth-line: #d8e2ef;
-  --auth-primary: #1d4ed8;
-  --auth-radius: 24px;
+  --auth-canvas: #f2f4f2;
+  --auth-panel: #ffffff;
+  --auth-line: #dce2de;
+  --auth-primary: #151717;
+  --auth-primary-ink: #dafc88;
+  --auth-radius: 26px;
 
   padding: max(32px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
     max(32px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
-  background: radial-gradient(ellipse at 15% 0%, #dce9fc, transparent 54%), var(--auth-canvas);
+  background: radial-gradient(ellipse at 12% 0%, rgba(218, 252, 136, 0.30), transparent 48%),
+    radial-gradient(ellipse at 88% 100%, rgba(139, 120, 230, 0.16), transparent 48%),
+    var(--auth-canvas);
   font-family: var(--font-body);
 
   .auth-redesign-layout {
@@ -93,11 +96,13 @@
   .auth-form .auth-submit {
     background: var(--auth-primary) !important;
     border-color: var(--auth-primary) !important;
-    color: #fff !important;
+    color: var(--auth-primary-ink) !important;
+    border-radius: 9999px !important;
+    font-weight: 700 !important;
   }
 
   .auth-form .auth-submit:not(:disabled):hover {
-    background: #1e40af !important;
+    background: #252929 !important;
   }
 
   .auth-divider {

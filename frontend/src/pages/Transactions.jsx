@@ -37,7 +37,7 @@ import {
   FileSpreadsheet, FileCode, CheckCircle2, ChevronDown,
   Layers, Undo2, AlertTriangle, Loader2, Tag,
   Calendar, DollarSign, Keyboard, Receipt, Share2, Landmark, User, Lock, Target, ShieldCheck,
-  CreditCard,
+  CreditCard, Repeat, ShoppingBag, Utensils, Car, Zap, TrendingUp, Briefcase, Heart, Home, Smartphone,
 } from 'lucide-react';
 import { CoinwiseMark } from '../components/CoinwiseBrand';
 import { useAppState, useAppActions } from '../contexts/AppContext';
@@ -314,6 +314,22 @@ const highlight = (text, query) => {
 /* ============================================================
  * Main Component
  * ============================================================ */
+const getCategoryVisual = (category, type) => {
+  const c = String(category || '').toLowerCase();
+  if (c.includes('subscri') || c.includes('recurring') || c.includes('ott')) return { Icon: Repeat, cls: 'cat-lavender' };
+  if (c.includes('grocer') || c.includes('shop') || c.includes('mart') || c.includes('retail')) return { Icon: ShoppingBag, cls: 'cat-amber' };
+  if (c.includes('food') || c.includes('dining') || c.includes('restaurant') || c.includes('cafe')) return { Icon: Utensils, cls: 'cat-amber' };
+  if (c.includes('transport') || c.includes('travel') || c.includes('fuel') || c.includes('cab') || c.includes('uber')) return { Icon: Car, cls: 'cat-teal' };
+  if (c.includes('bill') || c.includes('rent') || c.includes('tax') || c.includes('emi')) return { Icon: Receipt, cls: 'cat-lavender' };
+  if (c.includes('utilit') || c.includes('electric') || c.includes('power') || c.includes('internet')) return { Icon: Zap, cls: 'cat-amber' };
+  if (c.includes('recharge') || c.includes('phone') || c.includes('mobile') || c.includes('telecom')) return { Icon: Smartphone, cls: 'cat-teal' };
+  if (c.includes('invest') || c.includes('trad') || c.includes('stock') || c.includes('sip') || c.includes('mutual')) return { Icon: TrendingUp, cls: 'cat-emerald' };
+  if (c.includes('salary') || c.includes('freelance') || c.includes('income') || c.includes('bonus')) return { Icon: Briefcase, cls: 'cat-emerald' };
+  if (c.includes('health') || c.includes('medical') || c.includes('pharma')) return { Icon: Heart, cls: 'cat-rose' };
+  if (c.includes('home') || c.includes('house')) return { Icon: Home, cls: 'cat-teal' };
+  return { Icon: type === 'income' ? ArrowUpRight : ArrowDownRight, cls: type === 'income' ? 'income' : 'expense' };
+};
+
 export default function Transactions() {
   const navigate = useNavigate();
 
@@ -427,6 +443,8 @@ export default function Transactions() {
   // ── Bulk selection + focused transaction ──
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [selectedTxId, setSelectedTxId] = useState(null);
+  const [bulkMode, setBulkMode] = useState(false);
+  const showCheckboxes = bulkMode || selectedIds.size > 0;
 
   /* ---------------- Bulk Action State ---------------- */
 
@@ -759,27 +777,34 @@ export default function Transactions() {
             }
           }}
         >
-          {/* ── Selection checkbox ── */}
-          <button
-            type="button"
-            className="il-checkbox-btn"
-            onClick={(e) => toggleSelectOne(transactionId, e)}
-            aria-label={isSelected
-              ? tr('deselect_transaction', 'Deselect transaction')
-              : tr('select_transaction', 'Select transaction')}
-            aria-pressed={isSelected}
-          >
-            {isSelected ? (
-              <CheckSquare size={16} className="text-brand" aria-hidden />
-            ) : (
-              <Square size={16} aria-hidden />
-            )}
-          </button>
+          {/* ── Selection checkbox (only shown during bulk-selection mode) ── */}
+          {showCheckboxes && (
+            <button
+              type="button"
+              className="il-checkbox-btn"
+              onClick={(e) => toggleSelectOne(transactionId, e)}
+              aria-label={isSelected
+                ? tr('deselect_transaction', 'Deselect transaction')
+                : tr('select_transaction', 'Select transaction')}
+              aria-pressed={isSelected}
+            >
+              {isSelected ? (
+                <CheckSquare size={16} className="text-brand" aria-hidden />
+              ) : (
+                <Square size={16} aria-hidden />
+              )}
+            </button>
+          )}
 
-          {/* ── Direction icon ── */}
-          <div className={`ili-icon ${tx.type}`} aria-hidden>
-            {tx.type === 'income' ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}
-          </div>
+          {/* ── Category-specific icon ── */}
+          {(() => {
+            const { Icon, cls } = getCategoryVisual(tx.category, tx.type);
+            return (
+              <div className={`ili-icon ${tx.type} ${cls}`} aria-hidden>
+                <Icon size={16} strokeWidth={2} />
+              </div>
+            );
+          })()}
 
           {/* ── Category, date, snippet ── */}
           <div className="ili-info">
@@ -839,7 +864,7 @@ export default function Transactions() {
         </div>
       </div>
     );
-  }, [filtered, selectedIds, selectedTxId, fmt, toggleSelectOne, tr, deferredSearchTerm, locale]);
+  }, [filtered, selectedIds, selectedTxId, showCheckboxes, fmt, toggleSelectOne, tr, deferredSearchTerm, locale]);
 
 
   /* ============================================================
@@ -1965,21 +1990,41 @@ export default function Transactions() {
             </AnimatePresence>
           </div>
 
-          {/* ── Select-all bar (shown when there are results) ── */}
+          {/* ── Compact select / bulk-mode bar ── */}
           {filtered.length > 0 && (
             <div className="il-select-all-bar">
+              {showCheckboxes ? (
+                <button
+                  type="button"
+                  className="il-select-all-btn"
+                  onClick={toggleSelectAll}
+                  aria-pressed={allFilteredSelected}
+                >
+                  {allFilteredSelected ? (
+                    <CheckSquare size={16} className="text-brand" aria-hidden />
+                  ) : (
+                    <Square size={16} aria-hidden />
+                  )}
+                  <span>{tr('select_all', 'Select All')} ({filtered.length})</span>
+                </button>
+              ) : (
+                <span className="il-count-caption">
+                  {filtered.length} {filtered.length === 1 ? tr('transaction', 'transaction') : tr('transactions', 'transactions')}
+                </span>
+              )}
               <button
                 type="button"
-                className="il-select-all-btn"
-                onClick={toggleSelectAll}
-                aria-pressed={allFilteredSelected}
+                className={`il-bulk-toggle-btn ${showCheckboxes ? 'is-active' : ''}`}
+                onClick={() => {
+                  if (showCheckboxes) {
+                    setBulkMode(false);
+                    clearSelection();
+                  } else {
+                    setBulkMode(true);
+                  }
+                }}
               >
-                {allFilteredSelected ? (
-                  <CheckSquare size={16} className="text-brand" aria-hidden />
-                ) : (
-                  <Square size={16} aria-hidden />
-                )}
-                <span>{tr('select_all', 'Select All')} ({filtered.length})</span>
+                {showCheckboxes ? tr('done', 'Done') : tr('select', 'Select')}
               </button>
             </div>
           )}
@@ -2038,9 +2083,24 @@ export default function Transactions() {
                   const isSelected = selectedIds.has(transactionId);
                   const isActive = String(selectedTxId) === transactionId;
                   const rowKey = transactionId || tx?._id || tx?.id || `tx-row-${idx}`;
+                  const getGroupDateLabel = (rawDate) => {
+                    if (!rawDate) return '';
+                    const k = toLocalDateKey(rawDate);
+                    const dt = k ? (() => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); })() : new Date(rawDate);
+                    if (Number.isNaN(dt.getTime())) return '';
+                    return dt.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+                  };
+                  const dateStr = getGroupDateLabel(tx.date);
+                  const prevDateStr = idx > 0 ? getGroupDateLabel(filtered[idx - 1]?.date) : '';
+                  const showDateHeader = dateStr && dateStr !== prevDateStr;
                   return (
+                    <React.Fragment key={rowKey}>
+                    {showDateHeader && (
+                      <div className="il-date-header" aria-hidden="true">
+                        {dateStr}
+                      </div>
+                    )}
                     <motion.div
-                      key={rowKey}
                       variants={ITEM_VARIANTS}
                       initial="hidden"
                       animate="show"
@@ -2058,27 +2118,34 @@ export default function Transactions() {
                         }
                       }}
                     >
-                      {/* ── Selection checkbox ── */}
-                      <button
-                        type="button"
-                        className="il-checkbox-btn"
-                        onClick={(e) => toggleSelectOne(transactionId, e)}
-                        aria-label={isSelected
-                          ? tr('deselect_transaction', 'Deselect transaction')
-                          : tr('select_transaction', 'Select transaction')}
-                        aria-pressed={isSelected}
-                      >
-                        {isSelected ? (
-                          <CheckSquare size={16} className="text-brand" aria-hidden />
-                        ) : (
-                          <Square size={16} aria-hidden />
-                        )}
-                      </button>
+                      {/* ── Selection checkbox (shown during bulk-selection mode) ── */}
+                      {showCheckboxes && (
+                        <button
+                          type="button"
+                          className="il-checkbox-btn"
+                          onClick={(e) => toggleSelectOne(transactionId, e)}
+                          aria-label={isSelected
+                            ? tr('deselect_transaction', 'Deselect transaction')
+                            : tr('select_transaction', 'Select transaction')}
+                          aria-pressed={isSelected}
+                        >
+                          {isSelected ? (
+                            <CheckSquare size={16} className="text-brand" aria-hidden />
+                          ) : (
+                            <Square size={16} aria-hidden />
+                          )}
+                        </button>
+                      )}
 
-                      {/* ── Direction icon ── */}
-                      <div className={`ili-icon ${tx.type}`} aria-hidden>
-                        {tx.type === 'income' ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}
-                      </div>
+                      {/* ── Category-specific icon ── */}
+                      {(() => {
+                        const { Icon, cls } = getCategoryVisual(tx.category, tx.type);
+                        return (
+                          <div className={`ili-icon ${tx.type} ${cls}`} aria-hidden>
+                            <Icon size={16} strokeWidth={2} />
+                          </div>
+                        );
+                      })()}
 
                       {/* ── Category, date, snippet ── */}
                       <div className="ili-info">
@@ -2109,7 +2176,7 @@ export default function Transactions() {
                             }
                             return new Date(tx.date).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
                           })()}
-                          {tx.bank_name && <span className="ili-note-snip" style={{ color: 'var(--brand-primary)', fontWeight: 600 }}> · {highlight(tx.bank_name, deferredSearchTerm)}</span>}
+                          {tx.bank_name && <span className="ili-note-snip" style={{ color: 'var(--finance-retained)', fontWeight: 600 }}> · {highlight(tx.bank_name, deferredSearchTerm)}</span>}
                           {(() => {
                             const noteSnippet = cleanNoteText(tx.note, 36);
                             if (tx.merchant) {
@@ -2136,6 +2203,7 @@ export default function Transactions() {
                         </span>
                       </div>
                     </motion.div>
+                    </React.Fragment>
                   );
                 })}
               </AnimatePresence>

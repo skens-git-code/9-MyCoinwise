@@ -1,0 +1,709 @@
+/* ================================================================
+   MYCOINWISE — APPLICATION-WIDE BENTO DESIGN SYSTEM
+   Unifies every page, shell, navigation, card, chart, form, modal,
+   drawer, alert, toast, skeleton, and empty state across:
+     - AMOLED Dark Mode (#000000 canvas, #151717 charcoal surfaces)
+     - Crisp Light Mode (#f2f4f2 canvas, #FFFFFF surfaces)
+     - Brand Accents: #DAFC88 Lime | #8B78E6/#745FD9 Lavender |
+                      #3BA990 Emerald | #FFD18A Peach | #FBBF24 Amber
+   ================================================================ */
+
+/* ── Global Canvas & Selection ───────────────────────────────── */
+html,
+body {
+  background: var(--bento-canvas) !important;
+  color: var(--finance-text);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--mcw-lime);
+  color: var(--mcw-lime-ink);
+}
+
+/* Smooth page-level focus outline (zero rogue blue outlines) */
+:where(button, a, input, select, textarea, [role='button'], [role='tab'], [role='switch']):focus-visible {
+  outline: 2px solid var(--finance-action) !important;
+  outline-offset: 2px;
+}
+
+/* ── Floating Inset Desktop Shell & Sidebar ──────────────────── */
+.app-island-layout {
+  background: var(--bento-canvas) !important;
+}
+
+.island-sidebar {
+  background: var(--bento-card) !important;
+  border: 1px solid var(--bento-card-border) !important;
+  border-radius: 24px !important;
+  box-shadow: var(--finance-shadow) !important;
+  transition: width var(--dur-med) var(--ease-bento), border-color var(--dur-fast) ease, background-color var(--dur-fast) ease !important;
+
+  /* Collapse button */
+  .sidebar-toggle-btn,
+  .island-collapse-btn {
+    min-width: 34px !important;
+    min-height: 34px !important;
+    border-radius: 10px !important;
+    background: var(--finance-surface-elevated) !important;
+    border: 1px solid var(--bento-card-border) !important;
+    color: var(--finance-muted) !important;
+    transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, border-color var(--dur-fast) ease !important;
+
+    &:hover {
+      color: var(--finance-text) !important;
+      border-color: var(--finance-action) !important;
+      background: color-mix(in srgb, var(--mcw-lime) 18%, var(--finance-surface-elevated)) !important;
+    }
+  }
+
+  /* User card — clean single-border neutral surface + Electric Lime role pill */
+  .island-user {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .island-user .user-trigger {
+    background: var(--finance-surface-elevated) !important;
+    border: 1px solid var(--bento-card-border) !important;
+    border-radius: 16px !important;
+    box-shadow: none !important;
+
+    .ambient-glow {
+      display: none !important;
+    }
+
+    .user-avatar {
+      border: 2px solid var(--mcw-lime) !important;
+      box-shadow: none !important;
+    }
+
+    .u-name {
+      color: var(--finance-text) !important;
+      font-weight: 700 !important;
+    }
+
+    .u-role {
+      display: inline-block !important;
+      width: fit-content !important;
+      padding: 2px 8px !important;
+      margin-top: 2px !important;
+      border-radius: 9999px !important;
+      background: var(--mcw-lime) !important;
+      color: #101010 !important;
+      font-size: 0.65rem !important;
+      font-weight: 800 !important;
+      letter-spacing: 0.06em !important;
+    }
+  }
+
+  .island-nav .inav-item,
+  .island-footer .inav-item,
+  .inav-item {
+    border-radius: 14px !important;
+    min-height: 44px !important;
+    font-weight: 600 !important;
+    color: var(--finance-text-secondary) !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+    transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-fast) ease !important;
+
+    .inav-label,
+    .inav-icon,
+    svg {
+      color: currentColor !important;
+      stroke: currentColor !important;
+    }
+
+    &:hover:not(.active) {
+      background: color-mix(in srgb, var(--finance-text) 8%, transparent) !important;
+      color: var(--finance-text) !important;
+      border-color: transparent !important;
+    }
+
+    &:active:not(.active) {
+      transform: scale(0.985) !important;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--finance-action) !important;
+      outline-offset: 2px !important;
+      box-shadow: none !important;
+      border-color: transparent !important;
+    }
+
+    &.active,
+    &.active:hover,
+    &.active:focus-visible {
+      background: #dafc88 !important;
+      color: #101010 !important;
+      font-weight: 700 !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+
+      .inav-label,
+      .inav-icon,
+      svg {
+        color: #101010 !important;
+        stroke: #101010 !important;
+        font-weight: 700 !important;
+        opacity: 1 !important;
+      }
+    }
+
+    &.inav-logout:hover,
+    &.logout-item:hover {
+      background: var(--finance-expense-tint) !important;
+      color: var(--finance-expense) !important;
+
+      .inav-icon,
+      svg {
+        color: var(--finance-expense) !important;
+        stroke: var(--finance-expense) !important;
+      }
+    }
+  }
+
+  .inav-active-pill {
+    display: none !important;
+  }
+}
+
+/* Explicit high-specificity theme guards for AMOLED & Light sidebar active pill */
+:is([data-theme='amoled'], [data-theme='dark'], [data-theme='light']) .island-sidebar.open .island-nav .inav-item.active,
+:is([data-theme='amoled'], [data-theme='dark'], [data-theme='light']) .island-sidebar.collapsed .island-nav .inav-item.active,
+:is([data-theme='amoled'], [data-theme='dark'], [data-theme='light']) .island-sidebar .island-footer .inav-item.active {
+  background: #dafc88 !important;
+  color: #101010 !important;
+  box-shadow: none !important;
+
+  .inav-label,
+  .inav-icon,
+  svg {
+    color: #101010 !important;
+    stroke: #101010 !important;
+  }
+}
+
+/* Explicit high-specificity guard for Balance history lime card on AMOLED & Light */
+:is([data-theme='amoled'], [data-theme='dark'], [data-theme='light']) .bento-dashboard .bento-tile.bento-networth,
+:is([data-theme='amoled'], [data-theme='dark'], [data-theme='light']) .bento-dashboard .bento-tile.bento-networth.glass,
+:is([data-theme='amoled'], [data-theme='dark'], [data-theme='light']) .bento-dashboard .bento-tile.bento-networth:hover,
+:is([data-theme='amoled'], [data-theme='dark'], [data-theme='light']) .bento-dashboard .bento-tile.bento-networth:focus-within,
+:is([data-theme='amoled'], [data-theme='dark'], [data-theme='light']) .bento-dashboard .bento-tile.bento-networth:active {
+  background: #dafc88 !important;
+  color: #101010 !important;
+  border-color: rgba(16, 16, 16, 0.12) !important;
+
+  .bt-header .heading-accent {
+    color: #101010 !important;
+    -webkit-text-fill-color: #101010 !important;
+    background: none !important;
+    border-left: 0 !important;
+    padding-left: 0 !important;
+  }
+}
+
+:is([data-theme='amoled'], [data-theme='dark'], [data-theme='light']) .bento-dashboard .bento-tile.bento-networth:hover {
+  background: #e4ff9f !important;
+}
+
+/* Remove rogue browser blue focus box on Recharts SVGs */
+.recharts-wrapper,
+.recharts-surface,
+.recharts-wrapper *:focus:not(:focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.recharts-wrapper:focus-visible,
+.recharts-surface:focus-visible {
+  outline: 2px solid #101010 !important;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* Global AMOLED bright financial tokens */
+[data-theme='amoled'],
+[data-theme='dark'] {
+  --mcw-canvas: #000000;
+  --mcw-surface-card: #151515;
+  --mcw-surface-elev: #202020;
+  --mcw-income: #34d399;
+  --mcw-expense: #fb7185;
+  --mcw-teal: #67dcc3;
+  --mcw-lavender: #a99af5;
+  --mcw-amber: #ffd18a;
+  --mcw-lime: #dafc88;
+  --mcw-accent-ink: #101010;
+  --finance-positive: #34d399;
+  --finance-expense: #fb7185;
+  --finance-surface: #151515;
+  --finance-surface-elevated: #202020;
+  --bento-card: #151515;
+}
+
+/* Main workspace sits directly on pure #000000 (AMOLED) / #f2f4f2 (Light) */
+.island-main {
+  background: var(--bento-canvas) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.island-content-wrapper {
+  background: transparent !important;
+}
+
+/* ── Floating Top Navigation Pill ────────────────────────────── */
+.island-header,
+.portfolio-header .nav-container {
+  background: var(--bento-card) !important;
+  border: 1px solid var(--bento-card-border) !important;
+  box-shadow: var(--finance-shadow) !important;
+}
+
+[data-theme='amoled'] .portfolio-header .nav-container,
+[data-theme='dark'] .portfolio-header .nav-container {
+  background: rgba(21, 23, 23, 0.94) !important;
+  border-color: rgba(255, 255, 255, 0.11) !important;
+}
+
+/* ── Mobile Floating Pill Bottom Navigation Dock ─────────────── */
+@media (max-width: 1024px) {
+  .mobile-bottom-dock {
+    background: var(--bento-card) !important;
+    border-top: 1px solid var(--bento-card-border) !important;
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.24) !important;
+
+    .dock-item {
+      min-height: 48px !important;
+      touch-action: manipulation !important;
+
+      .dock-icon {
+        color: var(--finance-muted) !important;
+        stroke: currentColor !important;
+      }
+
+      .dock-label {
+        color: var(--finance-muted) !important;
+        font-weight: 600 !important;
+      }
+
+      &.active {
+        .dock-icon {
+          color: var(--mcw-lime-ink) !important;
+          stroke: currentColor !important;
+        }
+
+        .dock-label {
+          color: var(--finance-text) !important;
+          font-weight: 700 !important;
+        }
+      }
+    }
+
+    .dock-active-dot {
+      background: var(--mcw-lime) !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      border-radius: 9999px !important;
+    }
+  }
+
+  [data-theme='amoled'] .mobile-bottom-dock,
+  [data-theme='dark'] .mobile-bottom-dock {
+    background: rgba(21, 23, 23, 0.96) !important;
+    border-top-color: rgba(255, 255, 255, 0.12) !important;
+
+    .dock-item.active .dock-label {
+      color: var(--mcw-lime) !important;
+    }
+  }
+}
+
+@media (max-width: 767px) {
+  .mobile-bottom-dock {
+    left: 10px !important;
+    right: 10px !important;
+    bottom: max(10px, env(safe-area-inset-bottom, 10px)) !important;
+    width: auto !important;
+    border-radius: 24px !important;
+    border: 1px solid var(--bento-card-border) !important;
+    padding: 6px 8px !important;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35) !important;
+  }
+
+  /* Ensure scrollable page content always clears the floating pill dock */
+  .island-content-wrapper {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 12px)) !important;
+  }
+}
+
+/* Mobile Slide Drawer */
+.mobile-drawer {
+  background: var(--bento-card) !important;
+  border-right: 1px solid var(--bento-card-border) !important;
+
+  .drawer-nav-item {
+    min-height: 44px !important;
+    border-radius: 14px !important;
+    color: var(--finance-muted) !important;
+
+    &.active {
+      background: var(--mcw-lime) !important;
+      color: var(--mcw-lime-ink) !important;
+      font-weight: 700 !important;
+
+      .drawer-nav-label,
+      .drawer-nav-icon,
+      svg {
+        color: var(--mcw-lime-ink) !important;
+        stroke: currentColor !important;
+      }
+    }
+  }
+}
+
+/* ── Unified Surfaces & Cards Across Every Authenticated Page ── */
+.shared-page,
+.transactions-page,
+.analytics-page,
+.calendar-page,
+.budgets-page,
+.budget-page,
+.goals-page,
+.accounts-page,
+.subscriptions-page,
+.cashflow-page,
+.wealth-page,
+.calculator-page,
+.tax-page,
+.reports-page,
+.about-page {
+  color: var(--finance-text);
+
+  :where(h1, h2, h3, h4) {
+    font-family: var(--font-head);
+    letter-spacing: -0.025em;
+  }
+
+  /* Standardized bento card radius & charcoal/white surfaces */
+  :where(.card, .glass-card, .stat-card, .chart-card, .premium-card, .kpi-card, .summary-card, .metric-card, .goal-card, .budget-card, .account-card, .sub-card, .report-card) {
+    background: var(--bento-card) !important;
+    border: 1px solid var(--bento-card-border) !important;
+    border-radius: var(--radius-card) !important;
+    box-shadow: var(--finance-shadow) !important;
+    transition: border-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-bento), box-shadow var(--dur-fast) ease;
+  }
+
+  /* Numeric figures always tabular */
+  :where(.stat-value, .kpi-value, .amount, .balance-value, .tss-val, .bt-amt) {
+    font-family: var(--font-head);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+  }
+
+  /* Unified primary & secondary buttons */
+  :where(.btn-primary, .btn-pri, .primary-btn, .cta-btn, .bbtn-pri) {
+    min-height: 44px;
+    border-radius: var(--radius-pill) !important;
+    background: var(--finance-action) !important;
+    color: var(--finance-action-ink) !important;
+    border: 1px solid var(--finance-action-border) !important;
+    font-weight: 700 !important;
+    box-shadow: var(--finance-action-shadow) !important;
+    transition: transform var(--dur-fast) var(--ease-bento), background-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+
+    &:hover:not(:disabled) {
+      background: var(--finance-action-hover) !important;
+      transform: translateY(-1px);
+      box-shadow: var(--finance-action-shadow-hover) !important;
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+  }
+
+  :where(.btn-secondary, .btn-sec, .secondary-btn, .bbtn-sec) {
+    min-height: 44px;
+    border-radius: var(--radius-pill) !important;
+    background: var(--finance-surface-elevated) !important;
+    color: var(--finance-text) !important;
+    border: 1px solid var(--bento-card-border) !important;
+    font-weight: 600 !important;
+
+    &:hover:not(:disabled) {
+      border-color: var(--finance-border-hover) !important;
+    }
+  }
+
+  /* Unified form controls */
+  :where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, textarea) {
+    min-height: 44px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--finance-border);
+    background: var(--finance-surface-elevated);
+    color: var(--finance-text);
+    transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+
+    &::placeholder {
+      color: var(--finance-muted);
+      opacity: 0.85;
+    }
+
+    &:focus {
+      border-color: var(--finance-action);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--finance-action) 20%, transparent);
+    }
+  }
+}
+
+/* ── Transactions Summary & Ticket Bento Polish ──────────────── */
+.tx-summary-strip {
+  background: var(--bento-card) !important;
+  border: 1px solid var(--bento-card-border) !important;
+  border-radius: var(--radius-card) !important;
+
+  .tss-val.income {
+    color: var(--mcw-emerald) !important;
+  }
+
+  .tss-val.expense,
+  .tss-val.net.negative {
+    color: var(--bento-rose) !important;
+  }
+
+  .tss-val.net.positive {
+    color: var(--finance-text) !important;
+  }
+}
+
+[data-theme='amoled'] .tx-ticket-card,
+[data-theme='dark'] .tx-ticket-card {
+  background: #151717 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  border-radius: 24px !important;
+}
+
+/* ── Calendar Bento Polish ───────────────────────────────────── */
+[data-theme='amoled'] .calendar-container,
+[data-theme='dark'] .calendar-container {
+  background: #151717 !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-radius: 24px !important;
+}
+
+[data-theme='amoled'] .cal-day.today,
+[data-theme='dark'] .cal-day.today {
+  border: 2px solid var(--mcw-lime) !important;
+  box-shadow: 0 0 18px rgba(218, 252, 136, 0.28) !important;
+}
+
+[data-theme='amoled'] .cal-day.net-pos,
+[data-theme='dark'] .cal-day.net-pos {
+  background: rgba(59, 169, 144, 0.14) !important;
+  border-color: rgba(59, 169, 144, 0.40) !important;
+}
+
+[data-theme='amoled'] .cal-day.net-neg,
+[data-theme='dark'] .cal-day.net-neg {
+  background: rgba(255, 107, 147, 0.14) !important;
+  border-color: rgba(255, 107, 147, 0.40) !important;
+}
+
+/* ── Modals, Overlays, Alerts Center, Command Palette & Toasts ─ */
+.modal-box,
+.modal-content,
+.drawer-content,
+.shortcuts-modal,
+.cmd-palette-modal,
+.quantum-command-box,
+.ac-panel {
+  background: var(--bento-card) !important;
+  border: 1px solid var(--bento-card-border) !important;
+  border-radius: var(--radius-bento) !important;
+  color: var(--finance-text) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55) !important;
+}
+
+.toast,
+[role='status'].toast-item {
+  border-radius: 16px !important;
+  border: 1px solid var(--bento-card-border) !important;
+  background: var(--bento-card) !important;
+  color: var(--finance-text) !important;
+}
+
+/* ── Skeletons & Loading Shimmer ─────────────────────────────── */
+.shimmer {
+  border-radius: var(--radius-card);
+}
+
+[data-theme='amoled'] .shimmer,
+[data-theme='dark'] .shimmer {
+  background: linear-gradient(90deg, #151717 25%, #1f2323 50%, #151717 75%) !important;
+  background-size: 200% 100% !important;
+}
+
+/* ── Global Standardized Button System (All Pages & Overlays) ── */
+:where(
+  .btn-primary,
+  .btn-pri,
+  .primary-btn,
+  .cta-btn,
+  .bbtn-pri,
+  button[data-variant='primary']
+) {
+  min-height: 44px;
+  padding-inline: 18px;
+  border-radius: var(--radius-pill) !important;
+  background: var(--finance-action) !important;
+  color: var(--finance-action-ink) !important;
+  border: 1px solid var(--finance-action-border) !important;
+  font-family: var(--font-body);
+  font-weight: 700 !important;
+  font-size: 0.88rem;
+  box-shadow: var(--finance-action-shadow) !important;
+  touch-action: manipulation;
+  transition: transform var(--dur-fast) var(--ease-bento), background-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease !important;
+
+  &:hover:not(:disabled) {
+    background: var(--finance-action-hover) !important;
+    transform: translateY(-1px);
+    box-shadow: var(--finance-action-shadow-hover) !important;
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.48 !important;
+    cursor: not-allowed !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}
+
+:where(
+  .btn-secondary,
+  .btn-sec,
+  .secondary-btn,
+  .bbtn-sec,
+  button[data-variant='secondary']
+) {
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: var(--radius-pill) !important;
+  background: var(--finance-surface-elevated) !important;
+  color: var(--finance-text) !important;
+  border: 1px solid var(--bento-card-border) !important;
+  font-family: var(--font-body);
+  font-weight: 600 !important;
+  font-size: 0.87rem;
+  touch-action: manipulation;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-fast) ease !important;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--finance-text) 6%, var(--finance-surface-elevated)) !important;
+    border-color: var(--finance-border-hover) !important;
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.48 !important;
+    cursor: not-allowed !important;
+  }
+}
+
+:where(
+  .btn-danger,
+  .btn-destructive,
+  button[data-variant='danger']
+) {
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: var(--radius-pill) !important;
+  background: #e11d48 !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(225, 29, 72, 0.35) !important;
+  font-weight: 700 !important;
+  box-shadow: 0 6px 18px rgba(225, 29, 72, 0.24) !important;
+  touch-action: manipulation;
+  transition: background-color var(--dur-fast) ease, transform var(--dur-fast) ease, box-shadow var(--dur-fast) ease !important;
+
+  &:hover:not(:disabled) {
+    background: #be123c !important;
+    transform: translateY(-1px);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.48 !important;
+    cursor: not-allowed !important;
+  }
+}
+
+:where(.btn-accent, .btn-tertiary, button[data-variant='accent']) {
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: var(--radius-pill) !important;
+  background: var(--mcw-lavender-deep) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(116, 95, 217, 0.35) !important;
+  font-weight: 700 !important;
+
+  &:hover:not(:disabled) {
+    background: #6752cc !important;
+    transform: translateY(-1px);
+  }
+}
+
+:where(.btn-icon, .ibtn, .bbtn-icon, .bt-icon-btn) {
+  border-radius: var(--radius-pill) !important;
+  background: var(--finance-surface-elevated) !important;
+  color: var(--finance-text) !important;
+  border: 1px solid var(--bento-card-border) !important;
+  touch-action: manipulation;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-fast) ease !important;
+
+  &:hover:not(:disabled) {
+    border-color: var(--finance-action) !important;
+    color: var(--finance-text) !important;
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+}
+
+/* Global safety guard: prevent white text on Electric Lime active pills/buttons */
+.tx-preset-pill.active,
+.dashboard-preset-btn.active {
+  background: var(--finance-action) !important;
+  color: var(--finance-action-ink) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* ── Global Reduced Motion Safeguard ─────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
