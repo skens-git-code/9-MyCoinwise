@@ -60,14 +60,60 @@ describe('ThemeController centralized architecture', () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('amoled');
     expect(readStoredTheme('light')).toBe('amoled');
 
-    vi.spyOn(window.localStorage, 'getItem').mockImplementation(() => {
-      throw new Error('Blocked');
+    // Intercept reliably across BOTH Node 22 jsdom Storage.prototype AND Node 25 polyfilled localStorage
+    const originalDescriptor = Object.getOwnPropertyDescriptor(window, 'localStorage');
+    const throwingStorage = {
+      getItem: vi.fn(() => {
+        throw new Error('Blocked');
+      }),
+      setItem: vi.fn(() => {
+        throw new Error('QuotaExceeded');
+      }),
+      removeItem: vi.fn(() => {
+        throw new Error('Blocked');
+      }),
+      clear: vi.fn(),
+    };
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      writable: true,
+      value: throwingStorage,
     });
-    vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
-      throw new Error('QuotaExceeded');
+    try {
+      expect(readStoredTheme('light')).toBe('light');
+      expect(readStoredTheme('amoled')).toBe('amoled');
+      expect(() => persistTheme('amoled')).not.toThrow();
+      expect(throwingStorage.getItem).toHaveBeenCalledWith(THEME_STORAGE_KEY);
+      expect(throwingStorage.setItem).toHaveBeenCalledWith(THEME_STORAGE_KEY, 'amoled');
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(window, 'localStorage', originalDescriptor);
+      }
+    }
+  });
+
+  it('handles missing storage, corrupted values, and repeated theme changes cleanly', () => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(window, 'localStorage');
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      writable: true,
+      value: undefined,
     });
+    try {
+      expect(readStoredTheme('light')).toBe('light');
+      expect(() => persistTheme('amoled')).not.toThrow();
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(window, 'localStorage', originalDescriptor);
+      }
+    }
+
+    localStorage.setItem(THEME_STORAGE_KEY, '{corrupt json!!!');
     expect(readStoredTheme('light')).toBe('light');
-    expect(() => persistTheme('amoled')).not.toThrow();
+    persistTheme('light');
+    persistTheme('amoled');
+    persistTheme('auto');
+    expect(readStoredTheme('light')).toBe('auto');
   });
 
   it('cycles light -> amoled -> auto -> light deterministically', () => {
