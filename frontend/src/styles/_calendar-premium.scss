@@ -1,0 +1,29 @@
+.calendar-page-content {
+  .cal-header-controls {
+    .cal-new-btn { background: #d9ff85 !important; color: #192214 !important; border-color: transparent !important; box-shadow: none !important; }
+    .cal-new-btn svg { color: inherit !important; }
+    .cal-today-btn, .cal-csv-btn, .cal-nav-group, .cal-new-btn { border-radius: 12px !important; }
+    .cal-nav-group { box-shadow: none; }
+    .view-toggles { background: var(--glass-card, var(--surface-2)); box-shadow: none; backdrop-filter: none; }
+    .view-toggles .vt-btn {
+      position: relative; isolation: isolate; color: var(--text-secondary); box-shadow: none; transition: background-color 160ms ease !important;
+      &.active { background: transparent; color: #192214 !important; box-shadow: none; }
+      > svg, > span:not(.cal-view-indicator) { position: relative; z-index: 1; }
+      .cal-view-indicator { position: absolute; z-index: 0; inset: 0; border-radius: 9px; background: #d9ff85; }
+    }
+    button:focus-visible { outline: 2px solid #8f7bdf; outline-offset: 2px; }
+  }
+  .calendar-stats-row {
+    .stat-card { border: 1px solid var(--glass-border); box-shadow: none; }
+    .cal-hero-card { background: linear-gradient(135deg, rgba(169,154,245,.16), transparent 75%), var(--glass-card, var(--surface-2)); }
+    .cal-income-card { background: linear-gradient(135deg, rgba(59,183,157,.16), transparent 75%), var(--glass-card, var(--surface-2)); }
+    .cal-expense-card { background: linear-gradient(135deg, rgba(255,209,138,.16), transparent 75%), var(--glass-card, var(--surface-2)); }
+    .stat-val { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .cal-spark-path { stroke-dasharray: 800; animation: calendar-draw 1s ease-out both; }
+  }
+}
+@keyframes calendar-draw { from { stroke-dashoffset: 800; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .calendar-page-content .calendar-stats-row .cal-spark-path { animation: none; } }
+@media (max-width: 640px) {
+  .calendar-page-content .masonry-header .mh-titles h2 { display: block !important; }
+}

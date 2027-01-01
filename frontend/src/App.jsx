@@ -322,6 +322,7 @@ export default function App() {
     return hasToken && (!hasUser && cachedTxs.length === 0);
   });
   const [isBackgroundSyncing, setIsBackgroundSyncing] = useState(false);
+  const [financialDataFetchedAt, setFinancialDataFetchedAt] = useState(null);
   const [globalError, setGlobalError] = useState(null);
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [previousSession, setPreviousSession] = useState(() => {
@@ -564,6 +565,7 @@ export default function App() {
     setEvents([]);
     setIsInitialAuthLoad(false);
     setIsBackgroundSyncing(false);
+    setFinancialDataFetchedAt(null);
     setGlobalError(null);
   }, []);
   const tRef = useRef(t);
@@ -647,6 +649,7 @@ export default function App() {
       setEvents([]);
       setIsInitialAuthLoad(false);
       setIsBackgroundSyncing(false);
+      setFinancialDataFetchedAt(null);
       setGlobalError(null);
     };
     window.addEventListener('mcw:auth-expired', handleAuthExpired);
@@ -751,6 +754,7 @@ export default function App() {
       const budgetsData = settledArray(budgetsResult);
       const accountsData = settledArray(accountsResult);
       const usersData = settledArray(usersResult);
+      if (txData !== null && accountsData !== null) setFinancialDataFetchedAt(Date.now());
       const failedResources = [
         ['transactions', txData],
         ['goals', goalsData],
@@ -856,6 +860,7 @@ export default function App() {
   }, [token, logout]);
 
   const clearDisplayedCollections = useCallback(() => {
+    setFinancialDataFetchedAt(null);
     clearStoredCollections();
     setAllUsers([]);
     setTransactions([]);
@@ -1148,6 +1153,7 @@ export default function App() {
     events,
     isInitialAuthLoad,
     isBackgroundSyncing,
+    financialDataFetchedAt,
     globalError,
     loading: isInitialAuthLoad || isBackgroundSyncing,
     USER_ID: user?.id || user?._id,
@@ -1159,7 +1165,7 @@ export default function App() {
     user, allUsers, transactions, theme, effectiveTheme, lang, token,
     alerts, insights, deferredPrompt, goals, budgets,
     accounts, subscriptions, events, isInitialAuthLoad,
-    isBackgroundSyncing, globalError, currency, currencyInfo, previousSession,
+    isBackgroundSyncing, financialDataFetchedAt, globalError, currency, currencyInfo, previousSession,
     fmt,
   ]);
 

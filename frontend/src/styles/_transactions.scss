@@ -1123,11 +1123,13 @@
 }
 
 @media (max-width: 1024px) {
-  /* Mobile floating header already displays "Transactions" — remove redundant heading, count pill & duplicate +Add */
-  .tx-page .inbox-header .ih-titles,
-  .tx-page .inbox-header .ih-titles h2,
-  .tx-page .inbox-header .ih-badge {
-    display: none !important;
+  /* Keep secondary heading & transaction count badge visible; only hide duplicate +Add (FAB handles it) */
+  .tx-page .inbox-header .ih-titles {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100%;
   }
 
   .tx-page .inbox-header-actions .tx-add-btn {

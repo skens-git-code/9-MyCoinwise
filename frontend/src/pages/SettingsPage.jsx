@@ -218,7 +218,7 @@ const buildResetPayload = (user) => {
     fullName: name,
     firstName: name,
     lastName: '',
-    profession: user?.profession || user?.role || 'Trader',
+    profession: user?.profession || user?.role || '',
     monthlyGoal: user?.monthly_goal != null ? String(user.monthly_goal) : '',
     currency: user?.currency || 'INR',
     language: user?.language || (typeof window !== 'undefined' ? localStorage.getItem('mcw-lang') : 'en') || 'en',
@@ -1570,7 +1570,7 @@ const ProfileTab = React.memo(({ formState, handleFieldChange, t, user, showMess
   const profileChecks = [
     Boolean((formState.fullName || formState.firstName)?.trim()),
     Boolean(formState.profession?.trim()),
-    Boolean(formState.avatar),
+    Boolean(formState.avatar && (formState.avatar !== '😊' || user?.profile_avatar === '😊')),
     Boolean(user?.email),
   ];
   const profileCompletion = Math.round((profileChecks.filter(Boolean).length / profileChecks.length) * 100);
@@ -1623,7 +1623,7 @@ const ProfileTab = React.memo(({ formState, handleFieldChange, t, user, showMess
             style={{
               width: 100, height: 100, borderRadius: '50%', background: formState.avatarColor,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: '3rem', boxShadow: `0 0 30px ${formState.avatarColor}55`,
+              fontSize: '3rem', boxShadow: '0 4px 16px rgba(0,0,0,.12)',
               flexShrink: 0, position: 'relative', overflow: 'hidden',
             }}
           >
@@ -1662,6 +1662,7 @@ const ProfileTab = React.memo(({ formState, handleFieldChange, t, user, showMess
                 >
                   <Upload size={16} aria-hidden /> {t?.('upload_image') || 'Upload Image'}
                 </button>
+                {isBase64Avatar && <button type="button" className="btn-secondary" onClick={() => handleFieldChange('avatar', '😊')}>Remove photo</button>}
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -3396,7 +3397,7 @@ const AutoPayTab = React.memo(({ formState, dispatch, showMessage, handleSave, s
           Auto-Pay Management
         </h3>
         <p style={{ color: 'var(--text-secondary)', margin: 0 }}>
-          Control recurring mandates, UPI AutoPay, and scheduled subscription debits.
+          Track recurring payment details. MyCoinwise does not create mandates or initiate payments.
         </p>
       </div>
 
@@ -3522,81 +3523,26 @@ AutoPayTab.displayName = 'AutoPayTab';
 /* ============================================================
  * Connected Apps & Integrations Tab
  * ============================================================ */
-const IntegrationsTab = React.memo(({ formState, dispatch, handleSave, saving, isDirty }) => {
+const IntegrationsTab = React.memo(() => {
   const integrations = [
-    { key: 'googleDrive', name: 'Google Drive Backup', desc: 'Automatically back up your financial reports to Google Drive.', icon: Database },
-    { key: 'appleICloud', name: 'iCloud Sync', desc: 'Sync your budgets and transactions across Apple devices.', icon: Upload },
-    { key: 'telegramAlerts', name: 'Telegram Alerts', desc: 'Receive instant transaction alerts via Telegram.', icon: Bell },
-    { key: 'whatsappAlerts', name: 'WhatsApp Alerts', desc: 'Get weekly budget summaries on WhatsApp.', icon: Smartphone },
+    { name: 'Google Drive Backup', icon: Database },
+    { name: 'iCloud Sync', icon: Upload },
+    { name: 'Telegram Alerts', icon: Bell },
+    { name: 'WhatsApp Alerts', icon: Smartphone },
   ];
-
-  const activeIntegrations = formState.integrations || DEFAULT_INTEGRATIONS;
-
-  return (
-    <>
-      <div className="idp-header" style={{ alignItems: 'flex-start', textAlign: 'left', marginBottom: 30 }}>
-        <div
-          className="idp-hero-icon"
-          style={{
-            width: 64, height: 64, marginBottom: 16,
-            background: 'rgba(139,92,246,0.1)', color: '#8b5cf6', border: '1px solid rgba(139,92,246,0.3)',
-          }}
-          aria-hidden
-        >
-          <Link size={28} />
+  return <>
+    <div className="idp-header" style={{ alignItems: 'flex-start', textAlign: 'left', marginBottom: 30 }}>
+      <h3>Connected Apps &amp; Integrations</h3>
+      <p style={{ color: 'var(--text-secondary)' }}>These services are not connected or available for use yet. Previously saved preferences do not establish a connection.</p>
+    </div>
+    <div className="idp-body"><div className="settings-toggle-group">
+      {integrations.map(app => <div key={app.name} className="settings-toggle-card">
+        <div className="stc-main"><div className="stc-icon-badge"><app.icon size={18} aria-hidden="true" /></div>
+          <div className="stc-text"><span className="stc-label">{app.name}</span><span className="stc-desc">Not available</span></div>
         </div>
-        <h3 style={{ fontSize: '2rem', margin: '0 0 8px', fontFamily: 'var(--font-head)', fontWeight: 800 }}>
-          Connected Apps &amp; Integrations
-        </h3>
-        <p style={{ color: 'var(--text-secondary)', margin: 0 }}>
-          Connect MyCoinwise with cloud backups and messaging alerts.
-        </p>
-      </div>
-
-      <div className="idp-body">
-        <div className="settings-toggle-group">
-          {integrations.map((app) => {
-            const connected = Boolean(activeIntegrations[app.key]);
-            return (
-              <div key={app.key} className={`settings-toggle-card ${connected ? 'is-active' : ''}`}>
-                <div className="stc-main">
-                  <div className="stc-icon-badge" style={{ background: 'rgba(139,92,246,0.12)', color: '#8b5cf6' }}>
-                    <app.icon size={18} />
-                  </div>
-                  <div className="stc-text">
-                    <span className="stc-label">{app.name}</span>
-                    <span className="stc-desc">{app.desc}</span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className={connected ? 'btn-secondary' : 'btn-primary'}
-                  onClick={() => dispatch({ type: 'TOGGLE_INTEGRATION', key: app.key, value: !connected })}
-                  style={{ padding: '7px 16px', fontSize: '0.82rem', flexShrink: 0 }}
-                >
-                  {connected ? 'Disconnect' : 'Connect'}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {handleSave && (
-        <div className="idp-tab-save-footer">
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={handleSave}
-            disabled={saving || !isDirty}
-          >
-            {saving ? <Loader size={16} className="spin" /> : <Save size={16} />}
-            <span>{saving ? 'Saving...' : 'Save Integrations'}</span>
-          </button>
-        </div>
-      )}
-    </>
-  );
+      </div>)}
+    </div></div>
+  </>;
 });
 IntegrationsTab.displayName = 'IntegrationsTab';
 
@@ -3727,12 +3673,18 @@ function SettingsInner({ context }) {
     buildResetPayload(user)
   );
 
-  // Reset form when the user object identity changes
+  const latestFormRef = useRef(formState);
+  useEffect(() => { latestFormRef.current = formState; }, [formState]);
+
+  // Background refreshes must not overwrite edits; switching accounts must reset them.
+  const formUserIdRef = useRef(activeUserId);
   useEffect(() => {
-    if (user) {
+    const switchedAccount = formUserIdRef.current !== activeUserId;
+    formUserIdRef.current = activeUserId;
+    if (user && (switchedAccount || !formState.isDirty)) {
       dispatch({ type: 'RESET_FORM', payload: buildResetPayload(user) });
     }
-  }, [user]);
+  }, [user, activeUserId, formState.isDirty]);
 
   /* ---------------- Tabs ---------------- */
 
@@ -3824,6 +3776,7 @@ function SettingsInner({ context }) {
   // ── Mounted guard + theme-save debounce timer ──
   const isMounted = useRef(true);
   const themeSaveTimerRef = useRef(null);
+  const saveInFlightRef = useRef(false);
 
   useEffect(() => {
     isMounted.current = true;
@@ -3891,7 +3844,7 @@ function SettingsInner({ context }) {
   // ── Persist the form; snapshot the pre-save state for undo ──
   const handleSave = useCallback(async (e) => {
     if (e?.preventDefault) e.preventDefault();
-    if (loadingStates.save) return;
+    if (loadingStates.save || saveInFlightRef.current) return;
     if (!activeUserId) {
       showMessage('error', 'Session expired. Please log in again.');
       return;
@@ -3909,6 +3862,7 @@ function SettingsInner({ context }) {
       return;
     }
 
+    saveInFlightRef.current = true;
     setLoadingStates((prev) => ({ ...prev, save: true }));
 
     const previousState = {
@@ -3947,36 +3901,29 @@ function SettingsInner({ context }) {
         integrations: formState.integrations,
       });
 
-      const updatedUserObj = res?.user || {
-        ...user,
-        username: sanitizedName,
-        last_name: '',
-        profession: sanitizeInput(formState.profession),
-        monthly_goal: isGoalValid ? goalValue : (user?.monthly_goal || 0),
-        currency: formState.currency,
-        language: lang || formState.language || 'en',
-        profile_avatar: formState.avatar,
-        profile_color: formState.avatarColor,
-        notification_prefs: formState.notificationPrefs,
-        advanced_prefs: formState.advancedPrefs,
-        bank_accounts: formState.bankAccounts,
-        payment_methods: formState.paymentMethods,
-        auto_pays: formState.autoPays,
-        integrations: formState.integrations,
-      };
+      if (formUserIdRef.current !== activeUserId) return;
+      if (!res?.user || String(res.user._id || res.user.id) !== String(activeUserId)) {
+        throw new Error('The server did not confirm the saved profile.');
+      }
+      const updatedUserObj = res.user;
 
       if (updateUser) {
         updateUser(updatedUserObj);
       }
 
       setUndoSnapshot(previousState);
-      dispatch({ type: 'CLEAR_DIRTY' });
-      showMessage('success', 'Settings saved! You can undo if needed.');
+      if (latestFormRef.current === formState) {
+        dispatch({ type: 'CLEAR_DIRTY' });
+        showMessage('success', 'Settings saved! You can undo if needed.');
+      } else {
+        showMessage('info', 'Earlier changes saved. Your newer edits are still unsaved.');
+      }
       if (refetch) await refetch();
     } catch (error) {
       console.error('Save error:', error);
       showMessage('error', error?.response?.data?.error || error?.response?.data?.errors?.[0]?.msg || 'Failed to save settings. Please try again.');
     } finally {
+      saveInFlightRef.current = false;
       if (isMounted.current) {
         setLoadingStates((prev) => ({ ...prev, save: false }));
       }
@@ -4301,7 +4248,14 @@ function SettingsInner({ context }) {
     }
   }, [visibleTabs, handleTabChange]);
 
-  const sidebarUserAvatar = getSafeUserAvatar(user);
+  const sidebarAvatarObj = getSafeUserAvatar(user);
+  const sidebarUserAvatar = typeof sidebarAvatarObj === 'string'
+    ? sidebarAvatarObj
+    : (sidebarAvatarObj?.value || '');
+  const isSidebarAvatarImage = Boolean(
+    sidebarAvatarObj?.type === 'image' ||
+    (sidebarUserAvatar && /^(data:image\/|https?:\/\/|\/)/i.test(String(sidebarUserAvatar).trim()))
+  );
   const sidebarUserName = getUserDisplayName(user);
   const sidebarUserEmail = getSafeUserEmail(user);
   const sidebarInitial = (sidebarUserName || 'U').trim().charAt(0).toUpperCase();
@@ -4464,8 +4418,25 @@ function SettingsInner({ context }) {
         <div className="inbox-list-pane glass">
           <div className="settings-profile-mini" aria-hidden="true">
             <div className="spm-avatar">
-              {sidebarUserAvatar ? (
-                <img src={sidebarUserAvatar} alt="" />
+              {isSidebarAvatarImage ? (
+                <img
+                  src={sidebarUserAvatar}
+                  alt=""
+                  width={40}
+                  height={40}
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                    const parent = e.currentTarget.parentElement;
+                    if (parent && !parent.querySelector('.spm-avatar-fallback')) {
+                      const span = document.createElement('span');
+                      span.className = 'spm-avatar-fallback';
+                      span.textContent = sidebarInitial;
+                      parent.appendChild(span);
+                    }
+                  }}
+                />
+              ) : sidebarUserAvatar ? (
+                sidebarUserAvatar
               ) : (
                 sidebarInitial
               )}

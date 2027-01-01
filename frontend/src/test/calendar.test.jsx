@@ -126,7 +126,7 @@ describe('Calendar Hub Financial Rhythm Overhaul', () => {
     expect(heroCard).toBeTruthy();
 
     // Check Net Position value
-    expect(screen.getByText('Net Position')).toBeTruthy();
+    expect(screen.getByText('Monthly Net Cash Flow')).toBeTruthy();
 
     // Check Sparkline Area presence for 3+ active days
     const sparkline = container.querySelector('.cal-sparkline-area');
@@ -141,8 +141,8 @@ describe('Calendar Hub Financial Rhythm Overhaul', () => {
     }
 
     // Supporting cards
-    expect(screen.getByText('Monthly Inflow')).toBeTruthy();
-    expect(screen.getByText('Monthly Outflow')).toBeTruthy();
+    expect(screen.getByText('Monthly Income')).toBeTruthy();
+    expect(screen.getByText('Monthly Expenses')).toBeTruthy();
   });
 
   it('renders grouped month navigation, Today ghost button, and view segmented control', () => {
@@ -470,4 +470,29 @@ describe('Calendar Hub Financial Rhythm Overhaul', () => {
     expect(weekPills[2].textContent).toContain('41,734');
     expect(weekPills[3].textContent).not.toContain('18,234');
   });
+  it('excludes internal transfers from the monthly comparison and weekly cash flow', () => {
+    const context = { ...mockContext, subscriptions: [], transactions: [
+      { id: 'prior', type: 'income', amount: 100, date: '2026-08-10' },
+      { id: 'prior-transfer', type: 'expense', amount: 1000, date: '2026-08-11', entry_kind: 'transfer' },
+      { id: 'current', type: 'expense', amount: 50, date: '2026-09-03' },
+      { id: 'current-transfer', type: 'income', amount: 1000, date: '2026-09-04', entry_kind: 'transfer' },
+    ] };
+    const { container } = render(<MemoryRouter><ToastProvider><AppContext.Provider value={context}><Calendar /></AppContext.Provider></ToastProvider></MemoryRouter>);
+    expect(container.querySelector('.cal-hero-value')).toHaveTextContent('₹-50');
+    expect(container.querySelector('.cal-delta-badge')).toHaveTextContent('-150%');
+    expect(container.querySelector('.cal-wss-total-pill')).toHaveTextContent('₹-50');
+    expect(container.querySelector('.cal-income-card .cal-support-count-pill')).toHaveTextContent('0 deposits');
+  });
+
+  it('does not invent a percentage when the previous month net is zero', () => {
+    const context = { ...mockContext, subscriptions: [], transactions: [
+      { id: 'prior-income', type: 'income', amount: 100, date: '2026-08-10' },
+      { id: 'prior-expense', type: 'expense', amount: 100, date: '2026-08-11' },
+      { id: 'current', type: 'income', amount: 50, date: '2026-09-03' },
+    ] };
+    const { container } = render(<MemoryRouter><ToastProvider><AppContext.Provider value={context}><Calendar /></AppContext.Provider></ToastProvider></MemoryRouter>);
+    expect(container.querySelector('.cal-delta-badge')).toBeNull();
+    expect(container.querySelector('.cal-hero-value')).toHaveTextContent('₹50');
+  });
+
 });

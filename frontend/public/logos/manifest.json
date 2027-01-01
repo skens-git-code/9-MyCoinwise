@@ -1,0 +1,842 @@
+{
+  "version": 1,
+  "total": 62,
+  "missing": [
+    {
+      "id": "jiohotstar",
+      "name": "JioHotstar",
+      "category": "entertainment"
+    },
+    {
+      "id": "sony-liv",
+      "name": "Sony LIV",
+      "category": "entertainment"
+    },
+    {
+      "id": "zee5",
+      "name": "ZEE5",
+      "category": "entertainment"
+    },
+    {
+      "id": "amazon",
+      "name": "Amazon",
+      "category": "shopping"
+    },
+    {
+      "id": "flipkart",
+      "name": "Flipkart",
+      "category": "shopping"
+    },
+    {
+      "id": "myntra",
+      "name": "Myntra",
+      "category": "shopping"
+    },
+    {
+      "id": "ajio",
+      "name": "AJIO",
+      "category": "shopping"
+    },
+    {
+      "id": "meesho",
+      "name": "Meesho",
+      "category": "shopping"
+    },
+    {
+      "id": "blinkit",
+      "name": "Blinkit",
+      "category": "food"
+    },
+    {
+      "id": "zepto",
+      "name": "Zepto",
+      "category": "food"
+    },
+    {
+      "id": "bhim",
+      "name": "BHIM",
+      "category": "payments"
+    },
+    {
+      "id": "rupay",
+      "name": "RuPay",
+      "category": "payments"
+    },
+    {
+      "id": "sbi",
+      "name": "State Bank of India",
+      "category": "banking"
+    },
+    {
+      "id": "kotak-mahindra-bank",
+      "name": "Kotak Mahindra Bank",
+      "category": "banking"
+    },
+    {
+      "id": "nintendo",
+      "name": "Nintendo",
+      "category": "gaming"
+    },
+    {
+      "id": "ola",
+      "name": "Ola",
+      "category": "transportation"
+    },
+    {
+      "id": "rapido",
+      "name": "Rapido",
+      "category": "transportation"
+    },
+    {
+      "id": "bsnl",
+      "name": "BSNL",
+      "category": "telecom"
+    }
+  ],
+  "assets": [
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "category": "entertainment",
+      "path": "/logos/entertainment/youtube.svg",
+      "darkPath": null,
+      "brandColor": "#FF0000",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/youtube.svg",
+      "bytes": 516
+    },
+    {
+      "id": "netflix",
+      "name": "Netflix",
+      "category": "entertainment",
+      "path": "/logos/entertainment/netflix.svg",
+      "darkPath": null,
+      "brandColor": "#E50914",
+      "containerBg": "#141414",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/netflix-icon.svg",
+      "bytes": 1821
+    },
+    {
+      "id": "amazon-prime-video",
+      "name": "Amazon Prime Video",
+      "category": "entertainment",
+      "path": "/logos/entertainment/amazon-prime-video.svg",
+      "darkPath": null,
+      "brandColor": "#00A8E1",
+      "containerBg": "#00050d",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/prime-video.svg",
+      "bytes": 6937
+    },
+    {
+      "id": "spotify",
+      "name": "Spotify",
+      "category": "entertainment",
+      "path": "/logos/entertainment/spotify.svg",
+      "darkPath": null,
+      "brandColor": "#1DB954",
+      "containerBg": "#121212",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/spotify.svg",
+      "bytes": 1012
+    },
+    {
+      "id": "apple-music",
+      "name": "Apple Music",
+      "category": "entertainment",
+      "path": "/logos/entertainment/apple-music.svg",
+      "darkPath": null,
+      "brandColor": "#FA243C",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/apple-music-icon.svg",
+      "bytes": 2454
+    },
+    {
+      "id": "apple-tv",
+      "name": "Apple TV+",
+      "category": "entertainment",
+      "path": "/logos/entertainment/apple-tv.svg",
+      "darkPath": null,
+      "brandColor": "#000000",
+      "containerBg": "#ffffff",
+      "source": "Simple Icons",
+      "sourceUrl": "https://cdn.simpleicons.org/appletv/000000",
+      "bytes": 939
+    },
+    {
+      "id": "disney-plus",
+      "name": "Disney+",
+      "category": "entertainment",
+      "path": "/logos/entertainment/disney-plus.svg",
+      "darkPath": null,
+      "brandColor": "#113CCF",
+      "containerBg": "#040714",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/disneyplus.svg",
+      "bytes": 7580
+    },
+    {
+      "id": "crunchyroll",
+      "name": "Crunchyroll",
+      "category": "entertainment",
+      "path": "/logos/entertainment/crunchyroll.svg",
+      "darkPath": null,
+      "brandColor": "#F47521",
+      "containerBg": "#ffffff",
+      "source": "Simple Icons",
+      "sourceUrl": "https://cdn.simpleicons.org/crunchyroll/F47521",
+      "bytes": 527
+    },
+    {
+      "id": "audible",
+      "name": "Audible",
+      "category": "entertainment",
+      "path": "/logos/entertainment/audible.svg",
+      "darkPath": null,
+      "brandColor": "#F8991D",
+      "containerBg": "#ffffff",
+      "source": "Simple Icons",
+      "sourceUrl": "https://cdn.simpleicons.org/audible/F8991D",
+      "bytes": 656
+    },
+    {
+      "id": "twitch",
+      "name": "Twitch",
+      "category": "entertainment",
+      "path": "/logos/entertainment/twitch.svg",
+      "darkPath": null,
+      "brandColor": "#9146FF",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/twitch.svg",
+      "bytes": 364
+    },
+    {
+      "id": "instagram",
+      "name": "Instagram",
+      "category": "social",
+      "path": "/logos/social/instagram.svg",
+      "darkPath": null,
+      "brandColor": "#E4405F",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/instagram-icon.svg",
+      "bytes": 7047
+    },
+    {
+      "id": "facebook",
+      "name": "Facebook",
+      "category": "social",
+      "path": "/logos/social/facebook.svg",
+      "darkPath": null,
+      "brandColor": "#0866FF",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/facebook-icon.svg",
+      "bytes": 1117
+    },
+    {
+      "id": "whatsapp",
+      "name": "WhatsApp",
+      "category": "social",
+      "path": "/logos/social/whatsapp.svg",
+      "darkPath": null,
+      "brandColor": "#25D366",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/whatsapp-icon.svg",
+      "bytes": 1590
+    },
+    {
+      "id": "telegram",
+      "name": "Telegram",
+      "category": "social",
+      "path": "/logos/social/telegram.svg",
+      "darkPath": null,
+      "brandColor": "#26A5E4",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/telegram.svg",
+      "bytes": 1199
+    },
+    {
+      "id": "snapchat",
+      "name": "Snapchat",
+      "category": "social",
+      "path": "/logos/social/snapchat.svg",
+      "darkPath": null,
+      "brandColor": "#FFFC00",
+      "containerBg": "#FFFC00",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/snapchat.svg",
+      "bytes": 8178
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "category": "social",
+      "path": "/logos/social/discord.svg",
+      "darkPath": null,
+      "brandColor": "#5865F2",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/discord.svg",
+      "bytes": 1035
+    },
+    {
+      "id": "linkedin",
+      "name": "LinkedIn",
+      "category": "social",
+      "path": "/logos/social/linkedin.svg",
+      "darkPath": null,
+      "brandColor": "#0A66C2",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/linkedin.svg",
+      "bytes": 767
+    },
+    {
+      "id": "x",
+      "name": "X",
+      "category": "social",
+      "path": "/logos/social/x.svg",
+      "darkPath": "/logos/social/x-dark.svg",
+      "brandColor": "#000000",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/x.svg",
+      "bytes": 417
+    },
+    {
+      "id": "reddit",
+      "name": "Reddit",
+      "category": "social",
+      "path": "/logos/social/reddit.svg",
+      "darkPath": null,
+      "brandColor": "#FF4500",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/reddit.svg",
+      "bytes": 9733
+    },
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "category": "ai",
+      "path": "/logos/ai/chatgpt.svg",
+      "darkPath": "/logos/ai/chatgpt-dark.svg",
+      "brandColor": "#000000",
+      "containerBg": "#0a0a0a",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/openai.svg",
+      "bytes": 2429
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "category": "ai",
+      "path": "/logos/ai/claude.svg",
+      "darkPath": null,
+      "brandColor": "#D97757",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/claude-ai-icon.svg",
+      "bytes": 1999
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "category": "ai",
+      "path": "/logos/ai/gemini.svg",
+      "darkPath": null,
+      "brandColor": "#4285F4",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/gemini.svg",
+      "bytes": 3704
+    },
+    {
+      "id": "perplexity",
+      "name": "Perplexity",
+      "category": "ai",
+      "path": "/logos/ai/perplexity.svg",
+      "darkPath": null,
+      "brandColor": "#1FB8CD",
+      "containerBg": "#0e1618",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/perplexity.svg",
+      "bytes": 554
+    },
+    {
+      "id": "github-copilot",
+      "name": "GitHub Copilot",
+      "category": "ai",
+      "path": "/logos/ai/github-copilot.svg",
+      "darkPath": "/logos/ai/github-copilot-dark.svg",
+      "brandColor": "#000000",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/copilot.svg",
+      "bytes": 1529
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "category": "ai",
+      "path": "/logos/ai/cursor.svg",
+      "darkPath": "/logos/ai/cursor-dark.svg",
+      "brandColor": "#000000",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/cursor_light.svg",
+      "bytes": 698
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "category": "productivity",
+      "path": "/logos/productivity/notion.svg",
+      "darkPath": null,
+      "brandColor": "#000000",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/notion.svg",
+      "bytes": 1579
+    },
+    {
+      "id": "grammarly",
+      "name": "Grammarly",
+      "category": "productivity",
+      "path": "/logos/productivity/grammarly.svg",
+      "darkPath": null,
+      "brandColor": "#15C39A",
+      "containerBg": "#ffffff",
+      "source": "Simple Icons",
+      "sourceUrl": "https://cdn.simpleicons.org/grammarly/15C39A",
+      "bytes": 631
+    },
+    {
+      "id": "canva",
+      "name": "Canva",
+      "category": "productivity",
+      "path": "/logos/productivity/canva.svg",
+      "darkPath": null,
+      "brandColor": "#00C4CC",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/canva.svg",
+      "bytes": 2886
+    },
+    {
+      "id": "figma",
+      "name": "Figma",
+      "category": "productivity",
+      "path": "/logos/productivity/figma.svg",
+      "darkPath": null,
+      "brandColor": "#F24E1E",
+      "containerBg": "#1e1e1e",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/figma.svg",
+      "bytes": 1086
+    },
+    {
+      "id": "adobe-creative-cloud",
+      "name": "Adobe Creative Cloud",
+      "category": "productivity",
+      "path": "/logos/productivity/adobe-creative-cloud.svg",
+      "darkPath": null,
+      "brandColor": "#DA1F26",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/adobe.svg",
+      "bytes": 474
+    },
+    {
+      "id": "microsoft-365",
+      "name": "Microsoft 365",
+      "category": "productivity",
+      "path": "/logos/productivity/microsoft-365.svg",
+      "darkPath": null,
+      "brandColor": "#0078D4",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/microsoft.svg",
+      "bytes": 356
+    },
+    {
+      "id": "google-workspace",
+      "name": "Google Workspace",
+      "category": "productivity",
+      "path": "/logos/productivity/google-workspace.svg",
+      "darkPath": null,
+      "brandColor": "#4285F4",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/google.svg",
+      "bytes": 8169
+    },
+    {
+      "id": "google-one",
+      "name": "Google One",
+      "category": "productivity",
+      "path": "/logos/productivity/google-one.svg",
+      "darkPath": null,
+      "brandColor": "#4285F4",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/google.svg",
+      "bytes": 8169
+    },
+    {
+      "id": "icloud",
+      "name": "iCloud+",
+      "category": "productivity",
+      "path": "/logos/productivity/icloud.svg",
+      "darkPath": "/logos/productivity/icloud-dark.svg",
+      "brandColor": "#3693F3",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/apple.svg",
+      "bytes": 678
+    },
+    {
+      "id": "dropbox",
+      "name": "Dropbox",
+      "category": "productivity",
+      "path": "/logos/productivity/dropbox.svg",
+      "darkPath": null,
+      "brandColor": "#0061FF",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/dropbox.svg",
+      "bytes": 408
+    },
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "category": "productivity",
+      "path": "/logos/productivity/zoom.svg",
+      "darkPath": null,
+      "brandColor": "#0B5CFF",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/zoom.svg",
+      "bytes": 1377
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "category": "productivity",
+      "path": "/logos/productivity/github.svg",
+      "darkPath": "/logos/productivity/github-dark.svg",
+      "brandColor": "#181717",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/github_light.svg",
+      "bytes": 997
+    },
+    {
+      "id": "slack",
+      "name": "Slack",
+      "category": "productivity",
+      "path": "/logos/productivity/slack.svg",
+      "darkPath": null,
+      "brandColor": "#4A154B",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/slack.svg",
+      "bytes": 1496
+    },
+    {
+      "id": "aws",
+      "name": "Amazon Web Services",
+      "category": "productivity",
+      "path": "/logos/productivity/aws.svg",
+      "darkPath": "/logos/productivity/aws-dark.svg",
+      "brandColor": "#FF9900",
+      "containerBg": "#232f3e",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/aws_light.svg",
+      "bytes": 1211
+    },
+    {
+      "id": "swiggy",
+      "name": "Swiggy",
+      "category": "food",
+      "path": "/logos/food/swiggy.svg",
+      "darkPath": null,
+      "brandColor": "#FC8019",
+      "containerBg": "#ffffff",
+      "source": "Simple Icons",
+      "sourceUrl": "https://cdn.simpleicons.org/swiggy/FC8019",
+      "bytes": 767
+    },
+    {
+      "id": "zomato",
+      "name": "Zomato",
+      "category": "food",
+      "path": "/logos/food/zomato.svg",
+      "darkPath": null,
+      "brandColor": "#E23744",
+      "containerBg": "#ffffff",
+      "source": "Simple Icons",
+      "sourceUrl": "https://cdn.simpleicons.org/zomato/E23744",
+      "bytes": 2267
+    },
+    {
+      "id": "bigbasket",
+      "name": "BigBasket",
+      "category": "food",
+      "path": "/logos/food/bigbasket.svg",
+      "darkPath": null,
+      "brandColor": "#84C225",
+      "containerBg": "#ffffff",
+      "source": "Simple Icons",
+      "sourceUrl": "https://cdn.simpleicons.org/bigbasket/84C225",
+      "bytes": 1492
+    },
+    {
+      "id": "google-pay",
+      "name": "Google Pay",
+      "category": "payments",
+      "path": "/logos/payments/google-pay.svg",
+      "darkPath": null,
+      "brandColor": "#4285F4",
+      "containerBg": "#ffffff",
+      "source": "Iconify Logos",
+      "sourceUrl": "https://api.iconify.design/logos/google-pay-icon.svg",
+      "bytes": 1137
+    },
+    {
+      "id": "phonepe",
+      "name": "PhonePe",
+      "category": "payments",
+      "path": "/logos/payments/phonepe.svg",
+      "darkPath": null,
+      "brandColor": "#5F259F",
+      "containerBg": "#ffffff",
+      "source": "Simple Icons",
+      "sourceUrl": "https://cdn.simpleicons.org/phonepe/5F259F",
+      "bytes": 754
+    },
+    {
+      "id": "paytm",
+      "name": "Paytm",
+      "category": "payments",
+      "path": "/logos/payments/paytm.svg",
+      "darkPath": null,
+      "brandColor": "#00BAF2",
+      "containerBg": "#ffffff",
+      "source": "Simple Icons",
+      "sourceUrl": "https://cdn.simpleicons.org/paytm/00BAF2",
+      "bytes": 2125
+    },
+    {
+      "id": "paypal",
+      "name": "PayPal",
+      "category": "payments",
+      "path": "/logos/payments/paypal.svg",
+      "darkPath": null,
+      "brandColor": "#003087",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/paypal.svg",
+      "bytes": 692
+    },
+    {
+      "id": "razorpay",
+      "name": "Razorpay",
+      "category": "payments",
+      "path": "/logos/payments/razorpay.svg",
+      "darkPath": null,
+      "brandColor": "#0C2451",
+      "containerBg": "#ffffff",
+      "source": "Simple Icons",
+      "sourceUrl": "https://cdn.simpleicons.org/razorpay/0C2451",
+      "bytes": 253
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "category": "payments",
+      "path": "/logos/payments/stripe.svg",
+      "darkPath": null,
+      "brandColor": "#635BFF",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/stripe.svg",
+      "bytes": 212
+    },
+    {
+      "id": "visa",
+      "name": "Visa",
+      "category": "payments",
+      "path": "/logos/payments/visa.svg",
+      "darkPath": null,
+      "brandColor": "#1A1F71",
+      "containerBg": "#ffffff",
+      "source": "Iconify Logos",
+      "sourceUrl": "https://api.iconify.design/logos/visa.svg",
+      "bytes": 1201
+    },
+    {
+      "id": "mastercard",
+      "name": "Mastercard",
+      "category": "payments",
+      "path": "/logos/payments/mastercard.svg",
+      "darkPath": null,
+      "brandColor": "#EB001B",
+      "containerBg": "#ffffff",
+      "source": "Iconify Logos",
+      "sourceUrl": "https://api.iconify.design/logos/mastercard.svg",
+      "bytes": 3563
+    },
+    {
+      "id": "american-express",
+      "name": "American Express",
+      "category": "payments",
+      "path": "/logos/payments/american-express.svg",
+      "darkPath": null,
+      "brandColor": "#006FCF",
+      "containerBg": "#ffffff",
+      "source": "Iconify Logos",
+      "sourceUrl": "https://api.iconify.design/logos/amex.svg",
+      "bytes": 3311
+    },
+    {
+      "id": "hdfc-bank",
+      "name": "HDFC Bank",
+      "category": "banking",
+      "path": "/logos/banking/hdfc-bank.svg",
+      "darkPath": null,
+      "brandColor": "#004C8F",
+      "containerBg": "#ffffff",
+      "source": "Simple Icons",
+      "sourceUrl": "https://cdn.simpleicons.org/hdfcbank/004C8F",
+      "bytes": 310
+    },
+    {
+      "id": "icici-bank",
+      "name": "ICICI Bank",
+      "category": "banking",
+      "path": "/logos/banking/icici-bank.svg",
+      "darkPath": null,
+      "brandColor": "#F37E20",
+      "containerBg": "#ffffff",
+      "source": "Simple Icons",
+      "sourceUrl": "https://cdn.simpleicons.org/icicibank/F37E20",
+      "bytes": 807
+    },
+    {
+      "id": "axis-bank",
+      "name": "Axis Bank",
+      "category": "banking",
+      "path": "/logos/banking/axis-bank.svg",
+      "darkPath": null,
+      "brandColor": "#97144D",
+      "containerBg": "#ffffff",
+      "source": "Simple Icons",
+      "sourceUrl": "https://cdn.simpleicons.org/axisbank/97144D",
+      "bytes": 211
+    },
+    {
+      "id": "steam",
+      "name": "Steam",
+      "category": "gaming",
+      "path": "/logos/gaming/steam.svg",
+      "darkPath": null,
+      "brandColor": "#000000",
+      "containerBg": "#1b2838",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/steam.svg",
+      "bytes": 1589
+    },
+    {
+      "id": "playstation",
+      "name": "PlayStation",
+      "category": "gaming",
+      "path": "/logos/gaming/playstation.svg",
+      "darkPath": null,
+      "brandColor": "#003791",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/playstation.svg",
+      "bytes": 1103
+    },
+    {
+      "id": "xbox",
+      "name": "Xbox",
+      "category": "gaming",
+      "path": "/logos/gaming/xbox.svg",
+      "darkPath": null,
+      "brandColor": "#107C10",
+      "containerBg": "#ffffff",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/xbox.svg",
+      "bytes": 1406
+    },
+    {
+      "id": "epic-games",
+      "name": "Epic Games",
+      "category": "gaming",
+      "path": "/logos/gaming/epic-games.svg",
+      "darkPath": null,
+      "brandColor": "#313131",
+      "containerBg": "#ffffff",
+      "source": "Simple Icons",
+      "sourceUrl": "https://cdn.simpleicons.org/epicgames/313131",
+      "bytes": 2827
+    },
+    {
+      "id": "uber",
+      "name": "Uber",
+      "category": "transportation",
+      "path": "/logos/transportation/uber.svg",
+      "darkPath": "/logos/transportation/uber-dark.svg",
+      "brandColor": "#000000",
+      "containerBg": "#000000",
+      "source": "SVGL",
+      "sourceUrl": "https://svgl.app/library/uber_light.svg",
+      "bytes": 2808
+    },
+    {
+      "id": "airtel",
+      "name": "Airtel",
+      "category": "telecom",
+      "path": "/logos/telecom/airtel.svg",
+      "darkPath": null,
+      "brandColor": "#E40000",
+      "containerBg": "#ffffff",
+      "source": "Simple Icons",
+      "sourceUrl": "https://cdn.simpleicons.org/airtel/E40000",
+      "bytes": 1139
+    },
+    {
+      "id": "jio",
+      "name": "Jio",
+      "category": "telecom",
+      "path": "/logos/telecom/jio.svg",
+      "darkPath": null,
+      "brandColor": "#0A2885",
+      "containerBg": "#ffffff",
+      "source": "Simple Icons",
+      "sourceUrl": "https://cdn.simpleicons.org/jio/0A2885",
+      "bytes": 920
+    },
+    {
+      "id": "vi",
+      "name": "Vodafone Idea",
+      "category": "telecom",
+      "path": "/logos/telecom/vi.svg",
+      "darkPath": null,
+      "brandColor": "#E60000",
+      "containerBg": "#ffffff",
+      "source": "Simple Icons",
+      "sourceUrl": "https://cdn.simpleicons.org/vodafone/E60000",
+      "bytes": 469
+    }
+  ]
+}

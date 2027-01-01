@@ -41,6 +41,8 @@ import {
   MoreHorizontal, ArrowDownLeft, Image as ImageIcon, Printer, ChevronRight,
 } from 'lucide-react';
 import { CoinwiseMark } from '../components/CoinwiseBrand';
+import BrandLogo from '../components/BrandLogo';
+import { resolveBrandLogo } from '../utils/brandLogoMatcher';
 import { useAppState, useAppActions } from '../contexts/AppContext';
 import { resolveEffectiveTheme } from '../utils/themeController';
 import TransactionForm from '../components/TransactionForm';
@@ -843,7 +845,13 @@ export default function Transactions() {
             const { Icon, cls } = getCategoryVisual(tx.category, tx.type);
             return (
               <div className={`ili-icon ${tx.type} ${cls}`} aria-hidden>
-                <Icon size={16} strokeWidth={2} />
+                {(() => {
+                  const matched = resolveBrandLogo(tx.merchant || tx.receiver_name || tx.bank_name || tx.note);
+                  if (matched) {
+                    return <BrandLogo brandId={matched.id} name={matched.name} size={30} />;
+                  }
+                  return <Icon size={16} strokeWidth={2} />;
+                })()}
               </div>
             );
           })()}
@@ -2371,7 +2379,13 @@ export default function Transactions() {
                         const { Icon, cls } = getCategoryVisual(tx.category, tx.type);
                         return (
                           <div className={`ili-icon ${tx.type} ${cls}`} aria-hidden>
-                            <Icon size={16} strokeWidth={2} />
+                            {(() => {
+                              const matched = resolveBrandLogo(tx.merchant || tx.receiver_name || tx.bank_name || tx.note);
+                              if (matched) {
+                                return <BrandLogo brandId={matched.id} name={matched.name} size={30} />;
+                              }
+                              return <Icon size={16} strokeWidth={2} />;
+                            })()}
                           </div>
                         );
                       })()}

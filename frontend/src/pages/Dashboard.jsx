@@ -47,6 +47,12 @@ import {
 } from 'recharts';
 import AnimatedNumber from '../components/AnimatedNumber';
 import MobileDashboardOverview from '../components/MobileDashboardOverview';
+import NetCashflowCard from '../components/NetCashflowCard';
+import SavingsRateCard from '../components/SavingsRateCard';
+import BalanceInfo from '../components/BalanceInfo';
+import { buildCashflowHistory } from '../utils/cashflowHistory';
+import { buildExpenseSpikes } from '../utils/expenseSpikes';
+import { calculateFinancialMetrics } from '../utils/financialMetrics';
 import { useToast } from '../components/ToastProvider';
 import {
   convertCurrency,
@@ -57,8 +63,10 @@ import {
 } from '../utils/currencyRates';
 
 import { dedupeTransactions, isTransferTransaction } from '../utils/transactionIntegrity';
+import FinancialDistributionRing from '../components/FinancialDistributionRing';
+import FinancialIntelligenceStack from '../components/FinancialIntelligenceStack';
 import { getAppDate } from '../utils/dateUtils';
-import { getCurrencySymbol } from '../utils/currencyUtils';
+import { getCurrencyInfo, getCurrencySymbol } from '../utils/currencyUtils';
 
 /* ============================================================
  * Constants
@@ -298,26 +306,6 @@ const validateTransaction = (transaction) => {
     errors.push('Invalid date format');
   }
   return { isValid: errors.length === 0, errors };
-};
-
-/** Financial metrics for a list of parsed transactions. */
-const calculateFinancialMetrics = (transactions) => {
-  if (!Array.isArray(transactions) || transactions.length === 0) {
-    return { income: 0, expense: 0, netSavings: 0, savingsRate: 0, expenseOfIncome: 0 };
-  }
-  let inc = 0;
-  let exp = 0;
-  for (const t of transactions) {
-    if (isTransferTransaction(t)) continue;
-    const type = String(t?.type || '').trim().toLowerCase();
-    const amt = Number(t?.displayAmount ?? t?.amount) || 0;
-    if (type === 'income') inc += amt;
-    else if (type === 'expense') exp += amt;
-  }
-  const net = inc - exp;
-  const rate = inc > 0 ? (net / inc) * 100 : 0;
-  const expPct = inc > 0 ? (exp / inc) * 100 : 0;
-  return { income: inc, expense: exp, netSavings: net, savingsRate: rate, expenseOfIncome: expPct };
 };
 
 /**
@@ -690,6 +678,8 @@ export default function Dashboard() {
     currency = 'INR',
     currencyInfo,
     loading,
+    financialDataFetchedAt,
+    isBackgroundSyncing,
   } = useAppState();
 
   const {
@@ -729,6 +719,7 @@ export default function Dashboard() {
   const locale = useMemo(() => resolveLocale(lang), [lang]);
   const isDark = useMemo(() => isDarkTheme(theme, systemDark), [theme, systemDark]);
   const displayCurrency = useMemo(() => resolveCurrency(currency, 'INR'), [currency]);
+  const displayFractionDigits = getCurrencyInfo(displayCurrency).fractionDigits ?? 2;
 
   // ── FX rates to INR (cache or bundled fallback) ──
   const [fxRatesToInr, setFxRatesToInr] = useState(() => (
@@ -929,12 +920,10 @@ export default function Dashboard() {
         tx.currency || accountCurrencies.get(String(tx.account_id || '')) || displayCurrency,
         displayCurrency
       );
-      const displayAmount = convertCurrency(
-        rawAmt,
-        transactionCurrency,
-        displayCurrency,
-        fxRatesToInr
-      );
+      const storedMinor = tx.amount_minor == null ? null : Number(tx.amount_minor);
+      const displayAmount = transactionCurrency === displayCurrency && Number.isSafeInteger(storedMinor) && storedMinor >= 0
+        ? storedMinor / (10 ** displayFractionDigits)
+        : convertCurrency(rawAmt, transactionCurrency, displayCurrency, fxRatesToInr);
       if (displayAmount === null) continue;
       out.push({
         ...tx,
@@ -942,12 +931,12 @@ export default function Dashboard() {
         category: canonicalCategoryName(tx.category),
         parsedDate,
         parsedAmount: rawAmt,
-        displayAmount: Number(displayAmount.toFixed(2)),
+        displayAmount: Number(displayAmount.toFixed(displayFractionDigits)),
         transactionCurrency,
       });
     }
     return out;
-  }, [rawTransactions, accountCurrencies, displayCurrency, fxRatesToInr, currentDay]);
+  }, [rawTransactions, accountCurrencies, displayCurrency, displayFractionDigits, fxRatesToInr, currentDay]);
 
   // 2. Period-filtered transactions (drives category breakdown & period trends)
   const periodTransactions = useMemo(() => {
@@ -985,8 +974,8 @@ export default function Dashboard() {
   // 3. Metrics
   //    Unfiltered metrics drive the hero + income + expense cards.
   //    Filtered metrics drive the charts and category breakdown.
-  const unfilteredMetrics = useMemo(() => calculateFinancialMetrics(allParsed), [allParsed]);
-  const financialMetrics = useMemo(() => calculateFinancialMetrics(parsedTransactions), [parsedTransactions]);
+  const unfilteredMetrics = useMemo(() => calculateFinancialMetrics(allParsed, displayFractionDigits), [allParsed, displayFractionDigits]);
+  const financialMetrics = useMemo(() => calculateFinancialMetrics(parsedTransactions, displayFractionDigits), [parsedTransactions, displayFractionDigits]);
   const { savingsRate, expenseOfIncome } = financialMetrics;
 
   // 4. Sorted lists
@@ -1003,12 +992,16 @@ export default function Dashboard() {
     [parsedTransactions]
   );
 
+  const cashflowHistory = useMemo(() => buildCashflowHistory(sortedAscAll, toLocalDateKey, displayFractionDigits), [sortedAscAll, displayFractionDigits]);
+  const cashflowUsesFx = useMemo(() => allParsed.some(tx => tx.transactionCurrency !== displayCurrency), [allParsed, displayCurrency]);
+
   // 5. Starting balance from liquid-type accounts (FX-converted)
   // Missing/unknown account types are treated as liquid so the net-worth
   // chart still seeds correctly instead of flat-lining at net savings.
   const startingBalance = useMemo(() => {
     const liquidTypes = new Set(['bank', 'wallet', 'cash', 'credit_card', 'other']);
-    const accountsBalance = (Array.isArray(accounts) ? accounts : [])
+    const scale = 10 ** displayFractionDigits;
+    const accountsBalanceMinor = (Array.isArray(accounts) ? accounts : [])
       .filter((a) => {
         if (!a || a.is_active === false) return false;
         const t = String(a.type || '').trim().toLowerCase();
@@ -1019,14 +1012,28 @@ export default function Dashboard() {
         if (!Number.isFinite(bal)) return sum;
         const accountCurrency = resolveCurrency(a.currency, displayCurrency);
         const converted = convertCurrency(bal, accountCurrency, displayCurrency, fxRatesToInr);
-        return sum + (converted === null ? 0 : converted);
+        return sum + (converted === null ? 0 : Math.round(converted * scale));
       }, 0);
+    const accountsBalance = accountsBalanceMinor / scale;
 
     if (accountsBalance > 0 || (Array.isArray(accounts) && accounts.length > 0)) {
       return accountsBalance;
     }
     return Number(user?.startingBalance ?? user?.initial_balance ?? 0);
-  }, [accounts, user, displayCurrency, fxRatesToInr]);
+  }, [accounts, user, displayCurrency, displayFractionDigits, fxRatesToInr]);
+
+  const balanceUsesFx = useMemo(() => cashflowUsesFx || accounts.some(account => account && account.is_active !== false && resolveCurrency(account.currency, displayCurrency) !== displayCurrency), [accounts, cashflowUsesFx, displayCurrency]);
+  const balanceHistory = useMemo(() => {
+    if (balanceUsesFx) return [];
+    const activeAccounts = accounts.filter(account => account && account.is_active !== false);
+    const liquidTypes = new Set(['', 'bank', 'wallet', 'cash', 'credit_card', 'other']);
+    if (!activeAccounts.length || activeAccounts.some(account => !liquidTypes.has(String(account.type || '').trim().toLowerCase()) || !Number.isFinite(Number(account.initial_balance ?? account.starting_balance)))) return [];
+    const accountIds = new Set(activeAccounts.map(account => String(account.id || account._id || '')));
+    if (allParsed.some(tx => !tx.account_id || !accountIds.has(String(tx.account_id)))) return [];
+    if (rawTransactions.some(tx => isTransferTransaction(tx) && tx.is_deleted !== true && tx.is_deleted !== 'true')) return [];
+    return cashflowHistory.map(point => ({ ...point, value: startingBalance + point.value }));
+  }, [accounts, allParsed, rawTransactions, cashflowHistory, startingBalance, balanceUsesFx]);
+  const financialSyncLabel = isBackgroundSyncing ? 'Syncing…' : financialDataFetchedAt && Number.isFinite(new Date(financialDataFetchedAt).getTime()) ? `Last synced ${new Date(financialDataFetchedAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}` : 'Sync time unavailable';
 
   // 6. Hero stats
   const rawIncome = unfilteredMetrics.income;
@@ -1034,10 +1041,11 @@ export default function Dashboard() {
   const netSavings = unfilteredMetrics.netSavings;
   const rawBalance = useMemo(() => {
     if (allParsed.length > 0 || (Array.isArray(accounts) && accounts.length > 0) || startingBalance !== 0) {
-      return startingBalance + netSavings;
+      const scale = 10 ** displayFractionDigits;
+      return (Math.round(startingBalance * scale) + Math.round(netSavings * scale)) / scale;
     }
     return Number(user?.balance ?? 0);
-  }, [allParsed.length, accounts, startingBalance, netSavings, user?.balance]);
+  }, [allParsed.length, accounts, startingBalance, netSavings, displayFractionDigits, user?.balance]);
   const monthlyGoal = toNumber(user?.monthly_goal, 0);
 
   // Goal progress is monthly by definition. Using all-time net savings here
@@ -1140,9 +1148,7 @@ export default function Dashboard() {
     return Math.max(0, dailyRaw);
   }, [spendableBalance, subscriptions, displayCurrency, fxRatesToInr, currentDay]);
 
-  // 7. Animated counter completion state for hero card glow
-  const [balanceDone, setBalanceDone] = useState(false);
-  const handleBalanceComplete = useCallback(() => setBalanceDone(true), []);
+  // 7. Savings goal progress percentage
   const goalProgress = useMemo(() => {
     if (activeGoalTarget <= 0) return 0;
     return Math.max(0, Math.min((activeGoalSaved / activeGoalTarget) * 100, 100));
@@ -1209,51 +1215,6 @@ export default function Dashboard() {
       balance: pct(curIncome - curExpense, prevIncome - prevExpense),
     };
   }, [allParsed, currentDay]);
-
-  // 11. Sparkline (day-bucketed, baseline-aware)
-  const sparklineSvgPath = useMemo(() => {
-    if (sortedAscAll.length < 2) return null;
-    const buckets = new Map();
-    for (const t of sortedAscAll) {
-      const key = toLocalDateKey(t.parsedDate);
-      if (!key) continue;
-      const type = String(t?.type || '').trim().toLowerCase();
-      const amt = Number(t?.displayAmount ?? t?.amount) || 0;
-      const delta = type === 'income' ? amt : type === 'expense' ? -amt : 0;
-      buckets.set(key, (buckets.get(key) || 0) + delta);
-    }
-    const sorted = Array.from(buckets.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-    if (sorted.length < 5) return null;
-    let running = startingBalance;
-    const firstUsedKey = sorted[Math.max(0, sorted.length - 14)]?.[0];
-    for (const [key, delta] of sorted) {
-      if (key < firstUsedKey) running += delta;
-    }
-    const series = sorted.slice(-14).map(([, delta]) => {
-      running += delta;
-      return running;
-    });
-    const min = Math.min(...series);
-    const max = Math.max(...series);
-    const range = max - min || 1;
-    const width = 240;
-    const height = 48;
-    const pad = 4;
-    const coords = series.map((val, idx) => {
-      const x = pad + (idx / (series.length - 1)) * (width - pad * 2);
-      const y = height - pad - ((val - min) / range) * (height - pad * 2);
-      return { x, y };
-    });
-
-    let d = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
-    for (let i = 0; i < coords.length - 1; i++) {
-      const p0 = coords[i];
-      const p1 = coords[i + 1];
-      const mx = (p0.x + p1.x) / 2;
-      d += ` C ${mx.toFixed(1)} ${p0.y.toFixed(1)}, ${mx.toFixed(1)} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
-    }
-    return d;
-  }, [sortedAscAll, startingBalance]);
 
   // 12. Chart data (continuous day-bucketed to eliminate misleading gaps)
   const chartData = useMemo(() => {
@@ -1364,18 +1325,11 @@ export default function Dashboard() {
   }, [chartData]);
 
   // ── Expense Spikes mini-chart dataset (chronological: oldest -> newest) ──
-  const expenseSpikesData = useMemo(() => {
-    if (!chartData || chartData.length === 0) return [];
-    // Pick days that have expenses or recent days, sorted chronologically (oldest -> newest)
-    const nonZero = chartData.filter((d) => d.expense > 0);
-    const points = nonZero.length >= 3 ? nonZero : chartData.slice(-6);
-    return points.slice(-7).map((d) => ({
-      name: d.name,
-      amount: Number(d.expense) || 0,
-    }));
-  }, [chartData]);
+  const expenseSpikesData = useMemo(
+    () => buildExpenseSpikes(sortedAscFiltered, toLocalDateKey, locale, displayFractionDigits),
+    [sortedAscFiltered, locale, displayFractionDigits]
+  );
 
-  const isDeficit = rawBalance < 0;
   const showDeficitBanner = !alertDismissed && financialMetrics.netSavings < 0 && (financialMetrics.expense > 0 || allParsed.length > 0);
 
   // 13. Net worth over time (continuous daily running total)
@@ -1823,12 +1777,20 @@ export default function Dashboard() {
         {isMobileOverview && <MobileDashboardOverview
           balance={formatCurrencyText(rawBalance, safeFmt, currencySymbol)}
           balanceValue={rawBalance}
+          balanceHistory={balanceHistory}
+          balanceUsesFx={balanceUsesFx}
+          financialSyncLabel={financialSyncLabel}
+          balanceDefinition={allParsed.length > 0 || accounts.length > 0 || startingBalance !== 0 ? 'Opening balances + recorded net cash flow' : 'Stored account balance'}
+          onViewAccounts={() => navigate('/accounts')}
           income={formatCurrencyText(rawIncome, safeFmt, currencySymbol)}
+          incomeValue={rawIncome}
+          expensesValue={rawExpense}
           expenses={formatCurrencyText(rawExpense, safeFmt, currencySymbol)}
           cashflow={`${netSavings > 0 ? '+' : ''}${formatCurrencyText(netSavings, safeFmt, currencySymbol)}`}
           cashflowValue={netSavings}
-          retention={rawIncome > 0 ? netSavings / rawIncome * 100 : null}
-          spent={rawIncome > 0 ? rawExpense / rawIncome * 100 : 0}
+          cashflowHistory={cashflowHistory}
+          cashflowUsesFx={cashflowUsesFx}
+          formatCashflow={formatAnimatedCurrency}
           dailyAverage={formatCurrencyText(dailyAverageSpend, safeFmt, currencySymbol)}
           topExpense={topExpenseCategory?.name}
           topExpenseShare={topExpenseCategory?.pct}
@@ -2004,70 +1966,65 @@ export default function Dashboard() {
           />
 
           <div className="bento-balance-grid">
-            {/* Tile 1: Primary Available Balance Hub */}
+            {/* Tile 1: Primary Available Balance Hub with Financial Distribution Ring */}
             <div className="bento-balance-primary">
-              {/* Top Row: Eyebrow + Status Badge on left, Wallet Squircle on right */}
-              <div className="bento-primary-top-row">
-                <div className="bento-balance-eyebrow-row">
-                  <div className="bento-beacon-wrap" aria-hidden="true">
-                    <span className="bento-beacon-ping" />
-                    <span className="bento-beacon-dot" />
+              <div className="overview-balance-heading">
+                <div className="overview-balance-title">
+                  <span className="overview-balance-icon" aria-hidden="true">
+                    <Wallet size={18} strokeWidth={2} />
+                  </span>
+                  <span>Available Balance</span>
+                </div>
+                <div className="overview-balance-actions">
+                  <BalanceInfo definition={allParsed.length > 0 || accounts.length > 0 || startingBalance !== 0 ? 'Opening balances plus recorded net cash flow' : 'Stored account balance'} usesFx={balanceUsesFx} />
+                  <button type="button" className="overview-balance-action" onClick={toggleShowBalance} aria-label={showBalance ? 'Hide overview amounts' : 'Show overview amounts'} title={showBalance ? 'Hide amounts' : 'Show amounts'}>{showBalance ? <Eye size={17}/> : <EyeOff size={17}/>}</button>
+                  <button type="button" className="overview-balance-action" onClick={() => navigate('/accounts')} aria-label="View accounts" title="View accounts"><Wallet size={17}/></button>
+                </div>
+              </div>
+
+              <div className="overview-balance-main">
+                <div className="overview-balance-left">
+                  <div className="overview-balance-value">{loading && !hasLoadedOnce ? '—' : !showBalance ? <span aria-label="Balance hidden">••••••</span> : <AnimatedNumber value={rawBalance} duration={450} format={formatAnimatedCurrency} skipAnimationOnMount />}</div>
+                  <p className="overview-balance-status">
+                    <span className={`overview-status-dot ${!showBalance ? 'neutral' : rawBalance > 0 ? 'pos' : rawBalance < 0 ? 'neg' : 'neutral'}`} aria-hidden="true" />
+                    {!showBalance ? 'Balance hidden' : rawBalance > 0 ? 'Positive balance' : rawBalance < 0 ? 'Negative balance' : 'Zero balance'}
+                  </p>
+                  <div className="fdr-legend" aria-label="Income distribution breakdown">
+                    <span className="fdr-legend-item">
+                      <span className="fdr-legend-dot rem" aria-hidden="true" />
+                      <span>Remaining</span>
+                      <strong>{!showBalance ? '••%' : rawIncome > 0 ? `${Math.max(0, ((rawIncome - rawExpense) / rawIncome) * 100).toFixed(1)}%` : '—'}</strong>
+                    </span>
+                    <span className="fdr-legend-item">
+                      <span className="fdr-legend-dot exp" aria-hidden="true" />
+                      <span>Expenses</span>
+                      <strong>{!showBalance ? '••%' : rawIncome > 0 ? `${Math.max(0, (rawExpense / rawIncome) * 100).toFixed(1)}%` : '—'}</strong>
+                    </span>
                   </div>
-                  <span className="bento-balance-eyebrow">
-                    {tr('available_balance', 'Available Balance')}
-                  </span>
-                  <span className={rawBalance >= 0 ? 'badge-surplus' : 'badge-deficit'}>
-                    <span
-                      style={{
-                        width: 6,
-                        height: 6,
-                        borderRadius: '50%',
-                        background: rawBalance >= 0 ? positiveTextColor : negativeTextColor,
-                        display: 'inline-block',
-                      }}
-                    />
-                    {rawBalance >= 0 ? tr('surplus', 'Surplus') : tr('deficit', 'Deficit')}
-                  </span>
                 </div>
-
-                <div className="bento-wallet-squircle" aria-hidden="true">
-                  <Wallet size={20} strokeWidth={2.2} />
-                </div>
+                <FinancialDistributionRing
+                  income={rawIncome}
+                  expenses={rawExpense}
+                  showBalance={showBalance}
+                  formatCurrency={(val) => formatCurrencyText(val, safeFmt, currencySymbol)}
+                />
               </div>
 
-              {/* Middle Row: Large authoritative balance numeral */}
-              <div className={`bento-balance-number finance-${rawBalance > 0 ? 'positive' : rawBalance < 0 ? 'negative' : 'neutral'}`}>
-                {loading && !hasLoadedOnce ? (
-                  <span style={{ opacity: 0.6 }}>--</span>
-                ) : !showBalance ? (
-                  <span aria-label="Balance hidden">••••••</span>
-                ) : (
-                  <AnimatedNumber
-                    value={rawBalance}
-                    duration={800}
-                    format={formatAnimatedCurrency}
-                    skipAnimationOnMount
-                  />
-                )}
-              </div>
-
-              {/* Bottom Row: Quick In/Out Movement Glance Chips on left, Updated real-time on right */}
-              <div className="bento-primary-bottom-row">
-                <div className="bento-movement-chips">
-                  <span className="badge-in">
-                    <ArrowUpRight size={13} strokeWidth={2.4} aria-hidden="true" />
-                    All-time in: {formatCurrencyText(rawIncome, safeFmt, currencySymbol)}
+              <div className="overview-balance-footer">
+                <div>
+                  <span>
+                    <span className="obf-label"><ArrowUpRight size={13} strokeWidth={2.4} aria-hidden="true" /> All-time Income</span>
+                    <strong>{showBalance ? formatCurrencyText(rawIncome, safeFmt, currencySymbol) : '••••'}</strong>
                   </span>
-                  <span className="badge-out">
-                    <ArrowDownRight size={13} strokeWidth={2.4} aria-hidden="true" />
-                    All-time out: {formatCurrencyText(rawExpense, safeFmt, currencySymbol)}
+                  <span>
+                    <span className="obf-label"><ArrowDownRight size={13} strokeWidth={2.4} aria-hidden="true" /> All-time Expenses</span>
+                    <strong>{showBalance ? formatCurrencyText(rawExpense, safeFmt, currencySymbol) : '••••'}</strong>
                   </span>
                 </div>
-
-                <span className="bento-wallet-status-label">
-                  <span className="bento-pulse-dot" aria-hidden="true" />
-                  Updated real-time
-                </span>
+                <small className="obf-sync">
+                  <RefreshCw size={11} className={isBackgroundSyncing ? 'spinning' : ''} aria-hidden="true" />
+                  <span>{financialSyncLabel}</span>
+                </small>
               </div>
             </div>
 
@@ -2076,78 +2033,10 @@ export default function Dashboard() {
 
             {/* Subgrid Wrapper (side-by-side on tablet/mobile) */}
             <div className="bento-subgrid-wrap">
-              {/* Tile 2: Net Cashflow Stat Capsule */}
-              <div className="bento-balance-subcard bento-net-cashflow net-cashflow-card">
-                <div className="bento-subcard-header">
-                  <div className="bento-header-left">
-                    <div className="bento-jewel-icon bento-jewel-emerald" aria-hidden="true">
-                      {netSavings >= 0 ? <TrendingUp size={14} strokeWidth={2.6} /> : <TrendingDown size={14} strokeWidth={2.6} />}
-                    </div>
-                    <span className="bento-subcard-title">Net Cashflow</span>
-                  </div>
-                  <span className={`bento-subcard-pill ${netSavings >= 0 ? 'pos' : 'neg'}`}>
-                    <ArrowUpRight size={11} strokeWidth={2.5} aria-hidden="true" />
-                    {rawIncome > 0 ? `${((netSavings / rawIncome) * 100).toFixed(1)}% margin` : 'No income'}
-                  </span>
-                </div>
-                <div className={`bento-subcard-metric font-tabular ${netSavings >= 0 ? 'pos' : 'neg'}`}>
-                  {netSavings > 0 ? '+' : ''}{formatCurrencyText(netSavings, safeFmt, currencySymbol)}
-                </div>
-                <div className="bento-status-chip-row">
-                  <span className={`bento-status-chip ${netSavings >= 0 ? 'pos' : 'neg'}`}>
-                    <span className="chip-dot" />
-                    {netSavings >= 0 ? 'Capital Preserved & Positive' : 'Debits Exceed Credits'}
-                  </span>
-                </div>
-              </div>
+              {/* All-time cash flow uses the same validated transactions as the balance summary. */}
+              <NetCashflowCard value={netSavings} formatValue={formatAnimatedCurrency} history={cashflowHistory} usesFx={cashflowUsesFx} showBalance={showBalance} />
 
-              {/* Tile 3: Cashflow Retention & Efficiency Gauge */}
-              <div className="bento-balance-subcard bento-retention-meter">
-                <div className="bento-subcard-header">
-                  <div className="bento-header-left">
-                    <div className="bento-jewel-icon bento-jewel-cyan" aria-hidden="true">
-                      <Activity size={14} strokeWidth={2.6} />
-                    </div>
-                    <span className="bento-subcard-title">Income Retained</span>
-                  </div>
-                  <span className={`bento-subcard-pill ${netSavings >= 0 ? 'pos' : 'neg'} font-tabular`}>
-                    <Sparkles size={11} strokeWidth={2.4} aria-hidden="true" />
-                    <span>{rawIncome <= 0 ? 'No income' : netSavings >= 0 ? 'Positive' : 'Deficit'}</span>
-                  </span>
-                </div>
-                <div className="bento-retention-headline">
-                  <span className={`bento-subcard-metric font-tabular ${netSavings >= 0 ? 'pos' : 'neg'}`}>
-                    {rawIncome > 0 ? `${((netSavings / rawIncome) * 100).toFixed(1)}%` : '—'}
-                  </span>
-                  <span className="bento-retention-sub">of total credits</span>
-                </div>
-                {/* Visual Dual-Gradient Retained vs Spent Track */}
-                <div
-                  className="bento-dual-track"
-                  role="progressbar"
-                  aria-label="Income retention rate"
-                  aria-valuenow={rawIncome > 0 ? Math.max(0, Math.min(100, (netSavings / rawIncome) * 100)) : 0}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                >
-                  <div
-                    className="bento-track-retained"
-                    style={{
-                      width: `${rawIncome > 0 ? Math.max(0, Math.min(100, (netSavings / rawIncome) * 100)) : 0}%`,
-                    }}
-                  />
-                </div>
-                <div className="bento-track-labels">
-                  <span className="bento-metric-hint spent">
-                    <span className="hint-dot red" />
-                    <span>Spent {rawIncome > 0 ? `${((rawExpense / rawIncome) * 100).toFixed(0)}%` : '—'}</span>
-                  </span>
-                  <span className="bento-metric-hint saved">
-                    <span className="hint-dot green" />
-                    <span>Saved {rawIncome > 0 ? `${((netSavings / rawIncome) * 100).toFixed(0)}%` : '—'}</span>
-                  </span>
-                </div>
-              </div>
+              <SavingsRateCard income={rawIncome} expenses={rawExpense} net={netSavings} formatValue={formatAnimatedCurrency} usesFx={cashflowUsesFx} showBalance={showBalance} />
             </div>
           </div>
         </motion.div>
@@ -2514,23 +2403,23 @@ export default function Dashboard() {
                     Expense Spikes
                   </h3>
                   <span className="bento-pill-peach">
-                    Performance
+                    Recent expense days
                   </span>
                 </div>
               </div>
               <div
                 className="bt-chart-wrap"
                 role="img"
-                aria-label="Expense spikes chart"
+                aria-label={expenseSpikesData.length ? `Expense totals for ${expenseSpikesData.length} recorded ${expenseSpikesData.length === 1 ? 'day' : 'days'}: ${expenseSpikesData.map(day => `${day.name}: ${formatCurrencyText(day.amount, safeFmt, currencySymbol)}`).join('; ')}` : 'No expenses in the selected filters'}
                 style={{ height: 160, minHeight: 140, width: '100%' }}
               >
                 {expenseSpikesData.length > 0 && expenseSpikesData.some((d) => d.amount > 0) ? (
                   <ResponsiveContainer width="100%" height={160}>
                     <BarChart data={expenseSpikesData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255, 255, 255, 0.10)" vertical={false} />
-                      <XAxis dataKey="name" tick={{ fill: '#b5bfb9', fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,.12)' : 'rgba(20,40,30,.15)'} vertical={false} />
+                      <XAxis dataKey="name" tick={{ fill: chartMutedColor, fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} />
                       <YAxis
-                        tick={{ fill: '#b5bfb9', fontSize: 9, fontWeight: 600 }}
+                        tick={{ fill: chartMutedColor, fontSize: 9, fontWeight: 600 }}
                         axisLine={false}
                         tickLine={false}
                         width={35}
@@ -2544,10 +2433,10 @@ export default function Dashboard() {
                       <Tooltip
                         cursor={{ fill: 'rgba(255, 255, 255, 0.05)', radius: 8 }}
                         contentStyle={{
-                          background: '#151717',
+                          background: isDark ? '#151717' : '#fff',
                           borderRadius: 12,
-                          color: '#f8fafc',
-                          border: '1px solid rgba(218, 252, 136, 0.36)',
+                          color: isDark ? '#f8fafc' : '#18251c',
+                          border: isDark ? '1px solid rgba(218,252,136,.36)' : '1px solid rgba(20,40,30,.2)',
                           fontSize: '0.8rem',
                           padding: '8px 12px',
                         }}
@@ -2577,7 +2466,7 @@ export default function Dashboard() {
                       fontSize: '0.84rem',
                     }}
                   >
-                    <span>No expenses recorded yet.</span>
+                    <span>No expenses in the selected filters.</span>
                   </div>
                 )}
               </div>
@@ -2773,238 +2662,21 @@ export default function Dashboard() {
             </motion.div>
           </div>
 
-          {/* ───────────────── Column 2 (Right - Summary & Insights ~40%) ───────────────── */}
+          {/* ───────────────── Column 2 (Right - Financial Intelligence Stack ~40%) ───────────────── */}
           <div className="dashboard-column-right">
-            {/* Net Position Card (Hero) */}
-            <motion.div
-              variants={CARD_VARIANTS}
-              className={`bento-tile bento-hero stat-card glass ${balanceDone ? 'numberGlow' : ''}`}
-              role="region"
-              aria-label={showBalance ? `Net Position: ${formatCurrencyText(rawBalance, safeFmt, currencySymbol)}` : 'Net Position: hidden'}
-              aria-live="polite"
-            >
-              <div
-                className="blob-glow"
-                style={{
-                  background: rawBalance >= 0
-                    ? 'rgba(16, 185, 129, 0.12)'
-                    : 'rgba(239, 68, 68, 0.14)',
-                }}
-              />
-              <div className="bh-top">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <div className="tooltip-trigger-wrap">
-                    <span className="bh-label" style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                      <span className="bh-indicator-dot" style={{ background: isDeficit ? negativeTextColor : positiveTextColor }} aria-hidden="true" />
-                      {tr('net_position', 'Net Position')}
-                      <button type="button" className="dashboard-info-button" aria-label="About net position" aria-describedby="dashboard-balance-info"><Info size={14} aria-hidden="true" /></button>
-                    </span>
-                    <div id="dashboard-balance-info" role="tooltip" className="custom-dark-tooltip">
-                      Opening balances of active liquid accounts plus net transactions in your display currency.
-                    </div>
-                  </div>
-                  <span
-                    style={{
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
-                      padding: '2px 8px',
-                      borderRadius: 9999,
-                      background: isDeficit ? 'rgba(239, 68, 68, 0.12)' : 'rgba(16, 185, 129, 0.12)',
-                      color: isDeficit ? negativeTextColor : positiveTextColor,
-                      border: `1px solid ${isDeficit ? 'rgba(239, 68, 68, 0.28)' : 'rgba(16, 185, 129, 0.28)'}`,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.04em',
-                    }}
-                  >
-                    {isDeficit ? 'Deficit' : 'Surplus'}
-                  </span>
-                </div>
-
-                <div className="bh-top-actions">
-                  <button
-                    type="button"
-                    className="bh-eye-btn"
-                    onClick={toggleShowBalance}
-                    title={showBalance ? 'Hide balance' : 'Show balance'}
-                    aria-label={showBalance ? 'Hide balance' : 'Show balance'}
-                  >
-                    {showBalance ? <Eye size={16} /> : <EyeOff size={16} />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="bh-mid">
-                <h2
-                  className="bh-balance-num"
-                  style={{
-                    fontSize: 'clamp(2.4rem, 5.5vw, 3.4rem)',
-                    fontWeight: 800,
-                    color: isDeficit ? negativeTextColor : positiveTextColor,
-                    margin: '6px 0 8px',
-                    fontVariantNumeric: 'tabular-nums',
-                    letterSpacing: '-0.03em',
-                    lineHeight: 1.05,
-                  }}
-                >
-                  <span style={{ fontSize: 'inherit', color: 'inherit', fontWeight: 'inherit' }}>
-                    {loading && !hasLoadedOnce ? (
-                      <span className="balance-placeholder" style={{ opacity: 0.6 }}>--</span>
-                    ) : !showBalance ? (
-                      <span>••••••••</span>
-                    ) : (
-                      <AnimatedNumber
-                        value={rawBalance}
-                        duration={900}
-                        format={formatAnimatedCurrency}
-                        onComplete={handleBalanceComplete}
-                        skipAnimationOnMount
-                      />
-                    )}
-                  </span>
-                </h2>
-
-                {sparklineSvgPath && (
-                  <div className="bh-sparkline-wrap" title="Net trajectory">
-                    <svg className="bh-sparkline-svg" viewBox="0 0 240 48" aria-hidden="true" style={{ width: '100%', height: '100%' }}>
-                      <path
-                        d={sparklineSvgPath}
-                        fill="none"
-                        stroke={isDeficit ? negativeTextColor : positiveTextColor}
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </div>
-                )}
-
-                <div className="bh-bottom-meta" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
-                  <span className="bh-net-label" style={{ fontSize: '0.82rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 600 }}>
-                    {tr('balance_from_accounts', 'Opening balances + net transactions')}
-                  </span>
-                  {momMetrics.balance.val !== 'New' && (
-                    <div className={`bh-trend ${momMetrics.balance.dir}`}>
-                      {momMetrics.balance.dir === 'up' && <ArrowUpRight size={13} aria-hidden="true" />}
-                      {momMetrics.balance.dir === 'down' && <ArrowDownRight size={13} aria-hidden="true" />}
-                      {momMetrics.balance.dir === 'neutral' && <Minus size={13} aria-hidden="true" />}
-                      <span>{momMetrics.balance.val} monthly cashflow vs last month</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Insights Panel */}
-            <motion.div variants={CARD_VARIANTS} className="bento-tile bento-insights-panel glass">
-              <div className="bt-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                <h3 className="heading-accent" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>
-                  Insights
-                </h3>
-                <Sparkles size={16} style={{ color: '#6366f1' }} aria-hidden="true" />
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '12px 14px',
-                  borderRadius: 14,
-                  background: 'var(--finance-positive-tint)',
-                  border: isDark ? '1px solid rgba(0, 240, 160, 0.28)' : '1px solid rgba(5, 150, 105, 0.22)',
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div style={{
-                      width: 32, height: 32, borderRadius: 10, background: isDark ? 'rgba(0, 240, 160, 0.16)' : 'rgba(5, 150, 105, 0.14)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', color: positiveTextColor,
-                    }}>
-                      <TrendingUp size={16} strokeWidth={2.4} />
-                    </div>
-                    <span style={{ fontSize: '0.9rem', fontWeight: 650, color: 'var(--finance-text)' }}>Income:</span>
-                  </div>
-                  <span style={{ fontSize: '1rem', fontWeight: 700, color: positiveTextColor, fontVariantNumeric: 'tabular-nums' }}>
-                    +{formatCurrencyText(periodIncome, safeFmt, currencySymbol)}
-                  </span>
-                </div>
-
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '12px 14px',
-                  borderRadius: 14,
-                  background: 'var(--finance-expense-tint)',
-                  border: isDark ? '1px solid rgba(255, 77, 121, 0.28)' : '1px solid rgba(225, 29, 72, 0.22)',
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div style={{
-                      width: 32, height: 32, borderRadius: 10, background: isDark ? 'rgba(255, 77, 121, 0.16)' : 'rgba(225, 29, 72, 0.14)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', color: negativeTextColor,
-                    }}>
-                      <TrendingDown size={16} strokeWidth={2.4} />
-                    </div>
-                    <span style={{ fontSize: '0.9rem', fontWeight: 650, color: 'var(--finance-text)' }}>Expenses:</span>
-                  </div>
-                  <span style={{ fontSize: '1rem', fontWeight: 700, color: negativeTextColor, fontVariantNumeric: 'tabular-nums' }}>
-                    -{formatCurrencyText(periodExpense, safeFmt, currencySymbol)}
-                  </span>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Status Badges Panel */}
-            <motion.div variants={CARD_VARIANTS} className="bento-tile bento-status-badges-panel glass">
-              <div className="bt-header" style={{ marginBottom: 14 }}>
-                <h3 className="heading-accent" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>
-                  Status badges
-                </h3>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0' }}>
-                  <span style={{ fontSize: '0.9rem', fontWeight: 600, color: chartMutedColor }}>Income</span>
-                  <span style={{
-                    fontSize: '0.74rem',
-                    fontWeight: 700,
-                    padding: '3px 12px',
-                    borderRadius: 9999,
-                    background: periodIncome > 0 ? 'var(--finance-positive-tint)' : 'var(--finance-surface-elevated)',
-                    color: periodIncome > 0 ? positiveTextColor : chartMutedColor,
-                    border: periodIncome > 0 ? `1px solid ${isDark ? 'rgba(0, 240, 160, 0.34)' : 'rgba(5, 150, 105, 0.26)'}` : '1px solid var(--finance-border)',
-                  }}>
-                    {periodIncome > 0 ? 'Good' : 'Zero'}
-                  </span>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid var(--finance-border)' }}>
-                  <span style={{ fontSize: '0.9rem', fontWeight: 600, color: chartMutedColor }}>Expenses</span>
-                  <span style={{
-                    fontSize: '0.74rem',
-                    fontWeight: 700,
-                    padding: '3px 12px',
-                    borderRadius: 9999,
-                    background: periodExpense > periodIncome ? 'var(--finance-expense-tint)' : 'var(--finance-positive-tint)',
-                    color: periodExpense > periodIncome ? negativeTextColor : positiveTextColor,
-                    border: periodExpense > periodIncome ? `1px solid ${isDark ? 'rgba(255, 77, 121, 0.34)' : 'rgba(225, 29, 72, 0.26)'}` : `1px solid ${isDark ? 'rgba(0, 240, 160, 0.34)' : 'rgba(5, 150, 105, 0.26)'}`,
-                  }}>
-                    {periodExpense > periodIncome ? 'High' : 'Normal'}
-                  </span>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid var(--finance-border)' }}>
-                  <span style={{ fontSize: '0.9rem', fontWeight: 600, color: chartMutedColor }}>Balance Status</span>
-                  <span style={{
-                    fontSize: '0.74rem',
-                    fontWeight: 700,
-                    padding: '3px 12px',
-                    borderRadius: 9999,
-                    background: isDeficit ? 'var(--finance-expense-tint)' : 'var(--finance-positive-tint)',
-                    color: isDeficit ? negativeTextColor : positiveTextColor,
-                    border: isDeficit ? `1px solid ${isDark ? 'rgba(255, 77, 121, 0.34)' : 'rgba(225, 29, 72, 0.26)'}` : `1px solid ${isDark ? 'rgba(0, 240, 160, 0.34)' : 'rgba(5, 150, 105, 0.26)'}`,
-                  }}>
-                    {isDeficit ? 'Deficit' : 'Surplus'}
-                  </span>
-                </div>
-              </div>
-            </motion.div>
+            <FinancialIntelligenceStack
+              rawBalance={rawBalance}
+              periodIncome={periodIncome}
+              periodExpense={periodExpense}
+              history={cashflowHistory}
+              momMetrics={momMetrics}
+              showBalance={showBalance}
+              onToggleBalance={toggleShowBalance}
+              loading={loading}
+              hasLoadedOnce={hasLoadedOnce}
+              formatCurrency={(val) => formatCurrencyText(val, safeFmt, currencySymbol)}
+              formatAnimatedCurrency={formatAnimatedCurrency}
+            />
 
             {/* Savings Goal Progress */}
             <motion.div variants={CARD_VARIANTS} className="bento-tile bento-goal glass">

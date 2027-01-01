@@ -13,8 +13,7 @@
  *     quarterly, yearly) for consistent cost comparisons.
  *   - Cancelled subscriptions remain in history but are excluded from
  *     active totals and the upcoming-charges preview.
- *   - Preset prices are stored in USD and converted to the user's
- *     currency before being displayed or saved.
+ *   - Quick-add presets require the user to enter their actual price.
  *   - Billing dates are advanced using a cycle-aware helper that
  *     preserves the anchor day-of-month when possible.
  * ————————————————————————————————————— */
@@ -22,7 +21,7 @@
 import React, {
   useState, useMemo, useCallback, useEffect, useRef,
 } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { FixedSizeList } from '../components/FixedSizeList';
 import debounce from 'lodash.debounce';
 import {
@@ -36,8 +35,11 @@ import { useAppState, useAppActions } from '../contexts/AppContext';
 import { api } from '../services/api';
 import Modal from '../components/Modal';
 import { useToast } from '../components/ToastProvider';
-import { convertCurrency, getFallbackRatesToInr } from '../utils/currencyRates';
+import { convertCurrency, getFallbackRatesToInr, readCachedRatesToInr } from '../utils/currencyRates';
+import { dedupeTransactions, isTransferTransaction } from '../utils/transactionIntegrity';
+import { projectBillingDates } from '../utils/subscriptionSchedule';
 import { rafThrottle } from '../utils/performanceOptimizer';
+import BrandLogo from '../components/BrandLogo';
 
 /* ============================================================
  * Constants
@@ -70,16 +72,16 @@ const PAYMENT_METHODS = [
   { value: 'other', labelKey: 'pm_other', fallback: 'Other' },
 ];
 
-// Preset prices are sourced in USD and converted before they are shown or saved.
+// Presets identify services only; users enter their actual price.
 const PRESETS = [
-  { name: 'Netflix', amount: 15.99, icon: 'Tv', color: '#ef4444' },
-  { name: 'Spotify', amount: 9.99, icon: 'Music', color: '#10b981' },
-  { name: 'YouTube Premium', amount: 11.99, icon: 'PlaySquare', color: '#f59e0b' },
-  { name: 'Apple iCloud', amount: 2.99, icon: 'Cloud', color: '#6b7280' },
-  { name: 'Discord Nitro', amount: 9.99, icon: 'Gamepad2', color: '#059669' },
-  { name: 'Xbox Game Pass', amount: 14.99, icon: 'Gamepad2', color: '#10b981' },
-  { name: 'Amazon Prime', amount: 14.99, icon: 'Package', color: '#f59e0b' },
-  { name: 'Disney+', amount: 7.99, icon: 'Sparkles', color: '#06b6d4' },
+  { name: 'Netflix', icon: 'Tv', color: '#ef4444' },
+  { name: 'Spotify', icon: 'Music', color: '#10b981' },
+  { name: 'YouTube Premium', icon: 'PlaySquare', color: '#f59e0b' },
+  { name: 'Apple iCloud', icon: 'Cloud', color: '#6b7280' },
+  { name: 'Discord Nitro', icon: 'Gamepad2', color: '#059669' },
+  { name: 'Xbox Game Pass', icon: 'Gamepad2', color: '#10b981' },
+  { name: 'Amazon Prime', icon: 'Package', color: '#f59e0b' },
+  { name: 'Disney+', icon: 'Sparkles', color: '#06b6d4' },
 ];
 
 // ── Milliseconds per day ──
@@ -122,8 +124,9 @@ const parseLocalDate = (value) => {
   if (typeof value === 'string') {
     const m = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
     if (m) {
-      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-      return Number.isNaN(d.getTime()) ? null : d;
+      const year = Number(m[1]); const month = Number(m[2]) - 1; const day = Number(m[3]);
+      const d = new Date(year, month, day);
+      return d.getFullYear() === year && d.getMonth() === month && d.getDate() === day ? d : null;
     }
   }
   const d = value instanceof Date ? new Date(value) : new Date(value);
@@ -143,7 +146,7 @@ const daysBetween = (a, b) =>
 
 /** Compute the monthly equivalent cost of a subscription. */
 const getMonthlyEquivalent = (sub) => {
-  if (!sub || sub.is_paused || sub.cancelled_at) return 0;
+  if (!sub || sub.is_active === false || sub.is_paused || sub.cancelled_at) return 0;
   const amt = safeNumber(sub.amount, 0);
   switch (sub.cycle) {
     case 'yearly': return amt / 12;
@@ -162,87 +165,8 @@ const getCycleLabel = (cycle, t) => {
   return t?.(opt.labelKey) || opt.fallback;
 };
 
-/** Advance a date by one billing cycle. */
-const advanceByCycle = (date, cycle) => {
-  const d = new Date(date);
-  if (Number.isNaN(d.getTime())) return null;
-
-  // ── Preserve the day-of-month when shifting months ──
-  const preserveDayMonth = (offset) => {
-    const day = d.getDate();
-    d.setDate(1);
-    d.setMonth(d.getMonth() + offset);
-    const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-    d.setDate(Math.min(day, lastDay));
-  };
-
-  switch (cycle) {
-    case 'daily':
-      d.setDate(d.getDate() + 1);
-      return d;
-    case 'weekly':
-      d.setDate(d.getDate() + 7);
-      return d;
-    case 'monthly':
-      preserveDayMonth(1);
-      return d;
-    case 'quarterly':
-      preserveDayMonth(3);
-      return d;
-    case 'yearly': {
-      const day = d.getDate();
-      d.setDate(1);
-      d.setFullYear(d.getFullYear() + 1);
-      const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-      d.setDate(Math.min(day, lastDay));
-      return d;
-    }
-    default:
-      preserveDayMonth(1);
-      return d;
-  }
-};
-
-/**
- * Compute the next `count` billing dates for a subscription, starting
- * from `next_billing_date` (or today + one cycle if missing/past).
- */
-const getNextBillDates = (sub, count = 3, now = new Date()) => {
-  const anchor = sub.next_billing_date
-    ? parseLocalDate(sub.next_billing_date)
-    : (sub.start_date ? parseLocalDate(sub.start_date) : null);
-
-  const cycle = sub.cycle || 'monthly';
-
-  let cursor;
-  if (anchor && anchor >= now) {
-    cursor = anchor;
-  } else if (anchor) {
-    // Roll forward until we land on or after `now`
-    cursor = new Date(anchor);
-    let safety = 0;
-    while (cursor && cursor < now && safety < 500) {
-      cursor = advanceByCycle(cursor, cycle);
-      safety += 1;
-    }
-    if (!cursor) {
-      cursor = advanceByCycle(startOfToday(), cycle) || startOfToday();
-    }
-  } else {
-    // No anchor — default to one cycle from today
-    const base = startOfToday();
-    cursor = advanceByCycle(base, cycle) || new Date(base);
-  }
-
-  const dates = [];
-  for (let i = 0; i < count; i += 1) {
-    dates.push(new Date(cursor));
-    const next = advanceByCycle(cursor, cycle);
-    if (!next) break;
-    cursor = next;
-  }
-  return dates;
-};
+const getNextBillDates = (sub, count = 32, now = new Date()) =>
+  projectBillingDates(sub.next_billing_date, sub.cycle || 'monthly', now, count);
 
 /* ============================================================
  * Main Component
@@ -252,7 +176,8 @@ export default function Subscriptions() {
   const {
     currency,
     user,
-    subscriptions: subs = [],
+    subscriptions: rawSubs = [],
+    accounts = [],
     transactions = [],
     USER_ID,
     lang = 'en',
@@ -264,6 +189,7 @@ export default function Subscriptions() {
     t,
   } = useAppActions();
   const { showToast } = useToast();
+  const prefersReducedMotion = useReducedMotion();
 
   // ── Robust currency formatter with multiple layers of fallback ──
   const fmt = useCallback(
@@ -292,13 +218,10 @@ export default function Subscriptions() {
     return map[lang] || 'en-IN';
   }, [lang]);
 
-  // ── Display currency + preset price converter ──
   const targetCurrency = currency || user?.currency || 'INR';
-  const presetRates = useMemo(() => getFallbackRatesToInr(), []);
-  const presetAmount = useCallback(
-    (preset) => convertCurrency(preset.amount, 'USD', targetCurrency, presetRates) ?? preset.amount,
-    [targetCurrency, presetRates]
-  );
+  const rates = useMemo(() => readCachedRatesToInr() || getFallbackRatesToInr(), []);
+  const subs = useMemo(() => rawSubs.map(sub => { const converted = convertCurrency(safeNumber(sub.amount), sub.currency || targetCurrency, targetCurrency, rates); return { ...sub, originalAmount: sub.amount, amount: converted ?? 0, conversionUnavailable: converted === null }; }), [rawSubs, targetCurrency, rates]);
+  const accountCurrencies = useMemo(() => new Map(accounts.map(account => [String(account.id || account._id), account.currency || targetCurrency])), [accounts, targetCurrency]);
 
   /* ---------------- UI State ---------------- */
 
@@ -309,7 +232,25 @@ export default function Subscriptions() {
   const [subToCancel, setSubToCancel] = useState(null);
 
   // ── Filter + search ──
+  // Refresh date-sensitive projections at the next local midnight or on return to the tab.
+  const [todayKey, setTodayKey] = useState(() => toLocalDateInput(new Date()));
+  useEffect(() => {
+    let timer;
+    const updateDay = () => {
+      setTodayKey(toLocalDateInput(new Date()));
+      const next = new Date(); next.setHours(24, 0, 0, 0);
+      clearTimeout(timer);
+      timer = setTimeout(updateDay, Math.max(1000, next.getTime() - Date.now() + 50));
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') updateDay(); };
+    updateDay();
+    window.addEventListener('focus', updateDay);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { clearTimeout(timer); window.removeEventListener('focus', updateDay); document.removeEventListener('visibilitychange', onVisible); };
+  }, []);
+
   const [statusFilter, setStatusFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('name');
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
 
@@ -382,6 +323,7 @@ export default function Subscriptions() {
   const [notes, setNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('card');
   const [formError, setFormError] = useState('');
+  const saveInFlightRef = useRef(false);
 
   /* ---------------- Undo State ---------------- */
 
@@ -421,7 +363,7 @@ export default function Subscriptions() {
 
   // ── Subscription buckets by status ──
   const activeSubs = useMemo(
-    () => subs.filter((s) => !s.is_paused && !s.cancelled_at),
+    () => subs.filter((s) => s.is_active !== false && !s.is_paused && !s.cancelled_at),
     [subs]
   );
 
@@ -445,22 +387,34 @@ export default function Subscriptions() {
   /** Average monthly income over the last 90 days (better than all-time). */
   const avgMonthlyIncome = useMemo(() => {
     if (!Array.isArray(transactions) || transactions.length === 0) return 0;
-    const cutoff = new Date();
+    const cutoff = parseLocalDate(todayKey) || new Date();
     cutoff.setDate(cutoff.getDate() - 90);
+    const now = new Date();
+    const clean = dedupeTransactions(transactions, { excludeFuture: false });
+    const originals = new Map(clean.map(tx => [String(tx.id || tx._id), tx]));
     let total = 0;
-    for (const tx of transactions) {
-      if (!tx || tx.is_deleted === true || tx.type !== 'income') continue;
+    for (const tx of clean) {
+      if (!tx || tx.is_deleted === true || tx.is_deleted === 'true' || isTransferTransaction(tx)) continue;
       const d = new Date(tx.date);
-      if (Number.isNaN(d.getTime()) || d < cutoff) continue;
-      total += safeNumber(tx.amount, 0);
+      if (Number.isNaN(d.getTime()) || d < cutoff || d > now) continue;
+      const kind = String(tx.entry_kind || 'standard').toLowerCase();
+      const type = String(tx.type || '').toLowerCase();
+      let direction = type === 'income' ? 1 : 0;
+      if (kind === 'refund' || kind === 'reversal') {
+        const original = originals.get(String(tx.refund_of || tx.reversal_of || ''));
+        direction = original && String(original.type).toLowerCase() === 'income' && type === 'expense' ? -1 : 0;
+      }
+      if (!direction) continue;
+      const converted = convertCurrency(safeNumber(tx.amount, 0), tx.currency || accountCurrencies.get(String(tx.account_id || '')) || targetCurrency, targetCurrency, rates);
+      if (converted !== null) total += direction * converted;
     }
     return total / 3; // 90 days ≈ 3 months
-  }, [transactions]);
+  }, [transactions, accountCurrencies, targetCurrency, rates, todayKey]);
 
   // ── Recurring cost as a percentage of average monthly income ──
   const incomePct = avgMonthlyIncome > 0
     ? ((monthlyTotal / avgMonthlyIncome) * 100).toFixed(1)
-    : '0.0';
+    : null;
 
   /** Savings opportunity: which subscriptions are the biggest cost? */
   const topExpensive = useMemo(() => {
@@ -470,16 +424,20 @@ export default function Subscriptions() {
       .slice(0, 3);
   }, [activeSubs]);
 
+  const nextPayment = useMemo(() => {
+    const now = parseLocalDate(todayKey) || startOfToday();
+    return activeSubs.flatMap(sub => getNextBillDates(sub, 1, now).map(date => ({ sub, date, amount: sub.amount, daysLeft: daysBetween(date, now) }))).sort((a, b) => a.date - b.date)[0] || null;
+  }, [activeSubs, todayKey]);
+
   /** ✨ NEW: upcoming charges within the next 30 days, cycle-aware. */
   const upcomingBills = useMemo(() => {
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
+    const now = parseLocalDate(todayKey) || startOfToday();
     const horizon = new Date(now);
     horizon.setDate(horizon.getDate() + 30);
 
     const bills = [];
     for (const sub of activeSubs) {
-      const dates = getNextBillDates(sub, 4, now);
+      const dates = getNextBillDates(sub, 32, now);
       for (const d of dates) {
         if (d > horizon) break;
         const daysLeft = daysBetween(d, now);
@@ -492,7 +450,8 @@ export default function Subscriptions() {
       }
     }
     return bills.sort((a, b) => a.daysLeft - b.daysLeft);
-  }, [activeSubs]);
+  }, [activeSubs, todayKey]);
+
 
   // ── Total due across upcoming bills + a capped preview list ──
   const totalDue = useMemo(
@@ -515,6 +474,8 @@ export default function Subscriptions() {
     if (statusFilter === 'active') list = activeSubs;
     else if (statusFilter === 'paused') list = pausedSubs;
     else if (statusFilter === 'cancelled') list = cancelledSubs;
+    else if (statusFilter === 'upcoming') list = activeSubs.filter(sub => upcomingBills.some(bill => matchesId(bill.sub.id || bill.sub._id, sub.id || sub._id)));
+    else if (statusFilter === 'trial') list = activeSubs.filter(sub => sub.trial_ends && new Date(sub.trial_ends) >= (parseLocalDate(todayKey) || startOfToday()));
 
     const q = search.trim().toLowerCase();
     if (q) {
@@ -523,14 +484,19 @@ export default function Subscriptions() {
         String(s.notes || '').toLowerCase().includes(q)
       );
     }
-    return list;
-  }, [subs, statusFilter, activeSubs, pausedSubs, cancelledSubs, search]);
+    const nextDates = sortBy === 'renewal' ? new Map(list.map(sub => {
+      const day = !sub.is_paused && !sub.cancelled_at && sub.is_active !== false
+        ? getNextBillDates(sub, 1, parseLocalDate(todayKey) || startOfToday())[0]
+        : null;
+      return [sub, day ? day.getTime() : Infinity];
+    })) : null;
+    return [...list].sort((a, b) => sortBy === 'cost' ? getMonthlyEquivalent(b) - getMonthlyEquivalent(a) : sortBy === 'renewal' ? (nextDates.get(a) - nextDates.get(b) || String(a.name || '').localeCompare(String(b.name || ''))) : String(a.name || '').localeCompare(String(b.name || '')));
+  }, [subs, statusFilter, activeSubs, pausedSubs, cancelledSubs, search, upcomingBills, sortBy, todayKey]);
 
   // ── True when a preset has already been added (and isn't cancelled) ──
   const presetAlreadyAdded = useCallback(
     (pName) => subs.some(
-      (s) => String(s.name || '').toLowerCase() === pName.toLowerCase() &&
-      !s.cancelled_at
+      (s) => { const existing = String(s.name || '').trim().toLowerCase(); const preset = pName.toLowerCase(); return (existing === preset || existing.startsWith(`${preset} `)) && !s.cancelled_at; }
     ),
     [subs]
   );
@@ -563,23 +529,20 @@ export default function Subscriptions() {
   const handlePresetClick = useCallback((preset) => {
     resetForm();
     setName(preset.name);
-    setAmount(String(toFixed2(presetAmount(preset))));
+    setAmount('');
     setCycle('monthly');
     setIcon(preset.icon);
     setColor(preset.color);
-    // Default next renewal: 30 days from today, local time
-    const d = new Date();
-    d.setDate(d.getDate() + 30);
-    setNextBillingDate(toLocalDateInput(d));
+    setNextBillingDate('');
     setShowAdd(true);
-  }, [presetAmount, resetForm]);
+  }, [resetForm]);
 
   // ── Populate the form for editing an existing subscription ──
   const openEdit = useCallback((sub) => {
     if (!sub) return;
     setEditingSub(sub);
     setName(sub.name || '');
-    setAmount(sub.amount != null ? String(sub.amount) : '');
+    setAmount(sub.originalAmount != null ? String(sub.originalAmount) : '');
     setCycle(sub.cycle || 'monthly');
     setIcon(sub.icon || '💳');
     setColor(sub.color || '#059669');
@@ -604,7 +567,7 @@ export default function Subscriptions() {
    * Save
    * ============================================================ */
   const handleSaveSub = useCallback(async () => {
-    if (isSaving) return;
+    if (saveInFlightRef.current || isSaving) return;
 
     // ── Read and validate form values ──
     const trimmedName = name.trim();
@@ -634,6 +597,7 @@ export default function Subscriptions() {
       return;
     }
 
+    saveInFlightRef.current = true;
     setIsSaving(true);
     setFormError('');
     try {
@@ -642,6 +606,7 @@ export default function Subscriptions() {
         user_id: USER_ID,
         name: trimmedName,
         amount: toFixed2(numAmt),
+        currency: editingSub?.currency || targetCurrency,
         cycle,
         color,
         icon,
@@ -670,11 +635,12 @@ export default function Subscriptions() {
     } catch (err) {
       showToast('error', err?.response?.data?.error || tr('sub_save_failed', 'Failed to save subscription'));
     } finally {
+      saveInFlightRef.current = false;
       setIsSaving(false);
     }
   }, [
     isSaving, name, amount, cycle, color, icon, notes, paymentMethod,
-    nextBillingDate, editingSub, USER_ID, refetch, closeFormModal, showToast, tr,
+    nextBillingDate, editingSub, USER_ID, refetch, closeFormModal, showToast, tr, targetCurrency,
   ]);
 
   /* ============================================================
@@ -722,7 +688,11 @@ export default function Subscriptions() {
       const snapshot = {
         user_id: USER_ID,
         name: sub.name,
-        amount: safeNumber(sub.amount, 0),
+        amount: safeNumber(sub.originalAmount, 0),
+        currency: sub.currency || targetCurrency,
+        start_date: sub.start_date || null,
+        trial_ends: sub.trial_ends || null,
+        url: sub.url || undefined,
         cycle: sub.cycle || 'monthly',
         color: sub.color,
         icon: sub.icon,
@@ -731,14 +701,16 @@ export default function Subscriptions() {
         next_billing_date: sub.next_billing_date,
       };
       armUndo(tr('sub_deleted', 'Subscription deleted'), async () => {
-        await api.createSubscription(snapshot);
+        const restored = await api.createSubscription(snapshot);
+        const restoredId = restored?.id || restored?.subscription?._id;
+        if (sub.is_paused && restoredId) await api.updateSubscription(restoredId, { is_paused: true });
       });
     } catch (err) {
       showToast('error', err?.response?.data?.error || tr('sub_delete_failed', 'Failed to delete subscription'));
     } finally {
       setIsDeleting(false);
     }
-  }, [subToDelete, isDeleting, subs, refetch, showToast, tr, armUndo, USER_ID]);
+  }, [subToDelete, isDeleting, subs, refetch, showToast, tr, armUndo, USER_ID, targetCurrency]);
 
   /* ============================================================
    * ✨ NEW: Cancel Subscription (keeps history)
@@ -772,7 +744,7 @@ export default function Subscriptions() {
     if (!subId || actingIds.has(subId)) return;
     setActingIds((prev) => { const n = new Set(prev); n.add(subId); return n; });
     try {
-      await api.updateSubscription(subId, { cancelled_at: null, is_paused: false });
+      await api.updateSubscription(subId, { cancelled_at: null, is_paused: false, is_active: true });
       await refetch();
       showToast('success', tr('sub_reactivated', `Reactivated ${sub.name}`));
     } catch (err) {
@@ -809,9 +781,12 @@ export default function Subscriptions() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-            <div className="mc-icon" style={{ width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 8, background: 'var(--surface-1)' }} aria-hidden>
-              {IconCmp ? <IconCmp size={18} /> : (s.icon || '💳')}
-            </div>
+            <BrandLogo
+              name={s.name}
+              size={38}
+              fallbackIcon={IconCmp ? <IconCmp size={18} /> : (s.icon || '💳')}
+              fallbackColor={s.color}
+            />
             <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontWeight: 700, fontSize: '0.95rem' }} className="truncate">{s.name}</span>
@@ -898,10 +873,10 @@ export default function Subscriptions() {
   // ── Show loading state while subscriptions have not loaded yet ──
   if (contextLoading && subs.length === 0) {
     return (
-      <div className="masonry-layout-page subscriptions-page-wrap">
+      <div className="masonry-layout-page subscriptions-page-wrap premium-subscriptions">
         <div className="masonry-header">
           <div className="mh-titles">
-            <h2>{tr('subscriptions_hub_title', 'Subscriptions & Recurring Hub')}</h2>
+            <h2>{'Subscriptions'}</h2>
           </div>
         </div>
         <div className="glass" style={{ padding: '3rem 1rem', textAlign: 'center', borderRadius: 14 }}>
@@ -916,18 +891,24 @@ export default function Subscriptions() {
    * Render
    * ============================================================ */
   return (
-    <div className="masonry-layout-page subscriptions-page-wrap">
+    <div className="masonry-layout-page subscriptions-page-wrap premium-subscriptions">
       {/* ===================== Header ===================== */}
       <header className="masonry-header island-header glass-sm">
         <div className="mh-titles">
-          <h2>{tr('subscriptions_hub_title', 'Subscriptions & Recurring Hub')}</h2>
-          <span className="mh-badge">
-            {activeSubs.length} {tr('active_services_count', 'Active Services')}
-          </span>
+          <div className="mh-title-row">
+            <h2>{'Subscriptions'}</h2>
+            <span className="mh-badge">
+              {activeSubs.length}{' '}
+              {activeSubs.length === 1
+                ? tr('active_service_singular', 'Active Service')
+                : tr('active_services_count', 'Active Services')}
+            </span>
+          </div>
+          <p className="subscriptions-subtitle">Manage and plan your recurring expenses.</p>
         </div>
         <motion.button
-          whileHover={{ scale: 1.04 }}
-          whileTap={{ scale: 0.96 }}
+          whileHover={prefersReducedMotion ? undefined : { scale: 1.04 }}
+          whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
           className="btn-primary"
           onClick={openAdd}
         >
@@ -935,19 +916,20 @@ export default function Subscriptions() {
         </motion.button>
       </header>
 
+      <p className="subscription-estimate-note">Forecasts are estimates, not recorded payments. Amounts in other currencies use available current exchange rates.{subs.some(sub => sub.conversionUnavailable) && ' Some amounts could not be converted and are excluded.'}</p>
       {/* ===================== Summary tiles ===================== */}
       <div className="carousel-wrapper" style={{ minHeight: 90 }}>
         <div className="carousel-track">
           {[
-            { label: tr('monthly_cost', 'Monthly Cost'), value: fmt(monthlyTotal), color: 'var(--danger)', icon: <Calendar size={18} /> },
-            { label: tr('annual_cost', 'Annual Cost'), value: fmt(yearlyTotal), color: 'var(--warning)', icon: <TrendingDown size={18} /> },
-            { label: tr('pct_of_income', '% of Income'), value: `${incomePct}%`, color: '#0ea5e9', icon: <Zap size={18} /> },
-            { label: tr('active_subs', 'Active Subs'), value: activeSubs.length, color: 'var(--brand-primary)', icon: <CreditCard size={18} /> },
+            { label: 'Estimated monthly cost', detail: `${activeSubs.length} active`, value: fmt(monthlyTotal), color: 'var(--danger)', icon: <Calendar size={18} /> },
+            { label: 'Estimated annual cost', detail: 'At current rates', value: fmt(yearlyTotal), color: 'var(--warning)', icon: <TrendingDown size={18} /> },
+            { label: 'Share of income', detail: 'Average income over 90 days', value: incomePct === null ? '—' : `${incomePct}%`, color: '#0ea5e9', icon: <Zap size={18} /> },
+            { label: 'Next payment', detail: nextPayment ? `${nextPayment.sub.name} · ${fmt(nextPayment.amount)}` : 'No upcoming date', value: nextPayment ? (nextPayment.daysLeft === 0 ? 'Today' : `${nextPayment.daysLeft} days`) : '—', color: 'var(--brand-primary)', icon: <CreditCard size={18} /> },
           ].map((s, i) => (
             <motion.div
               key={s.label}
               className="carousel-item glass"
-              initial={{ opacity: 0, scale: 0.9, x: 20 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9, x: 20 }}
               animate={{ opacity: 1, scale: 1, x: 0 }}
               transition={{ delay: i * 0.08, type: 'spring' }}
               style={{ border: `1px solid ${s.color}33`, boxShadow: `0 8px 24px ${s.color}15` }}
@@ -958,7 +940,7 @@ export default function Subscriptions() {
               </div>
               <div className="ci-info">
                 <p className="ci-val" style={{ color: s.color }}>{s.value}</p>
-                <p className="ci-lbl">{s.label}</p>
+                <p className="ci-lbl">{s.label}</p><small className="subscription-summary-detail">{s.detail}</small>
               </div>
             </motion.div>
           ))}
@@ -969,7 +951,7 @@ export default function Subscriptions() {
       {topExpensive.length > 0 && monthlyTotal > 0 && (
         <motion.div
           className="glass"
-          initial={{ opacity: 0, y: 8 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           style={{
             padding: '12px 16px', borderRadius: 14, marginBottom: 12,
@@ -979,7 +961,9 @@ export default function Subscriptions() {
         >
           <PiggyBank size={18} style={{ color: '#10b981', flexShrink: 0 }} aria-hidden />
           <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-            {tr('savings_tip', 'Biggest subscriptions:')}{' '}
+            {topExpensive.length === 1
+              ? tr('savings_tip_single', 'Biggest subscription:')
+              : tr('savings_tip', 'Biggest subscriptions:')}{' '}
             {topExpensive.map(({ sub, monthly }, i) => (
               <React.Fragment key={sub.id || sub._id}>
                 <strong>{sub.name}</strong> ({fmt(monthly)}/{tr('per_month', 'mo')})
@@ -992,7 +976,7 @@ export default function Subscriptions() {
 
       {/* ===================== Upcoming charges ===================== */}
       {upcomingPreview.length > 0 && (
-        <motion.div className="sub-timeline-box glass" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+        <motion.div className="sub-timeline-box glass" initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           {/* ── Header: title + total due ── */}
           <div className="stb-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1011,9 +995,12 @@ export default function Subscriptions() {
               const IconCmp = sub.icon && ICON_MAP[sub.icon] ? ICON_MAP[sub.icon] : null;
               return (
                 <div key={`${subId}-${date.toISOString()}`} className={`stb-item glass ${daysLeft <= 3 ? 'due-soon' : ''}`}>
-                  <span className="stb-icon" aria-hidden>
-                    {IconCmp ? <IconCmp size={20} /> : '💳'}
-                  </span>
+                  <BrandLogo
+                    name={sub.name}
+                    size={32}
+                    fallbackIcon={IconCmp ? <IconCmp size={16} /> : '💳'}
+                    fallbackColor={sub.color}
+                  />
                   <div className="stb-info">
                     <strong>{sub.name}</strong>
                     <span>
@@ -1032,7 +1019,7 @@ export default function Subscriptions() {
       )}
 
       {/* ===================== Quick-add presets ===================== */}
-      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+      <motion.div initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
         <h4
           style={{
             marginBottom: 14, fontWeight: 800, fontFamily: 'var(--font-head)',
@@ -1052,43 +1039,61 @@ export default function Subscriptions() {
                   type="button"
                   className="preset-btn"
                   disabled={added}
-                  whileHover={added ? {} : { scale: 1.05, y: -4 }}
-                  whileTap={added ? {} : { scale: 0.97 }}
+                  whileHover={added || prefersReducedMotion ? undefined : { scale: 1.05, y: -4 }}
+                  whileTap={added || prefersReducedMotion ? undefined : { scale: 0.97 }}
                   onClick={() => !added && handlePresetClick(p)}
                   aria-label={added
                     ? `${p.name} — ${tr('already_added', 'already added')}`
                     : `${tr('add', 'Add')} ${p.name} ${tr('subscription', 'subscription')}`}
                   style={{
-                    scrollSnapAlign: 'start', flex: '0 0 150px', padding: '16px 12px', borderRadius: 16,
-                    background: added ? 'var(--surface-1)' : 'var(--glass-1)',
-                    border: added ? `1px solid ${p.color}22` : `1px solid ${p.color}44`,
-                    boxShadow: added ? 'none' : `0 8px 24px ${p.color}15`,
-                    opacity: added ? 0.6 : 1, cursor: added ? 'default' : 'pointer', position: 'relative',
-                    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, transition: 'all 0.3s',
+                    padding: added ? '30px 12px 16px' : '18px 12px 16px',
+                    borderRadius: 16,
+                    background: added ? 'var(--surface-card, #000000)' : 'var(--glass-1)',
+                    border: added ? '1px solid rgba(32, 227, 162, 0.45)' : `1px solid ${p.color}44`,
+                    boxShadow: 'none',
+                    opacity: 1,
+                    cursor: added ? 'default' : 'pointer',
+                    position: 'relative',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    width: '100%',
+                    minWidth: 0,
                   }}
                 >
                   {/* ── "Added" badge ── */}
                   {added && (
                     <span
+                      className="preset-added-badge"
                       style={{
-                        position: 'absolute', top: 6, right: 6, fontSize: '0.65rem',
-                        background: 'rgba(16,185,129,0.2)', color: 'var(--success)',
-                        padding: '2px 6px', borderRadius: 100, fontWeight: 800,
+                        position: 'absolute',
+                        top: 8,
+                        right: 8,
+                        zIndex: 3,
+                        fontSize: '0.62rem',
+                        letterSpacing: '0.03em',
+                        background: 'rgba(32, 227, 162, 0.16)',
+                        border: '1px solid rgba(32, 227, 162, 0.45)',
+                        color: '#20e3a2',
+                        padding: '2px 8px',
+                        borderRadius: 9999,
+                        fontWeight: 700,
+                        lineHeight: 1.4,
                       }}
                     >
                       {tr('added', 'Added')}
                     </span>
                   )}
-                  {/* ── Preset icon ── */}
-                  <div
-                    style={{
-                      width: 48, height: 48, borderRadius: 14, background: `${p.color}15`,
-                      color: p.color, display: 'flex', alignItems: 'center',
-                      justifyContent: 'center', marginBottom: 12,
-                    }}
-                    aria-hidden
-                  >
-                    {IconCmp ? <IconCmp size={24} /> : '💳'}
+                  {/* ── Preset official brand logo ── */}
+                  <div style={{ marginBottom: 10 }}>
+                    <BrandLogo
+                      name={p.name}
+                      size={48}
+                      fallbackIcon={IconCmp ? <IconCmp size={24} /> : '💳'}
+                      fallbackColor={p.color}
+                    />
                   </div>
                   <strong style={{ display: 'block', fontSize: '0.95rem', marginBottom: 4 }}>{p.name}</strong>
                   <span
@@ -1097,7 +1102,7 @@ export default function Subscriptions() {
                       background: `${p.color}15`, padding: '2px 8px', borderRadius: 100,
                     }}
                   >
-                    {fmt(presetAmount(p))}/{tr('per_month', 'mo')}
+                    Enter your price
                   </span>
                 </motion.button>
               );
@@ -1114,6 +1119,8 @@ export default function Subscriptions() {
           { id: 'active', label: `${tr('active', 'Active')} (${activeSubs.length})` },
           { id: 'paused', label: `${tr('paused', 'Paused')} (${pausedSubs.length})` },
           { id: 'cancelled', label: `${tr('cancelled', 'Cancelled')} (${cancelledSubs.length})` },
+          { id: 'upcoming', label: 'Upcoming' },
+          { id: 'trial', label: 'Trial' },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -1126,12 +1133,13 @@ export default function Subscriptions() {
           </button>
         ))}
 
+        <label className="subscription-sort">Sort <select value={sortBy} onChange={event => setSortBy(event.target.value)} aria-label="Sort subscriptions"><option value="name">Name</option><option value="renewal">Next renewal</option><option value="cost">Monthly cost</option></select></label>
         {/* ── Search input ── */}
-        <div style={{ position: 'relative', marginLeft: 'auto', minWidth: 200 }}>
+        <div className="subscription-search-wrap" style={{ position: 'relative', marginLeft: 'auto', minWidth: 220 }}>
           <Search
             size={14}
             aria-hidden
-            style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}
+            style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }}
           />
           <input
             type="search"
@@ -1139,19 +1147,19 @@ export default function Subscriptions() {
             onChange={handleSearchChange}
             placeholder={tr('search_subscriptions', 'Search subscriptions…')}
             aria-label={tr('search_subscriptions', 'Search subscriptions')}
-            style={{ width: '100%', paddingLeft: 32, fontSize: '0.85rem' }}
+            style={{ width: '100%', paddingLeft: 34, fontSize: '0.85rem', minHeight: 40, borderRadius: 12 }}
             enterKeyHint="search"
           />
         </div>
       </div>
 
       {/* ===================== Subscription list ===================== */}
-      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
+      <motion.div initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
         {filteredSubs.length === 0 ? (
           /* ── Empty state ── */
           <motion.div
             className="glass empty-state"
-            initial={{ opacity: 0, y: 20 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             style={{ padding: '40px 20px', textAlign: 'center' }}
           >
@@ -1183,6 +1191,7 @@ export default function Subscriptions() {
               {filteredSubs.map((s, i) => {
                 const subId = s.id || s._id;
                 const monthly = getMonthlyEquivalent(s);
+                const nextDate = !s.is_paused && !s.cancelled_at ? getNextBillDates(s, 1, parseLocalDate(todayKey) || startOfToday())[0] : null;
                 const isPaused = Boolean(s.is_paused);
                 const isCancelled = Boolean(s.cancelled_at);
                 const acting = actingIds.has(subId);
@@ -1192,10 +1201,10 @@ export default function Subscriptions() {
                   <motion.div
                     key={subId || `sub-${i}`}
                     className={`masonry-card glass ${isPaused ? 'sub-paused' : ''} ${isCancelled ? 'sub-cancelled' : ''}`}
-                    initial={{ opacity: 0, scale: 0.93, y: 16 }}
+                    initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.93, y: 16 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.88, y: 10 }}
-                    layout
+                    layout={!prefersReducedMotion}
                     transition={{ delay: i * 0.04, type: 'spring', damping: 20 }}
                     style={{
                       '--mc-color': s.color,
@@ -1209,9 +1218,12 @@ export default function Subscriptions() {
                     {/* ── Header: icon + status badges + action buttons ── */}
                     <div className="mc-header" style={{ marginBottom: 10 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <div className="mc-icon" aria-hidden>
-                          {IconCmp ? <IconCmp size={24} /> : (s.icon || '💳')}
-                        </div>
+                        <BrandLogo
+                          name={s.name}
+                          size={44}
+                          fallbackIcon={IconCmp ? <IconCmp size={22} /> : (s.icon || '💳')}
+                          fallbackColor={s.color}
+                        />
                         {isPaused && !isCancelled && (
                           <span
                             className="badge"
@@ -1294,7 +1306,7 @@ export default function Subscriptions() {
                     </div>
 
                     {/* ── Title ── */}
-                    <h3 className="mc-title">{s.name}</h3>
+                    <h3 className="mc-title">{s.name}</h3><p className="subscription-renewal">{nextDate ? `Estimated renewal: ${toLocalDateInput(nextDate)}` : isPaused || isCancelled ? 'No active renewal' : 'Renewal date not set'}</p>
 
                     {/* ── Amount + cycle ── */}
                     <div className="mc-amounts" style={{ marginBottom: 12, alignItems: 'center' }}>
@@ -1375,7 +1387,7 @@ export default function Subscriptions() {
             </label>
             <div className="tx-hero-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}>
               <span className="tx-hero-currency" style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-muted)' }}>
-                {currency || '₹'}
+                {editingSub?.currency || targetCurrency}
               </span>
               <input
                 id="sub_amount"
@@ -1422,17 +1434,25 @@ export default function Subscriptions() {
             </div>
           </div>
 
-          {/* ── Service name ── */}
+          {/* ── Service name with live official brand logo preview ── */}
           <div className="form-group" style={{ marginBottom: 14 }}>
             <label htmlFor="sub_name">{tr('service_name', 'Service Name')} *</label>
-            <input
-              id="sub_name"
-              value={name}
-              onChange={(e) => { setName(e.target.value); clearError(); }}
-              placeholder={tr('service_name_placeholder', 'e.g. Netflix, Gym, AWS')}
-              autoFocus
-              maxLength={80}
-            />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <BrandLogo
+                name={name || 'Service'}
+                size={40}
+                fallbackColor={color}
+              />
+              <input
+                id="sub_name"
+                value={name}
+                onChange={(e) => { setName(e.target.value); clearError(); }}
+                placeholder={tr('service_name_placeholder', 'e.g. Netflix, Gym, AWS')}
+                autoFocus
+                maxLength={80}
+                style={{ flex: 1, minWidth: 0 }}
+              />
+            </div>
           </div>
 
           {/* ── Billing cycle ── */}
@@ -1606,7 +1626,7 @@ export default function Subscriptions() {
           {tr('cancel_subscription_body', 'as cancelled? You can reactivate it later.')}
         </p>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
-          {tr('cancel_subscription_hint', 'The subscription stays in your history but is removed from active totals.')}
+          This only changes your MyCoinwise record. Cancel directly with the provider to stop external billing.
         </p>
       </Modal>
 
@@ -1614,7 +1634,7 @@ export default function Subscriptions() {
       <AnimatePresence>
         {undoAction && (
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 30 }}
             role="status"

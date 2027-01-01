@@ -7,7 +7,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { openCookiePreferences } from '../services/clarity';
-import { CoinwiseMark } from './CoinwiseBrand';
+import { CoinwiseMark, MyCoinwiseWordmark } from './CoinwiseBrand';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -21,7 +21,7 @@ export default function Footer() {
             <span className="footer-logo-icon" aria-hidden="true">
               <CoinwiseMark size={16} />
             </span>
-            <span className="footer-brand-name">MyCoinwise</span>
+            <MyCoinwiseWordmark className="footer-brand-name" />
           </div>
           <span className="footer-copy allow-copy" data-allow-copy="true">
             &copy; {currentYear} MyCoinwise. All rights reserved.

@@ -1,10 +1,11 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppStateContext, AppActionsContext } from '../contexts/AppContext';
 import { ToastProvider } from '../components/ToastProvider';
 import Subscriptions from '../pages/Subscriptions';
+import { api } from '../services/api';
 
 vi.mock('../services/api', () => ({
   api: {
@@ -78,6 +79,59 @@ describe('Subscriptions Page (Stage 1/2 Integrity)', () => {
     // Verify summary metric tiles render formatted currency
     const amounts = screen.getAllByText('$19.99');
     expect(amounts.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('identifies an existing service and explains tracked cancellation', () => {
+    render(<MemoryRouter><AppStateContext.Provider value={stateVal}><AppActionsContext.Provider value={actionsVal}><ToastProvider><Subscriptions /></ToastProvider></AppActionsContext.Provider></AppStateContext.Provider></MemoryRouter>);
+    expect(screen.getByRole('button', { name: /Netflix.*already[_ ]added/i })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /Cancel Netflix Premium/i }));
+    expect(screen.getByText(/Cancel directly with the provider/i)).toBeInTheDocument();
+  });
+
+  it('reactivates a cancelled tracked subscription with the active flag', async () => {
+    const cancelled = { ...mockSubscriptions[0], is_active: false, cancelled_at: '2026-01-01T00:00:00.000Z' };
+    render(<MemoryRouter><AppStateContext.Provider value={{ ...stateVal, subscriptions: [cancelled] }}><AppActionsContext.Provider value={actionsVal}><ToastProvider><Subscriptions /></ToastProvider></AppActionsContext.Provider></AppStateContext.Provider></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: /reactivate Netflix Premium/i }));
+    await waitFor(() => expect(api.updateSubscription).toHaveBeenCalledWith('sub-1', { cancelled_at: null, is_paused: false, is_active: true }));
+  });
+
+  it('does not submit a second creation while the first request is pending', async () => {
+    let resolveCreate;
+    api.createSubscription.mockImplementationOnce(() => new Promise(resolve => { resolveCreate = resolve; }));
+    render(<MemoryRouter><AppStateContext.Provider value={stateVal}><AppActionsContext.Provider value={actionsVal}><ToastProvider><Subscriptions /></ToastProvider></AppActionsContext.Provider></AppStateContext.Provider></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: /add spotify subscription/i }));
+    fireEvent.change(document.querySelector('#sub_amount'), { target: { value: '15' } });
+    const save = screen.getByRole('button', { name: /save_subscription/i });
+    fireEvent.click(save);
+    fireEvent.click(save);
+    expect(api.createSubscription).toHaveBeenCalledTimes(1);
+    resolveCreate({ id: 'created' });
+    await waitFor(() => expect(actionsVal.refetch).toHaveBeenCalled());
+  });
+
+  it('sorts by projected renewal and refreshes date-sensitive totals on focus', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 8, 15, 12));
+    try {
+      const subs = [
+        { id:'a', name:'Alpha', amount:10, cycle:'monthly', next_billing_date:'2026-08-31' },
+        { id:'b', name:'Beta', amount:20, cycle:'monthly', next_billing_date:'2026-09-20' },
+      ];
+      render(<MemoryRouter><AppStateContext.Provider value={{ ...stateVal, subscriptions: subs }}><AppActionsContext.Provider value={actionsVal}><ToastProvider><Subscriptions /></ToastProvider></AppActionsContext.Provider></AppStateContext.Provider></MemoryRouter>);
+      fireEvent.change(screen.getByRole('combobox', {name:'Sort subscriptions'}), { target:{ value:'renewal' } });
+      expect([...document.querySelectorAll('.masonry-grid .mc-title')].map(node => node.textContent)).toEqual(['Beta', 'Alpha']);
+      expect(screen.getByText('5 days')).toBeInTheDocument();
+      vi.setSystemTime(new Date(2026, 8, 20, 12));
+      fireEvent.focus(window);
+      expect(screen.getByText('Today')).toBeInTheDocument();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('quick add requires the user to enter the actual price', () => {
+    render(<MemoryRouter><AppStateContext.Provider value={stateVal}><AppActionsContext.Provider value={actionsVal}><ToastProvider><Subscriptions /></ToastProvider></AppActionsContext.Provider></AppStateContext.Provider></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: /add spotify subscription/i }));
+    expect(document.querySelector('#sub_amount')).toHaveValue('');
+    expect(document.querySelector('#sub_name')).toHaveValue('Spotify');
   });
 
   it('renders gracefully even if actionsContext.fmt is missing via fallback formatter', () => {

@@ -1,69 +1,61 @@
 /* —————————————————————————————————————
- * Currency Converter Modal
- * Portal-rendered modal that converts an amount between currencies
- * using live rates with cached + offline fallbacks.
- *
- * Props:
- *   - isOpen        : controls visibility (defaults to true).
- *   - onClose       : callback to dismiss the modal.
- *   - initialFrom   : starting "From" currency (default USD).
- *   - initialTo     : starting "To" currency (default INR).
- *   - initialAmount : starting amount as a string (default '1').
- *
- * Behavior:
- *   - Rates are fetched from exchangerate-api and cached in
- *     localStorage for 30 minutes.
- *   - On failure, FALLBACK_RATES are used and a warning is shown.
- *   - Amount input is debounced (300 ms) before recomputing the result.
- *   - Result is derived during render — no effect needed.
- *   - Focus is trapped inside the modal while open.
- *   - Popular INR pairs are shown as one-tap shortcuts.
+ * Currency Converter — Liquid Glass Edition
+ * Bidirectional live currency converter with cached & offline fallbacks,
+ * searchable picker (recent + favorites), copy feedback, rate freshness
+ * indicators, and full keyboard/mobile bottom-sheet accessibility.
  * ————————————————————————————————————— */
 
-// CurrencyConverter.jsx
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
-import { ArrowLeftRight, RefreshCw, X, TrendingUp, AlertCircle } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  ArrowUpDown,
+  RefreshCw,
+  X,
+  AlertCircle,
+  ChevronDown,
+  Copy,
+  Check,
+  Search,
+  Star,
+} from 'lucide-react';
 import { useAppState } from '../contexts/AppContext';
+import './CurrencyConverter.scss';
 
 /* ==================== Constants ==================== */
 
-// ── Map app language codes to BCP-47 locales ──
 const LOCALE_MAP = {
   en: 'en-US', hi: 'hi-IN', mr: 'mr-IN', bgc: 'hi-IN', kn: 'kn-IN',
 };
-const resolveLocale = (lang) => LOCALE_MAP[lang] || (typeof navigator !== 'undefined' ? navigator.language : 'en-US');
+const resolveLocale = (lang) =>
+  LOCALE_MAP[lang] || (typeof navigator !== 'undefined' ? navigator.language : 'en-US');
 
-// ── Supported currencies with symbol, name, and flag ──
 const ALL_CURRENCIES = {
-  USD: { symbol: '$', name: 'US Dollar', flag: '🇺🇸' },
-  EUR: { symbol: '€', name: 'Euro', flag: '🇪🇺' },
-  GBP: { symbol: '£', name: 'British Pound', flag: '🇬🇧' },
-  JPY: { symbol: '¥', name: 'Japanese Yen', flag: '🇯🇵' },
-  CAD: { symbol: 'C$', name: 'Canadian Dollar', flag: '🇨🇦' },
-  AUD: { symbol: 'A$', name: 'Australian Dollar', flag: '🇦🇺' },
-  INR: { symbol: '₹', name: 'Indian Rupee', flag: '🇮🇳' },
-  SGD: { symbol: 'S$', name: 'Singapore Dollar', flag: '🇸🇬' },
-  AED: { symbol: 'د.إ', name: 'UAE Dirham', flag: '🇦🇪' },
-  CHF: { symbol: 'Fr', name: 'Swiss Franc', flag: '🇨🇭' },
-  CNY: { symbol: '¥', name: 'Chinese Yuan', flag: '🇨🇳' },
-  MXN: { symbol: '$', name: 'Mexican Peso', flag: '🇲🇽' },
-  BRL: { symbol: 'R$', name: 'Brazilian Real', flag: '🇧🇷' },
-  KRW: { symbol: '₩', name: 'South Korean Won', flag: '🇰🇷' },
-  THB: { symbol: '฿', name: 'Thai Baht', flag: '🇹🇭' },
+  USD: { symbol: '$', name: 'US Dollar', flag: '🇺🇸', country: 'United States' },
+  EUR: { symbol: '€', name: 'Euro', flag: '🇪🇺', country: 'European Union' },
+  GBP: { symbol: '£', name: 'British Pound', flag: '🇬🇧', country: 'United Kingdom' },
+  JPY: { symbol: '¥', name: 'Japanese Yen', flag: '🇯🇵', country: 'Japan' },
+  INR: { symbol: '₹', name: 'Indian Rupee', flag: '🇮🇳', country: 'India' },
+  CAD: { symbol: 'C$', name: 'Canadian Dollar', flag: '🇨🇦', country: 'Canada' },
+  AUD: { symbol: 'A$', name: 'Australian Dollar', flag: '🇦🇺', country: 'Australia' },
+  SGD: { symbol: 'S$', name: 'Singapore Dollar', flag: '🇸🇬', country: 'Singapore' },
+  AED: { symbol: 'AED ', name: 'UAE Dirham', flag: '🇦🇪', country: 'United Arab Emirates' },
+  CHF: { symbol: 'Fr', name: 'Swiss Franc', flag: '🇨🇭', country: 'Switzerland' },
+  CNY: { symbol: '¥', name: 'Chinese Yuan', flag: '🇨🇳', country: 'China' },
+  MXN: { symbol: '$', name: 'Mexican Peso', flag: '🇲🇽', country: 'Mexico' },
+  BRL: { symbol: 'R$', name: 'Brazilian Real', flag: '🇧🇷', country: 'Brazil' },
+  KRW: { symbol: '₩', name: 'South Korean Won', flag: '🇰🇷', country: 'South Korea' },
+  THB: { symbol: '฿', name: 'Thai Baht', flag: '🇹🇭', country: 'Thailand' },
 };
 
-// ── Offline fallback rates, expressed as "units per 1 INR" — the same
-// shape the live provider returns for base=INR, which is what `convert()`
-// below consumes (it divides by the source rate and multiplies by the target
-// rate, both relative to INR). Built from an INR-per-unit table so the two
-// conventions stay in sync.
 const FALLBACK_RATES_TO_INR = {
   INR: 1, USD: 83.5, EUR: 90.2, GBP: 105.8, JPY: 0.56,
   CAD: 61.2, AUD: 53.8, SGD: 61.5, AED: 22.7, CHF: 95.0,
   CNY: 11.5, MXN: 4.9, BRL: 16.4, KRW: 0.063, THB: 2.35,
 };
+
+// Units per 1 INR (matches exchangerate-api.com/v4/latest/INR)
 const FALLBACK_RATES = Object.fromEntries(
   Object.entries(FALLBACK_RATES_TO_INR).map(([code, inrPerUnit]) => [
     code,
@@ -71,605 +63,682 @@ const FALLBACK_RATES = Object.fromEntries(
   ])
 );
 
-// ── API and UI tuning constants ──
 const API_CONFIG = {
   BASE_URL: 'https://api.exchangerate-api.com/v4/latest',
-  CACHE_DURATION: 30 * 60 * 1000, // 30 minutes
-  MAX_AMOUNT: 1e9, // 1 billion
-  DEBOUNCE_DELAY: 300,
-  RETRY_ATTEMPTS: 3,
-  RETRY_DELAY: 1000,
+  CACHE_DURATION: 30 * 60 * 1000,
+  MAX_AMOUNT: 1e9,
+  TIMEOUT_MS: 7000,
+  RETRY_ATTEMPTS: 2,
 };
 
-// ── Decimal places by currency (default: 2) ──
-const DECIMAL_CONFIG = {
-  JPY: 0, KRW: 0, // Zero decimal currencies
-  DEFAULT: 2,
+const ZERO_DECIMAL = new Set(['JPY', 'KRW', 'VND', 'CLP', 'ISK']);
+const THREE_DECIMAL = new Set(['BHD', 'KWD', 'OMR', 'JOD', 'TND']);
+
+const getDecimals = (code) => {
+  if (ZERO_DECIMAL.has(code)) return 0;
+  if (THREE_DECIMAL.has(code)) return 3;
+  return 2;
 };
 
-/* ==================== Utility Functions ==================== */
+const FAVS_KEY = 'mcw_cc_favorites_v1';
+const RECENTS_KEY = 'mcw_cc_recents_v1';
 
-// ── Build the localStorage cache key for a base currency ──
 const getCacheKey = (baseCurrency) => `exchange_rates_${baseCurrency}`;
 
-// ── Clamp and round an amount to 2 decimals ──
-const validateAmount = (value) => {
-  const num = parseFloat(value);
-  if (isNaN(num) || !isFinite(num)) return 0;
-  if (num < 0) return 0;
-  if (num > API_CONFIG.MAX_AMOUNT) return API_CONFIG.MAX_AMOUNT;
-  return Math.round(num * 100) / 100; // Round to 2 decimals
+const readJsonList = (key, fallback) => {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(parsed)) return parsed.filter((c) => ALL_CURRENCIES[c]);
+  } catch { /* ignore */ }
+  return fallback;
 };
 
-// ── Format a number with currency-aware decimals ──
-const formatNumber = (num, currencyCode = null) => {
-  if (num === null || isNaN(num)) return '0.00';
+const sanitizeNumericInput = (raw) => {
+  if (raw === '') return '';
+  if (!/^\d*\.?\d*$/.test(raw)) return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return null;
+  if (n > API_CONFIG.MAX_AMOUNT) return String(API_CONFIG.MAX_AMOUNT);
+  return raw;
+};
 
-  const decimals = currencyCode && DECIMAL_CONFIG[currencyCode] !== undefined
-    ? DECIMAL_CONFIG[currencyCode]
-    : DECIMAL_CONFIG.DEFAULT;
-
-  return num.toLocaleString('en-IN', {
+const formatDisplayAmount = (num, code, locale) => {
+  if (num === null || num === undefined || !Number.isFinite(num)) return '';
+  const decimals = getDecimals(code);
+  return num.toLocaleString(locale, {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
     useGrouping: true,
   });
 };
 
-/* ==================== Custom Hooks ==================== */
+const formatEditable = (num, code) => {
+  if (num === null || !Number.isFinite(num)) return '';
+  if (num === 0) return '0';
+  const decimals = getDecimals(code);
+  return String(Number(num.toFixed(decimals)));
+};
 
-/* —————————————————————————————————————
- * useExchangeRates
- * Fetches exchange rates for a base currency with:
- *   - 30-minute localStorage cache
- *   - retry with backoff
- *   - abort of in-flight requests
- *   - fallback to FALLBACK_RATES on failure
- *   - periodic refresh matching the cache TTL
- * ————————————————————————————————————— */
+const convertValue = (amountValue, fromCode, toCode, exchangeRates) => {
+  if (!exchangeRates) return null;
+  const n = Number(amountValue);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  if (fromCode === toCode) return n;
+  const fromRate = exchangeRates[fromCode];
+  const toRate = exchangeRates[toCode];
+  if (!fromRate || !toRate) return null;
+  return (n / fromRate) * toRate;
+};
+
+/* ==================== Rate Fetching Hook ==================== */
+
 const useExchangeRates = (baseCurrency = 'INR') => {
   const [rates, setRates] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
-  const [usingFallback, setUsingFallback] = useState(false);
+  const [freshness, setFreshness] = useState('cached'); // 'live' | 'cached' | 'offline'
   const [lastUpdated, setLastUpdated] = useState(null);
-  const abortControllerRef = useRef(null);
+  const abortRef = useRef(null);
 
-  // ── Retry wrapper with linear backoff ──
-  const fetchWithRetry = useCallback(async (url, retries = API_CONFIG.RETRY_ATTEMPTS, signal = null) => {
-    for (let i = 0; i < retries; i++) {
+  const fetchRates = useCallback(async ({ force = false } = {}) => {
+    if (abortRef.current) abortRef.current.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    if (force) setRefreshing(true);
+    const cacheKey = getCacheKey(baseCurrency);
+
+    if (!force) {
       try {
-        const response = await fetch(url, { signal });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return await response.json();
-      } catch (err) {
-        if (err.name === 'AbortError' || signal?.aborted) throw err;
-        if (i === retries - 1) throw err;
-        await new Promise(resolve => setTimeout(resolve, API_CONFIG.RETRY_DELAY * (i + 1)));
-      }
+        const cached = localStorage.getItem(cacheKey);
+        const cachedTs = Number(localStorage.getItem(`${cacheKey}_timestamp`) || 0);
+        if (cached && cachedTs && Date.now() - cachedTs < API_CONFIG.CACHE_DURATION) {
+          const parsed = JSON.parse(cached);
+          if (parsed?.rates) {
+            setRates(parsed.rates);
+            setLastUpdated(new Date(parsed.timestamp || cachedTs));
+            setFreshness('cached');
+            setError(null);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch { /* ignore bad cache */ }
     }
-  }, []);
-
-  // ── Fetch (or read from cache) the rates for the base currency ──
-  const fetchExchangeRates = useCallback(async () => {
-    // Cancel previous request
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-
-    abortControllerRef.current = new AbortController();
-    await Promise.resolve();
 
     try {
-      // Check cache
-      const cacheKey = getCacheKey(baseCurrency);
-      const cached = localStorage.getItem(cacheKey);
-      const cachedTime = localStorage.getItem(`${cacheKey}_timestamp`);
-
-      if (cached && cachedTime && (Date.now() - parseInt(cachedTime)) < API_CONFIG.CACHE_DURATION) {
-        const cachedData = JSON.parse(cached);
-        setRates(cachedData.rates);
-        setLastUpdated(new Date(cachedData.timestamp));
-        setUsingFallback(false);
-        setLoading(false);
-        return;
+      let data = null;
+      let lastErr = null;
+      for (let attempt = 0; attempt < API_CONFIG.RETRY_ATTEMPTS; attempt += 1) {
+        const timer = setTimeout(() => controller.abort(), API_CONFIG.TIMEOUT_MS);
+        try {
+          const res = await fetch(`${API_CONFIG.BASE_URL}/${baseCurrency}`, { signal: controller.signal });
+          clearTimeout(timer);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          data = await res.json();
+          break;
+        } catch (err) {
+          clearTimeout(timer);
+          if (controller.signal.aborted && err?.name === 'AbortError' && attempt === API_CONFIG.RETRY_ATTEMPTS - 1) {
+            throw err;
+          }
+          lastErr = err;
+          if (attempt < API_CONFIG.RETRY_ATTEMPTS - 1) {
+            await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+          }
+        }
       }
+      if (!data?.rates) throw lastErr || new Error('Invalid exchange rate response');
 
-      // Fetch fresh rates
-      const data = await fetchWithRetry(`${API_CONFIG.BASE_URL}/${baseCurrency}`, API_CONFIG.RETRY_ATTEMPTS, abortControllerRef.current?.signal);
-
-      if (data?.rates) {
-        setRates(data.rates);
-        const now = new Date();
-        setLastUpdated(now);
-
-        localStorage.setItem(cacheKey, JSON.stringify({
-          rates: data.rates,
-          timestamp: now.toISOString(),
-          base: baseCurrency,
-        }));
-        localStorage.setItem(`${cacheKey}_timestamp`, now.getTime().toString());
-        setUsingFallback(false);
-        setError(null);
-      } else {
-        throw new Error('Invalid response format');
-      }
+      const now = new Date();
+      setRates(data.rates);
+      setLastUpdated(now);
+      setFreshness('live');
+      setError(null);
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({ rates: data.rates, timestamp: now.toISOString(), base: baseCurrency }));
+        localStorage.setItem(`${cacheKey}_timestamp`, String(now.getTime()));
+      } catch { /* quota */ }
     } catch (err) {
-      if (err.name === 'AbortError') return;
-      console.error('Failed to fetch rates:', err);
-
-      // Use fallback rates
-      setRates(FALLBACK_RATES);
-      setLastUpdated(new Date());
-      setUsingFallback(true);
-      setError('Using offline rates. Live rates unavailable.');
+      if (err?.name === 'AbortError') return;
+      setRates((prev) => prev || FALLBACK_RATES);
+      setLastUpdated((prev) => prev || new Date());
+      setFreshness('offline');
+      setError('Live rates unavailable. Using offline indicative rates.');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  }, [baseCurrency, fetchWithRetry]);
+  }, [baseCurrency]);
 
-  // ── Fetch on mount and refresh on the cache interval (pausing when tab is hidden) ──
   useEffect(() => {
-    let ignore = false;
-    (async () => {
-      if (!ignore) {
-        await fetchExchangeRates();
-      }
-    })();
-    const interval = setInterval(() => {
-      if (typeof document !== 'undefined' && document.hidden) return;
-      fetchExchangeRates();
-    }, API_CONFIG.CACHE_DURATION);
-
-    const handleVisibility = () => {
-      if (!document.hidden) {
-        fetchExchangeRates();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-
+    fetchRates();
     return () => {
-      ignore = true;
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', handleVisibility);
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
+      if (abortRef.current) abortRef.current.abort();
     };
-  }, [fetchExchangeRates]);
+  }, [fetchRates]);
 
-  return { rates, loading, error, usingFallback, lastUpdated, refetch: fetchExchangeRates };
-};
-
-// ── Debounce a value by the given delay ──
-const useDebounce = (value, delay) => {
-  const [debouncedValue, setDebouncedValue] = useState(value);
-
-  useEffect(() => {
-    const handler = setTimeout(() => setDebouncedValue(value), delay);
-    return () => clearTimeout(handler);
-  }, [value, delay]);
-
-  return debouncedValue;
+  return { rates, loading, refreshing, error, freshness, lastUpdated, refetch: () => fetchRates({ force: true }) };
 };
 
 /* ==================== Main Component ==================== */
-export default function CurrencyConverter({ isOpen = true, onClose, initialFrom = 'USD', initialTo = 'INR', initialAmount = '1' }) {
+
+export default function CurrencyConverter({
+  isOpen = true,
+  onClose,
+  initialFrom = 'USD',
+  initialTo = 'INR',
+  initialAmount = '1',
+}) {
   const appState = useAppState();
   const locale = useMemo(() => resolveLocale(appState?.lang), [appState?.lang]);
 
-  // ── Form state ──
-  const [amount, setAmount] = useState(initialAmount);
-  const [from, setFrom] = useState(initialFrom);
-  const [to, setTo] = useState(initialTo);
+  const [from, setFrom] = useState(ALL_CURRENCIES[initialFrom] ? initialFrom : 'USD');
+  const [to, setTo] = useState(ALL_CURRENCIES[initialTo] ? initialTo : 'INR');
+  const [sourceText, setSourceText] = useState(String(initialAmount ?? '1'));
+  const [destText, setDestText] = useState('');
+  const [activeField, setActiveField] = useState('source'); // 'source' | 'dest'
+  const [swapAngle, setSwapAngle] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const [pickerTarget, setPickerTarget] = useState(null); // null | 'from' | 'to'
+  const [searchQuery, setSearchQuery] = useState('');
+  const [favorites, setFavorites] = useState(() => readJsonList(FAVS_KEY, ['USD', 'EUR', 'INR']));
+  const [recents, setRecents] = useState(() => readJsonList(RECENTS_KEY, ['USD', 'INR', 'EUR']));
 
-  // ── Hooks: rates, debounced amount, modal ref ──
-  const { rates, loading, error, usingFallback, lastUpdated, refetch } = useExchangeRates();
-  const debouncedAmount = useDebounce(amount, API_CONFIG.DEBOUNCE_DELAY);
+  const { rates, loading, refreshing, error, freshness, lastUpdated, refetch } = useExchangeRates('INR');
   const modalRef = useRef(null);
+  const lastFocusedRef = useRef(null);
 
-  // ── Focus trap: focus the first control and cycle Tab inside ──
+  // Sync displayed bidirectional values when rates or currency pair change
+  const computedDest = useMemo(() => {
+    if (!rates || sourceText === '') return null;
+    return convertValue(sourceText, from, to, rates);
+  }, [rates, sourceText, from, to]);
+
+  const computedSource = useMemo(() => {
+    if (!rates || destText === '') return null;
+    return convertValue(destText, to, from, rates);
+  }, [rates, destText, from, to]);
+
+  const displaySource = activeField === 'source' ? sourceText : formatEditable(computedSource, from);
+  const displayDest = activeField === 'dest' ? destText : formatEditable(computedDest, to);
+
+  const unitRate = useMemo(() => (rates ? convertValue(1, from, to, rates) : null), [rates, from, to]);
+  const inverseRate = useMemo(() => (rates ? convertValue(1, to, from, rates) : null), [rates, from, to]);
+
+  // Save focus, Escape dismissal, and cleanup
   useEffect(() => {
-    const focusable = modalRef.current?.querySelectorAll(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    );
-    if (focusable && focusable.length) {
-      focusable[0].focus();
-
-      const handleTab = (e) => {
-        if (e.key !== 'Tab') return;
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
+    if (!isOpen) return;
+    lastFocusedRef.current = document.activeElement;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        if (pickerTarget) {
+          setPickerTarget(null);
+          setSearchQuery('');
+        } else {
+          onClose?.();
         }
-      };
-
-      document.addEventListener('keydown', handleTab);
-      return () => document.removeEventListener('keydown', handleTab);
-    }
-  }, []); // Re-run only once for focus trap
-
-  /* ==================== Core Logic ==================== */
-  // ✅ FIXED: Derive result directly during render - no effect needed!
-  // ── Convert via the base currency (INR) ──
-  const convert = useCallback((amountValue, fromCurrency, toCurrency, exchangeRates) => {
-    if (!exchangeRates) return 0;
-
-    const numAmount = validateAmount(amountValue);
-    if (numAmount === 0) return 0;
-
-    if (fromCurrency === toCurrency) return numAmount;
-
-    const fromRate = exchangeRates[fromCurrency];
-    const toRate = exchangeRates[toCurrency];
-
-    if (!fromRate || !toRate) {
-      console.warn(`Missing rates for: ${fromCurrency} or ${toCurrency}`);
-      return null;
-    }
-
-    // Convert through base currency (INR)
-    const inBase = numAmount / fromRate;
-    const result = inBase * toRate;
-
-    return Math.round(result * 10000) / 10000; // Round to 4 decimal places
-  }, []);
-
-  // ✅ Calculate result directly during render (pure computation)
-  // ── Derive the converted result during render ──
-  const result = useMemo(() => {
-    if (!rates) return null;
-    return convert(debouncedAmount, from, to, rates);
-  }, [debouncedAmount, from, to, rates, convert]);
-
-  // ── Derive the unit exchange rate (1 from = ? to) ──
-  const getExchangeRate = useCallback(() => {
-    if (!rates) return null;
-    return convert(1, from, to, rates);
-  }, [from, to, rates, convert]);
-
-  /* ==================== Event Handlers ==================== */
-
-  // ── Amount input: allow empty, single decimal, cap at MAX_AMOUNT ──
-  const handleAmountChange = useCallback((e) => {
-    let value = e.target.value;
-
-    // Allow empty or valid numbers
-    if (value === '') {
-      setAmount('');
-      return;
-    }
-
-    // Validate format (allow only numbers and single decimal)
-    if (/^\d*\.?\d*$/.test(value)) {
-      const numValue = parseFloat(value);
-      if (!isNaN(numValue) && numValue <= API_CONFIG.MAX_AMOUNT) {
-        setAmount(value);
-      } else if (numValue > API_CONFIG.MAX_AMOUNT) {
-        setAmount(API_CONFIG.MAX_AMOUNT.toString());
       }
-    }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      if (lastFocusedRef.current && typeof lastFocusedRef.current.focus === 'function') {
+        lastFocusedRef.current.focus();
+      }
+    };
+  }, [isOpen, pickerTarget, onClose]);
+
+  const handleSourceChange = useCallback((e) => {
+    const clean = sanitizeNumericInput(e.target.value);
+    if (clean === null) return;
+    setActiveField('source');
+    setSourceText(clean);
   }, []);
 
-  // ── Swap the From/To currencies and reset to 1 ──
+  const handleDestChange = useCallback((e) => {
+    const clean = sanitizeNumericInput(e.target.value);
+    if (clean === null) return;
+    setActiveField('dest');
+    setDestText(clean);
+  }, []);
+
   const handleSwap = useCallback(() => {
     setFrom(to);
     setTo(from);
-    // Reset amount to 1 on swap for better UX
-    setAmount('1');
+    setActiveField('source');
+    setSwapAngle((a) => a + 180);
   }, [from, to]);
 
-  // ── One-tap popular pair selection ──
-  const handlePairSelect = useCallback((pairFrom, pairTo) => {
-    setFrom(pairFrom);
-    setTo(pairTo);
-    setAmount('1');
+  const selectCurrency = useCallback((code) => {
+    if (pickerTarget === 'from') setFrom(code);
+    if (pickerTarget === 'to') setTo(code);
+    setRecents((prev) => {
+      const next = [code, ...prev.filter((c) => c !== code)].slice(0, 4);
+      try { localStorage.setItem(RECENTS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+    setPickerTarget(null);
+    setSearchQuery('');
+  }, [pickerTarget]);
+
+  const toggleFavorite = useCallback((code) => {
+    setFavorites((prev) => {
+      const next = prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code];
+      try { localStorage.setItem(FAVS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
   }, []);
 
-  // ── Manual refresh of rates ──
-  const handleRefresh = useCallback(async () => {
-    await refetch();
-  }, [refetch]);
+  const handleCopy = useCallback(async () => {
+    const val = displayDest;
+    if (!val) return;
+    const text = `${ALL_CURRENCIES[to]?.symbol || ''}${formatDisplayAmount(Number(val), to, locale)} ${to}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch { /* clipboard unavailable */ }
+  }, [displayDest, to, locale]);
 
-  /* ==================== Render Helpers ==================== */
+  const popularCodes = useMemo(
+    () => ['USD', 'EUR', 'GBP', 'JPY', 'AED', 'SGD', 'INR'].filter((c) => c !== from).slice(0, 6),
+    [from]
+  );
 
-  // ── Popular INR-based pairs shown as shortcuts ──
-  const popularPairs = useMemo(() => [
-    { from: 'USD', to: 'INR' }, { from: 'EUR', to: 'INR' },
-    { from: 'GBP', to: 'INR' }, { from: 'JPY', to: 'INR' },
-    { from: 'AED', to: 'INR' }, { from: 'SGD', to: 'INR' },
-  ], []);
+  const filteredCodes = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return Object.entries(ALL_CURRENCIES)
+      .filter(([code, info]) => {
+        if (!q) return true;
+        return (
+          code.toLowerCase().includes(q) ||
+          info.name.toLowerCase().includes(q) ||
+          info.country.toLowerCase().includes(q)
+        );
+      })
+      .map(([code]) => code);
+  }, [searchQuery]);
 
-  const exchangeRate = getExchangeRate();
+  const freshnessLabel =
+    freshness === 'live' ? 'Live rates' : freshness === 'cached' ? 'Cached' : 'Offline';
 
-  // ── Loading state (only when there is no cached data) ──
-  if (loading && !rates) {
-    return (
-      <>
-        {createPortal(
-          <AnimatePresence>
-            {isOpen && (
-              <motion.div
-                key="cc-loading-overlay"
-                className="modal-overlay"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={onClose}
-                role="dialog"
-                aria-label="Currency converter loading"
-              >
-                <motion.div
-                  key="cc-loading-box"
-                  className="modal-box glass"
-                  initial={{ scale: 0.88, y: 24 }}
-                  animate={{ scale: 1, y: 0 }}
-                  exit={{ scale: 0.88, y: 24 }}
-                  style={{ maxWidth: 480, width: '100%' }}
-                  onClick={e => e.stopPropagation()}
+  return createPortal(
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          key="lg-cc-overlay"
+          className="lg-cc-overlay"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          onClick={onClose}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Currency Converter"
+        >
+          <motion.div
+            key="lg-cc-modal"
+            ref={modalRef}
+            className="lg-cc-modal"
+            initial={{ opacity: 0, scale: 0.94, y: 18 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 14 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="lg-cc-handle" aria-hidden="true" />
+
+            {/* ── Header ── */}
+            <div className="lg-cc-header">
+              <div className="lg-cc-brand">
+                <div className="lg-cc-icon-badge" aria-hidden="true">
+                  <ArrowLeftRight size={19} strokeWidth={2.1} />
+                </div>
+                <div>
+                  <h2 className="lg-cc-title">Currency Converter</h2>
+                  <p className="lg-cc-subtitle">Global Currency Exchange</p>
+                </div>
+              </div>
+              <div className="lg-cc-header-actions">
+                <button
+                  type="button"
+                  className="lg-cc-circle-btn"
+                  onClick={refetch}
+                  disabled={refreshing || loading}
+                  aria-label="Refresh exchange rates"
+                  title="Refresh exchange rates"
                 >
-                  <div style={{ textAlign: 'center', padding: '40px 20px' }}>
-                    <RefreshCw size={32} className="spinning" style={{ color: 'var(--brand-secondary)' }} />
-                    <p style={{ marginTop: 16, color: 'var(--text-secondary)' }}>Loading exchange rates...</p>
+                  <RefreshCw size={16} className={refreshing ? 'lg-cc-spin' : ''} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="lg-cc-circle-btn"
+                  onClick={onClose}
+                  aria-label="Close currency converter"
+                  title="Close"
+                >
+                  <X size={17} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <div className="lg-cc-notice" role="alert">
+                <AlertCircle size={15} aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {/* ── Dual Liquid Glass Currency Cards ── */}
+            <div className="lg-cc-cards">
+              {/* Source Card */}
+              <div className="lg-cc-card">
+                <div className="lg-cc-card-top">
+                  <label htmlFor="lg-cc-source-input" className="lg-cc-card-label">
+                    You convert
+                  </label>
+                </div>
+                <div className="lg-cc-card-row">
+                  <div className="lg-cc-amount-wrap">
+                    <span className="lg-cc-symbol" aria-hidden="true">{ALL_CURRENCIES[from]?.symbol}</span>
+                    <input
+                      id="lg-cc-source-input"
+                      type="text"
+                      inputMode="decimal"
+                      className="lg-cc-amount-input"
+                      value={displaySource}
+                      onChange={handleSourceChange}
+                      placeholder="0.00"
+                      autoFocus
+                      aria-label={`Amount in ${ALL_CURRENCIES[from]?.name || from}`}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="lg-cc-picker-btn"
+                    onClick={() => setPickerTarget('from')}
+                    aria-label={`Select source currency, currently ${from}`}
+                  >
+                    <span className="lg-cc-flag" aria-hidden="true">{ALL_CURRENCIES[from]?.flag}</span>
+                    <span className="lg-cc-code">{from}</span>
+                    <ChevronDown size={15} aria-hidden="true" />
+                  </button>
+                </div>
+                <p className="lg-cc-card-name">{ALL_CURRENCIES[from]?.name}</p>
+              </div>
+
+              {/* Floating Swap Button */}
+              <div className="lg-cc-swap-wrap">
+                <button
+                  type="button"
+                  className="lg-cc-swap-btn"
+                  onClick={handleSwap}
+                  aria-label="Swap currencies"
+                  title="Swap currencies"
+                >
+                  <motion.span
+                    animate={{ rotate: swapAngle }}
+                    transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+                    style={{ display: 'grid', placeItems: 'center' }}
+                  >
+                    <ArrowUpDown size={17} strokeWidth={2.2} aria-hidden="true" />
+                  </motion.span>
+                </button>
+              </div>
+
+              {/* Destination Card */}
+              <div className="lg-cc-card lg-cc-card--dest">
+                <div className="lg-cc-card-top">
+                  <label htmlFor="lg-cc-dest-input" className="lg-cc-card-label">
+                    Converted amount
+                  </label>
+                  <button
+                    type="button"
+                    className={`lg-cc-copy-btn ${copied ? 'is-copied' : ''}`}
+                    onClick={handleCopy}
+                    aria-label={copied ? 'Copied converted amount' : 'Copy converted amount'}
+                  >
+                    {copied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+                    <span>{copied ? 'Copied' : 'Copy'}</span>
+                  </button>
+                </div>
+                <div className="lg-cc-card-row">
+                  <div className="lg-cc-amount-wrap">
+                    <span className="lg-cc-symbol" aria-hidden="true">{ALL_CURRENCIES[to]?.symbol}</span>
+                    <input
+                      id="lg-cc-dest-input"
+                      type="text"
+                      inputMode="decimal"
+                      className="lg-cc-amount-input"
+                      value={displayDest}
+                      onChange={handleDestChange}
+                      placeholder={loading ? '…' : '0.00'}
+                      aria-live="polite"
+                      aria-label={`Converted amount in ${ALL_CURRENCIES[to]?.name || to}`}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="lg-cc-picker-btn"
+                    onClick={() => setPickerTarget('to')}
+                    aria-label={`Select destination currency, currently ${to}`}
+                  >
+                    <span className="lg-cc-flag" aria-hidden="true">{ALL_CURRENCIES[to]?.flag}</span>
+                    <span className="lg-cc-code">{to}</span>
+                    <ChevronDown size={15} aria-hidden="true" />
+                  </button>
+                </div>
+                <p className="lg-cc-card-name">{ALL_CURRENCIES[to]?.name}</p>
+              </div>
+            </div>
+
+            {/* ── Exchange-Rate Intelligence Panel ── */}
+            <div className="lg-cc-rate-panel" role="status" aria-live="polite">
+              <div className="lg-cc-rate-row">
+                <span className="lg-cc-rate-main">
+                  {unitRate !== null
+                    ? `1 ${from} = ${ALL_CURRENCIES[to]?.symbol}${formatDisplayAmount(unitRate, to, locale)} ${to}`
+                    : 'Fetching exchange rate…'}
+                </span>
+                <span className={`lg-cc-freshness is-${freshness}`}>
+                  <span className="lg-cc-freshness-dot" aria-hidden="true" />
+                  {freshnessLabel}
+                </span>
+              </div>
+              <div className="lg-cc-meta-row">
+                <span className="lg-cc-rate-inverse">
+                  {inverseRate !== null
+                    ? `1 ${to} = ${ALL_CURRENCIES[from]?.symbol}${formatDisplayAmount(inverseRate, from, locale)} ${from}`
+                    : ''}
+                </span>
+                <span>
+                  {lastUpdated
+                    ? lastUpdated.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+                    : ''}
+                  {freshness === 'offline' ? ' · Offline table' : ' · exchangerate-api'}
+                </span>
+              </div>
+            </div>
+
+            {/* ── Popular Currency Glass Cards (relative to selected source) ── */}
+            <div className="lg-cc-popular">
+              <p className="lg-cc-section-title">Popular from {from}</p>
+              <div className="lg-cc-popular-grid">
+                {popularCodes.map((code) => {
+                  const rate = rates ? convertValue(1, from, code, rates) : null;
+                  const isActive = to === code;
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      className={`lg-cc-popular-card ${isActive ? 'is-active' : ''}`}
+                      onClick={() => setTo(code)}
+                      aria-pressed={isActive}
+                      aria-label={`Convert ${from} to ${code}`}
+                    >
+                      <span className="lg-cc-popular-top">
+                        <span aria-hidden="true">{ALL_CURRENCIES[code]?.flag}</span>
+                        <span>{code}</span>
+                      </span>
+                      <span className="lg-cc-popular-rate">
+                        {rate !== null ? `${ALL_CURRENCIES[code]?.symbol}${formatDisplayAmount(rate, code, locale)}` : '—'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* ── Searchable Currency Picker Panel ── */}
+            <AnimatePresence>
+              {pickerTarget && (
+                <motion.div
+                  key="lg-cc-picker"
+                  className="lg-cc-picker-panel"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 10 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  role="dialog"
+                  aria-label={`Select ${pickerTarget === 'from' ? 'source' : 'destination'} currency`}
+                >
+                  <div className="lg-cc-picker-head">
+                    <h3 className="lg-cc-picker-title">
+                      Select {pickerTarget === 'from' ? 'source' : 'destination'} currency
+                    </h3>
+                    <button
+                      type="button"
+                      className="lg-cc-circle-btn"
+                      onClick={() => { setPickerTarget(null); setSearchQuery(''); }}
+                      aria-label="Close currency picker"
+                    >
+                      <X size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <div className="lg-cc-search-wrap">
+                    <Search size={15} className="lg-cc-search-icon" aria-hidden="true" />
+                    <input
+                      type="text"
+                      className="lg-cc-search-input"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search code, name, or country…"
+                      autoFocus
+                      aria-label="Search currencies"
+                    />
+                  </div>
+
+                  <div className="lg-cc-picker-list">
+                    {!searchQuery && favorites.length > 0 && (
+                      <>
+                        <div className="lg-cc-picker-group-label">Favorites</div>
+                        {favorites.map((code) => {
+                          const info = ALL_CURRENCIES[code];
+                          if (!info) return null;
+                          const selected = (pickerTarget === 'from' ? from : to) === code;
+                          return (
+                            <div key={`fav-${code}`} className="lg-cc-picker-row">
+                              <button
+                                type="button"
+                                className={`lg-cc-picker-item ${selected ? 'is-selected' : ''}`}
+                                onClick={() => selectCurrency(code)}
+                              >
+                                <span className="lg-cc-flag" aria-hidden="true">{info.flag}</span>
+                                <span className="lg-cc-picker-info">
+                                  <span className="lg-cc-picker-code">{code}</span>
+                                  <span className="lg-cc-picker-name">{info.name}</span>
+                                </span>
+                                {selected && <Check size={16} aria-hidden="true" />}
+                              </button>
+                              <button
+                                type="button"
+                                className="lg-cc-star-btn is-fav"
+                                onClick={() => toggleFavorite(code)}
+                                aria-label={`Remove ${code} from favorites`}
+                              >
+                                <Star size={15} fill="currentColor" aria-hidden="true" />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </>
+                    )}
+
+                    {!searchQuery && recents.length > 0 && (
+                      <>
+                        <div className="lg-cc-picker-group-label">Recent</div>
+                        {recents.map((code) => {
+                          const info = ALL_CURRENCIES[code];
+                          if (!info) return null;
+                          const selected = (pickerTarget === 'from' ? from : to) === code;
+                          return (
+                            <div key={`rec-${code}`} className="lg-cc-picker-row">
+                              <button
+                                type="button"
+                                className={`lg-cc-picker-item ${selected ? 'is-selected' : ''}`}
+                                onClick={() => selectCurrency(code)}
+                              >
+                                <span className="lg-cc-flag" aria-hidden="true">{info.flag}</span>
+                                <span className="lg-cc-picker-info">
+                                  <span className="lg-cc-picker-code">{code}</span>
+                                  <span className="lg-cc-picker-name">{info.name}</span>
+                                </span>
+                                {selected && <Check size={16} aria-hidden="true" />}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </>
+                    )}
+
+                    <div className="lg-cc-picker-group-label">All currencies</div>
+                    {filteredCodes.length === 0 ? (
+                      <div className="lg-cc-empty">No currencies match &ldquo;{searchQuery}&rdquo;</div>
+                    ) : (
+                      filteredCodes.map((code) => {
+                        const info = ALL_CURRENCIES[code];
+                        const selected = (pickerTarget === 'from' ? from : to) === code;
+                        const isFav = favorites.includes(code);
+                        return (
+                          <div key={code} className="lg-cc-picker-row">
+                            <button
+                              type="button"
+                              className={`lg-cc-picker-item ${selected ? 'is-selected' : ''}`}
+                              onClick={() => selectCurrency(code)}
+                            >
+                              <span className="lg-cc-flag" aria-hidden="true">{info.flag}</span>
+                              <span className="lg-cc-picker-info">
+                                <span className="lg-cc-picker-code">{code}</span>
+                                <span className="lg-cc-picker-name">{info.name} · {info.country}</span>
+                              </span>
+                              {selected && <Check size={16} aria-hidden="true" />}
+                            </button>
+                            <button
+                              type="button"
+                              className={`lg-cc-star-btn ${isFav ? 'is-fav' : ''}`}
+                              onClick={() => toggleFavorite(code)}
+                              aria-label={isFav ? `Remove ${code} from favorites` : `Add ${code} to favorites`}
+                            >
+                              <Star size={15} fill={isFav ? 'currentColor' : 'none'} aria-hidden="true" />
+                            </button>
+                          </div>
+                        );
+                      })
+                    )}
                   </div>
                 </motion.div>
-              </motion.div>
-            )}
-          </AnimatePresence>,
-          document.body
-        )}
-      </>
-    );
-  }
-
-  /* ==================== Main Render ==================== */
-  return (
-    <>
-      {createPortal(
-        <AnimatePresence>
-          {isOpen && (
-            // ── Backdrop ──
-            <motion.div
-              key="cc-main-overlay"
-              className="modal-overlay"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={onClose}
-              role="dialog"
-              aria-label="Currency converter"
-              aria-modal="true"
-            >
-              {/* ── Modal card ── */}
-              <motion.div
-                key="cc-main-box"
-                ref={modalRef}
-                className="modal-box glass"
-                initial={{ scale: 0.88, y: 24 }}
-                animate={{ scale: 1, y: 0 }}
-                exit={{ scale: 0.88, y: 24 }}
-                transition={{ type: 'spring', damping: 22, stiffness: 280 }}
-                onClick={e => e.stopPropagation()}
-                style={{ maxWidth: 480, width: '100%', borderTop: '4px solid var(--brand-secondary)' }}
-              >
-                {/* ── Header: title, refresh, close ── */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                  <h3 style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '1.1rem' }}>
-                    <ArrowLeftRight size={20} color="var(--brand-secondary)" />
-                    Currency Converter
-                  </h3>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <motion.button
-                      className="icon-btn"
-                      onClick={handleRefresh}
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      disabled={loading}
-                      style={{ opacity: loading ? 0.5 : 1 }}
-                      aria-label="Refresh rates"
-                    >
-                      <RefreshCw size={16} />
-                    </motion.button>
-                    <motion.button
-                      className="icon-btn"
-                      onClick={onClose}
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      aria-label="Close"
-                    >
-                      <X size={18} />
-                    </motion.button>
-                  </div>
-                </div>
-
-                {/* ── Error / offline notice ── */}
-                {error && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    style={{
-                      background: 'rgba(245, 158, 11, 0.1)',
-                      border: '1px solid rgba(245, 158, 11, 0.3)',
-                      borderRadius: 8,
-                      padding: '8px 12px',
-                      marginBottom: 16,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      fontSize: '0.75rem',
-                      color: '#f59e0b'
-                    }}
-                    role="alert"
-                  >
-                    <AlertCircle size={14} />
-                    <span>{error}</span>
-                  </motion.div>
-                )}
-
-                {/* ── Amount input ── */}
-                <div className="form-field" style={{ marginBottom: 16 }}>
-                  <label htmlFor="amount-input">Amount</label>
-                  <input
-                    id="amount-input"
-                    type="text"
-                    value={amount}
-                    onChange={handleAmountChange}
-                    placeholder="Enter amount..."
-                    style={{ fontSize: '1.2rem', fontWeight: 700 }}
-                    autoFocus
-                    aria-label="Amount to convert"
-                    inputMode="decimal"
-                  />
-                </div>
-
-                {/* ── Currency selectors + swap button ── */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20, minWidth: 0 }}>
-                  <div className="form-field" style={{ flex: 1, marginBottom: 0, minWidth: 0 }}>
-                    <label htmlFor="from-currency">From</label>
-                    <select
-                      id="from-currency"
-                      value={from}
-                      onChange={e => setFrom(e.target.value)}
-                      aria-label="From currency"
-                    >
-                      {Object.entries(ALL_CURRENCIES).map(([code, info]) => (
-                        <option key={code} value={code}>
-                          {info.flag} {code} – {info.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <motion.button
-                    onClick={handleSwap}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    style={{
-                      width: 40,
-                      height: 40,
-                      borderRadius: '50%',
-                      border: '1px solid var(--glass-border)',
-                      background: 'var(--glass-2)',
-                      cursor: 'pointer',
-                      color: 'var(--brand-secondary)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                      marginTop: 20
-                    }}
-                    aria-label="Swap currencies"
-                  >
-                    <RefreshCw size={16} />
-                  </motion.button>
-
-                  <div className="form-field" style={{ flex: 1, marginBottom: 0, minWidth: 0 }}>
-                    <label htmlFor="to-currency">To</label>
-                    <select
-                      id="to-currency"
-                      value={to}
-                      onChange={e => setTo(e.target.value)}
-                      aria-label="To currency"
-                    >
-                      {Object.entries(ALL_CURRENCIES).map(([code, info]) => (
-                        <option key={code} value={code}>
-                          {info.flag} {code} – {info.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* ── Converted result (animated on change) ── */}
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={result}
-                    initial={{ scale: 0.95, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    exit={{ scale: 0.95, opacity: 0 }}
-                    style={{
-                      background: 'linear-gradient(135deg, rgba(6,182,212,0.12), rgba(5, 150, 105,0.12))',
-                      border: '1px solid rgba(6,182,212,0.3)',
-                      borderRadius: 16,
-                      padding: '20px 24px',
-                      marginBottom: 20,
-                      textAlign: 'center'
-                    }}
-                    role="status"
-                    aria-live="polite"
-                  >
-                    <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginBottom: 6 }}>
-                      {ALL_CURRENCIES[from]?.flag} {formatNumber(validateAmount(amount), null, locale)} {from} equals
-                    </p>
-                    <p style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--brand-secondary)', fontFamily: "'Space Grotesk'" }}>
-                      {result === null ? <span style={{ fontSize: '1.2rem', color: 'var(--danger)' }}>Rates unavailable</span> : `${ALL_CURRENCIES[to]?.symbol}${formatNumber(result, to, locale)}`}
-                    </p>
-                    {exchangeRate && (
-                      <p style={{ color: 'var(--text-secondary)', fontSize: '0.78rem', marginTop: 6 }}>
-                        1 {from} = {ALL_CURRENCIES[to]?.symbol}{formatNumber(exchangeRate, to, locale)} {to}
-                      </p>
-                    )}
-                  </motion.div>
-                </AnimatePresence>
-
-                {/* ── Popular INR pairs ── */}
-                <div>
-                  <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 10 }}>
-                    Popular INR Rates (indicative)
-                  </p>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-                    {popularPairs.map(pair => {
-                      const rate = rates ? convert(1, pair.from, pair.to, rates) : null;
-                      const isActive = from === pair.from && to === pair.to;
-                      return (
-                        <motion.button
-                          key={`${pair.from}-${pair.to}`}
-                          whileHover={{ scale: 1.04 }}
-                          whileTap={{ scale: 0.98 }}
-                          onClick={() => handlePairSelect(pair.from, pair.to)}
-                          style={{
-                            background: isActive ? 'rgba(5, 150, 105,0.2)' : 'var(--glass-1)',
-                            border: `1px solid ${isActive ? 'var(--brand-primary)' : 'var(--glass-border)'}`,
-                            borderRadius: 10,
-                            padding: '8px 6px',
-                            cursor: 'pointer',
-                            color: 'var(--text-primary)',
-                            transition: 'all 0.2s ease'
-                          }}
-                          aria-label={`Convert ${pair.from} to ${pair.to}`}
-                        >
-                          <p style={{ fontSize: '0.7rem', fontWeight: 700 }}>{ALL_CURRENCIES[pair.from]?.flag} {pair.from}</p>
-                          <p style={{ fontSize: '0.65rem', color: 'var(--text-secondary)' }}>
-                            = {ALL_CURRENCIES[pair.to]?.symbol}{rate ? formatNumber(rate, pair.to, locale) : '...'}
-                          </p>
-                        </motion.button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* ── Footer: source + last-updated ── */}
-                <p style={{ textAlign: 'center', fontSize: '0.68rem', color: 'var(--text-muted)', marginTop: 14 }}>
-                  <TrendingUp size={10} style={{ marginRight: 4 }} />
-                  {usingFallback ? 'Offline rates' : 'Live rates'} ·
-                  Last updated: {lastUpdated ? lastUpdated.toLocaleDateString(locale, {
-                    day: 'numeric',
-                    month: 'short',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  }) : '...'}
-                </p>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>,
-        document.body
+              )}
+            </AnimatePresence>
+          </motion.div>
+        </motion.div>
       )}
-    </>
+    </AnimatePresence>,
+    document.body
   );
 }

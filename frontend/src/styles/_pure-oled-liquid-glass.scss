@@ -1,0 +1,805 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Coinwise — Pure Black OLED (#000000) + Liquid Glass Design System
+// STRICTLY EXCLUDES:
+//   - [data-theme='light'] (light theme completely untouched)
+//   - .bento-dashboard and all of its descendants (Dashboard untouched)
+//   - Intentional accent tiles, charts, semantic status pills, BrandLogo tiles,
+//     Liquid Glass profile badge, and primary CTAs.
+// ─────────────────────────────────────────────────────────────────────────────
+
+$non-dashboard-roots:
+  '.about-page',
+  '.account-page',
+  '.analytics-page-wrap',
+  '.budget-page',
+  '.calculator-page',
+  '.calendar-page',
+  '.calendar-page-content',
+  '.cal-page',
+  '.cashflow-page-wrap',
+  '.goals-page-wrap',
+  '.reports-page-wrap',
+  '.settings-page',
+  '.settings-layout',
+  '.settings-workspace',
+  '.subscriptions-page-wrap',
+  '.tax-page',
+  '.tx-page',
+  '.wealth-page-wrap',
+  '.auth-page',
+  '.privacy-page-shell',
+  '.terms-page-shell';
+
+// Apply centralized Pure Black OLED design tokens ONLY to non-Dashboard roots
+// so Dashboard (.bento-dashboard) keeps 100% of its existing tokens & styling.
+[data-theme='amoled'],
+[data-theme='dark'] {
+  // Catch-all for any authenticated page wrapper other than Dashboard
+  .main-content > :not(.bento-dashboard),
+  .page-content > :not(.bento-dashboard),
+  #{$non-dashboard-roots} {
+    --background: #000000;
+    --surface: #000000;
+    --surface-0: #000000;
+    --surface-1: #000000;
+    --surface-2: #000000;
+    --surface-3: #000000;
+    --surface-secondary: #000000;
+    --surface-nested: #000000;
+    --surface-card: #000000;
+    --surface-input: #000000;
+    --surface-panel: #000000;
+    --surface-table: #000000;
+    --surface-modal: #000000;
+    --surface-elevated: #000000;
+    --bg-primary: #000000;
+    --bg-secondary: #000000;
+    --bg-tertiary: #000000;
+    --bg-card: #000000;
+    --bg-surface: #000000;
+    --card-bg: #000000;
+    --glass-1: #000000;
+    --glass-2: #000000;
+    --glass-3: #000000;
+    --finance-bg: #000000;
+    --finance-surface: #000000;
+    --finance-surface-elevated: #000000;
+    --finance-surface-hover: rgba(255, 255, 255, 0.045);
+    --bento-card-bg: #000000;
+    --bento-surface: #000000;
+    --bento-card-border: rgba(255, 255, 255, 0.1);
+    --oled-background: #000000;
+    --ambient-border-primary: var(--border-primary, rgba(255, 255, 255, 0.38));
+    --ambient-border-secondary: var(--border-secondary, rgba(255, 255, 255, 0.30));
+    --ambient-border-hover: var(--border-hover, #D9FA91);
+    --ambient-border-active: var(--border-active, #C6F36B);
+    --ambient-border-focus: var(--border-focus, #E5FFB1);
+    --ambient-border-width: 1px;
+    --ambient-hover-duration: var(--motion-card, 280ms);
+    --ambient-hover-easing: var(--motion-easing, cubic-bezier(0.22, 1, 0.36, 1));
+
+    --border-subtle: var(--ambient-border-secondary);
+    --border-default: var(--ambient-border-primary);
+    --border-interactive: var(--ambient-border-hover);
+    --border-color: var(--ambient-border-secondary);
+    --container-background: var(--oled-background);
+    --container-border-default: var(--ambient-border-primary);
+    --container-border-hover: var(--ambient-border-hover);
+    --container-border-active: var(--ambient-border-active);
+    --container-border-focus: var(--ambient-border-focus);
+    --container-border-width: var(--ambient-border-width);
+    --container-border-transition: var(--ambient-hover-duration) var(--ambient-hover-easing);
+    --text-primary: #F5F5F5;
+    --text-secondary: #A3A3A3;
+    --text-muted: #808080;
+    --glass-highlight: rgba(255, 255, 255, 0.10);
+    --glass-reflection: rgba(255, 255, 255, 0.05);
+    --glass-border: rgba(255, 255, 255, 0.16);
+  }
+
+  // Structural pure-black surfaces on every non-Dashboard page
+  #{$non-dashboard-roots},
+  .main-content > :not(.bento-dashboard),
+  .page-content > :not(.bento-dashboard) {
+    background-color: #000000;
+
+    // Standard cards, panels, wrappers, nested containers -> exact #000000
+    :is(
+      .glass,
+      .glass-sm,
+      .card,
+      .bento-tile,
+      .masonry-card,
+      .sub-card,
+      .spage-header,
+      .spage-card,
+      .analytics-card,
+      .chart-card,
+      .settings-card,
+      .settings-panel,
+      .settings-section,
+      .settings-sidebar,
+      .settings-nav,
+      .add-form-container,
+      .profile-card,
+      .profile-hero-card,
+      .profile-meta-card,
+      .profile-completeness-card,
+      .calc-fin-container,
+      .calc-panel,
+      .calc-display,
+      .calc-history,
+      .calculator-page-header,
+      .cal-container,
+      .cal-grid,
+      .cal-cell,
+      .cal-day,
+      .cal-sidebar,
+      .cal-event-panel,
+      .stb-item,
+      .tx-list-pane,
+      .tx-detail-pane,
+      .tx-filter-bar,
+      .tx-summary-strip,
+      .csv-preview-table-wrap,
+      .statement-review-wrap,
+      .tax-table-wrap,
+      .reports-workspace-grid > *,
+      .reports-config-panel,
+      .empty-state,
+      .table-container,
+      .table-wrap,
+      .panel,
+      .sub-panel
+    ):not(.bento-lime-profile):not(.mcw-brand-logo):not(.btn-primary):not(.active):not([class*='kpi-lime']):not([class*='kpi-lavender']):not([class*='tile--lime']):not([class*='tile--lavender']):not([class*='tile--emerald']):not([class*='tile--peach']):not(.report-paper):not(.a4-paper) {
+      background-color: #000000 !important;
+      background-image: none !important;
+      border: var(--container-border-width, 1px) solid var(--border-primary, rgba(255, 255, 255, 0.38));
+      box-shadow: var(--shadow-card, inset 0 1px 0 rgba(255, 255, 255, 0.05));
+      transition: var(--transition-card, border-color 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1));
+    }
+
+    // Isolated light-green hover border (genuine hover devices only; prevents nested propagation)
+    @media (hover: hover) and (pointer: fine) {
+      :is(
+        .glass,
+        .glass-sm,
+        .card,
+        .bento-tile,
+        .masonry-card,
+        .sub-card,
+        .spage-card,
+        .analytics-card,
+        .chart-card,
+        .settings-card,
+        .settings-panel,
+        .settings-section,
+        .profile-summary-card,
+        .profile-card,
+        .profile-hero-card,
+        .profile-meta-card,
+        .profile-completeness-card,
+        .calc-panel,
+        .calc-history,
+        .cal-hero-card,
+        .cal-day,
+        .stb-item,
+        .tx-list-pane,
+        .tx-detail-pane,
+        .empty-state,
+        .panel,
+        .sub-panel
+      ):not(.bento-lime-profile):not(.mcw-brand-logo):not(.btn-primary):not(.active):not(.selected-day):not(.today):not(.error):not(.has-error):not(.warning):not(.danger):not(.disabled):not([aria-disabled='true']):hover:not(:has(:is(
+        .glass,
+        .glass-sm,
+        .card,
+        .bento-tile,
+        .masonry-card,
+        .sub-card,
+        .settings-card,
+        .profile-summary-card,
+        .cal-day,
+        .stb-item
+      ):hover)) {
+        border-color: var(--border-hover, #D9FA91) !important;
+        box-shadow: var(--shadow-hover, 0 0 12px rgba(217, 250, 145, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.08));
+      }
+    }
+
+    // Remove alternating grey table rows -> pure black + subtle divider
+    table,
+    thead,
+    tbody,
+    tr,
+    th,
+    td {
+      background-color: #000000 !important;
+    }
+    tbody tr {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      transition: background-color 140ms ease;
+    }
+    tbody tr:hover {
+      background-color: rgba(255, 255, 255, 0.035) !important;
+    }
+
+    // Pure-black form input interiors + subtle Liquid Glass borders
+    :is(
+      input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='submit']):not([type='button']),
+      select,
+      textarea
+    ):not(.lg-cc-amount-input) {
+      background-color: #000000 !important;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #F5F5F5;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    :is(
+      input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='submit']):not([type='button']),
+      select,
+      textarea
+    ):not(.lg-cc-amount-input)::placeholder {
+      color: #808080;
+    }
+    :is(
+      input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='submit']):not([type='button']),
+      select,
+      textarea
+    ):not(.lg-cc-amount-input):focus {
+      border-color: rgba(255, 255, 255, 0.34);
+      box-shadow: 0 0 0 2px rgba(218, 252, 136, 0.16);
+      outline: none;
+    }
+
+    // Prevent browser autofill from painting bright grey/yellow backgrounds
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus,
+    textarea:-webkit-autofill,
+    select:-webkit-autofill {
+      -webkit-box-shadow: 0 0 0 1000px #000000 inset !important;
+      -webkit-text-fill-color: #F5F5F5 !important;
+      caret-color: #F5F5F5;
+    }
+
+    // Liquid Glass secondary/outline/icon controls
+    :is(.btn-secondary, .btn-ghost, .btn-outline, .ibtn, .icon-btn):not(.active):not(.btn-primary):not(.btn-danger):not(.destructive) {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.02));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      color: #F5F5F5;
+      transition: background-color 140ms ease, border-color 140ms ease, transform 110ms ease;
+    }
+    :is(.btn-secondary, .btn-ghost, .btn-outline, .ibtn, .icon-btn):not(.active):not(.btn-primary):not(.btn-danger):not(.destructive):hover {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04));
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+    :is(.btn-secondary, .btn-ghost, .btn-outline, .ibtn, .icon-btn):active {
+      transform: scale(0.98);
+    }
+
+    // Ensure Recharts canvases stay transparent on top of #000000
+    .recharts-wrapper,
+    .recharts-surface {
+      background: transparent !important;
+    }
+    .recharts-cartesian-grid line {
+      stroke: rgba(255, 255, 255, 0.07);
+    }
+  }
+
+  // Notification Center / Alerts Drawer & Modals (outside Dashboard)
+  .alerts-drawer,
+  .notification-center,
+  .notif-panel,
+  .modal-content:not(.lg-cc-modal):not(.bento-dashboard *) {
+    background-color: #000000 !important;
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .alerts-drawer .notif-item,
+  .notification-center .notif-item {
+    background-color: #000000 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  // Pure Black structural Settings/Profile nested boxes
+  .settings-page,
+  .settings-layout,
+  .settings-workspace {
+    .settings-content,
+    .settings-section-body,
+    .settings-row,
+    .profile-stat-card,
+    .profile-summary-card,
+    .email-status-card,
+    .profile-stats-grid > *,
+    .profile-picture-card,
+    .profile-color-section,
+    .profile-form-card,
+    .profile-email-box,
+    .bank-search-input-wrap,
+    .security-card,
+    .pref-card,
+    .data-card {
+      background-color: #000000 !important;
+      background-image: none !important;
+      border-color: var(--container-border-default, rgba(255, 255, 255, 0.38));
+    }
+  }
+
+  // Pure Black Transactions workspace & receipt rows (preserving BrandLogo)
+  .tx-page {
+    .tx-list-container,
+    .tx-group-card,
+    .tx-row,
+    .ili-row,
+    .tx-search-wrap,
+    .tx-filters-wrap,
+    .tx-bulk-bar,
+    .tx-empty {
+      background-color: #000000 !important;
+      background-image: none !important;
+    }
+    .ili-row {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .ili-row:hover {
+      background-color: rgba(255, 255, 255, 0.035) !important;
+    }
+  }
+
+  // Pure Black OLED Wealth Management (.wl-*)
+  .wealth-page-wrap {
+    .wl-card,
+    .wl-advisor-card,
+    .wl-sim-stat,
+    .wl-sim-control {
+      background-color: #000000 !important;
+      background-image: none !important;
+      border: var(--ambient-border-width, 1px) solid var(--border-primary, rgba(255, 255, 255, 0.38)) !important;
+      box-shadow: var(--shadow-card, inset 0 1px 0 rgba(255, 255, 255, 0.05)) !important;
+      transition: var(--transition-card) !important;
+    }
+    .wl-sim-stat {
+      border-color: var(--border-secondary, rgba(255, 255, 255, 0.30)) !important;
+    }
+    .wl-advisor-card {
+      color: #F5F5F5 !important;
+      h3, h4, strong, .wl-advisor-title { color: #F5F5F5 !important; }
+      p, span, small, .wl-advisor-desc { color: #A3A3A3 !important; }
+      .wl-advisor-icon {
+        background: rgba(169, 154, 245, 0.16) !important;
+        color: #C4B5FD !important;
+        border: 1px solid rgba(169, 154, 245, 0.35);
+      }
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .wl-card:hover:not(:has(.wl-sim-stat:hover)):not(:has(.wl-sim-control:hover)),
+      .wl-advisor-card:hover,
+      .wl-sim-stat:hover,
+      .wl-sim-control:hover {
+        border-color: var(--ambient-border-hover, #D9FA91) !important;
+      }
+    }
+  }
+
+  // Pure Black OLED Profile nested summary cards (SettingsPage)
+  .settings-page .profile-summary-card,
+  .settings-page .email-status-card,
+  .settings-layout .profile-summary-card,
+  .settings-workspace .profile-summary-card {
+    background-color: #000000 !important;
+    background-image: none !important;
+    border: var(--ambient-border-width, 1px) solid var(--ambient-border-secondary, rgba(255, 255, 255, 0.32)) !important;
+    transition: border-color var(--ambient-hover-duration, 280ms) var(--ambient-hover-easing, cubic-bezier(0.22, 1, 0.36, 1)) !important;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .settings-page .profile-summary-card:hover,
+    .settings-page .email-status-card:hover {
+      border-color: var(--ambient-border-hover, #D9FA91) !important;
+    }
+  }
+
+  // Pure Black Subscriptions cards & list rows (preserving BrandLogo & status accents)
+  .subscriptions-page-wrap {
+    .masonry-card,
+    .masonry-header,
+    .stb-item,
+    .renewal-calendar,
+    .renewal-calendar-grid button:not(.selected),
+    .renewal-calendar-list > div,
+    .preset-btn,
+    .carousel-wrapper:first-of-type .carousel-item {
+      background-color: #000000 !important;
+      background-image: none !important;
+      border: var(--ambient-border-width, 1px) solid var(--border-primary, rgba(255, 255, 255, 0.38)) !important;
+      box-shadow: var(--shadow-card, inset 0 1px 0 rgba(255, 255, 255, 0.05)) !important;
+      transition: var(--transition-card) !important;
+    }
+    .renewal-calendar-grid button:not(.selected),
+    .renewal-calendar-list > div {
+      border-color: var(--border-secondary, rgba(255, 255, 255, 0.30)) !important;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .masonry-card:hover,
+      .stb-item:hover,
+      .preset-btn:hover,
+      .renewal-calendar-grid button:not(.selected):hover,
+      .renewal-calendar-list > div:hover,
+      .carousel-wrapper:first-of-type .carousel-item:hover {
+        border-color: var(--ambient-border-hover, #D9FA91) !important;
+      }
+    }
+  }
+
+  // Pure Black Scientific Calculator & Financial Tools
+  .calculator-page {
+    .calc-workspace,
+    .calc-shell,
+    .calc-display,
+    .calc-display-inner,
+    .calc-history,
+    .calc-fin-container,
+    .calc-fin-card,
+    .calc-result-card {
+      background-color: #000000 !important;
+      background-image: none !important;
+      border-color: var(--container-border-default, rgba(255, 255, 255, 0.38));
+    }
+  }
+
+  // Pure Black Calendar
+  .calendar-page,
+  .calendar-page-content,
+  .cal-page,
+  .cal-container {
+    .view-toggles,
+    .cal-hero-card,
+    .stat-card,
+    .cal-grid,
+    .cal-cell,
+    .cal-day,
+    .cal-day-tile,
+    .cal-sidebar,
+    .cal-event-list,
+    .cal-event-item {
+      background-color: #000000 !important;
+      background-image: none !important;
+      border-color: var(--container-border-default, rgba(255, 255, 255, 0.38)) !important;
+    }
+    .cal-day {
+      border-color: var(--border-secondary, rgba(255, 255, 255, 0.30)) !important;
+      transition: var(--transition-card);
+    }
+    .cal-day.today {
+      border-color: #DAFC88 !important;
+    }
+    .cal-day.selected-day {
+      border-color: var(--container-border-active, #C6F36B) !important;
+    }
+  }
+
+  // Pure Black Scientific Calculator display + high-contrast active lime pill
+  .calculator-page {
+    .calculator-display,
+    .calc-display,
+    .calc-display-box,
+    .calc-display-screen,
+    .calc-screen,
+    .calc-fin-results {
+      background: #000000 !important;
+      background-color: #000000 !important;
+      background-image: none !important;
+      border: var(--ambient-border-width, 1px) solid var(--border-primary, rgba(255, 255, 255, 0.38)) !important;
+      box-shadow: var(--shadow-card, inset 0 1px 0 rgba(255, 255, 255, 0.05)) !important;
+    }
+    .calc-mode-btn.active,
+    .calc-deg-btn.active,
+    .calc-fin-tab-btn.active {
+      color: #101010 !important;
+      -webkit-text-fill-color: #101010 !important;
+    }
+    .calc-mode-btn.active svg,
+    .calc-deg-btn.active svg,
+    .calc-fin-tab-btn.active svg {
+      color: #101010 !important;
+    }
+  }
+
+  // Pure Black sidebar structural shell (keeps Liquid Glass profile badge intact)
+  .island-sidebar.glass {
+    background-color: #000000 !important;
+    background-image: none !important;
+    border-color: var(--container-border-default, rgba(255, 255, 255, 0.38)) !important;
+  }
+
+  // Pure Black OLED Subscriptions summary tiles with vibrant lime & lavender ink (high contrast!)
+  .subscriptions-page-wrap .carousel-wrapper .carousel-track > .carousel-item.glass:nth-child(1) {
+    --finance-surface: #000000;
+    background: #000000 !important;
+    background-color: #000000 !important;
+    border-color: rgba(218, 252, 136, 0.5) !important;
+    .ci-val, .ci-icon-box, .ci-icon-box svg {
+      color: #DAFC88 !important;
+      -webkit-text-fill-color: #DAFC88 !important;
+    }
+    .ci-lbl { color: #F5F5F5 !important; -webkit-text-fill-color: #F5F5F5 !important; }
+    .subscription-summary-detail { color: #A3A3A3 !important; -webkit-text-fill-color: #A3A3A3 !important; }
+    .ci-icon-box { background: rgba(218, 252, 136, 0.14) !important; }
+  }
+  .subscriptions-page-wrap .carousel-wrapper .carousel-track > .carousel-item.glass:nth-child(2) {
+    --finance-surface: #000000;
+    background: #000000 !important;
+    background-color: #000000 !important;
+    border-color: rgba(182, 166, 255, 0.5) !important;
+    .ci-val, .ci-icon-box, .ci-icon-box svg {
+      color: #C4B5FD !important;
+      -webkit-text-fill-color: #C4B5FD !important;
+    }
+    .ci-lbl { color: #F5F5F5 !important; -webkit-text-fill-color: #F5F5F5 !important; }
+    .subscription-summary-detail { color: #A3A3A3 !important; -webkit-text-fill-color: #A3A3A3 !important; }
+    .ci-icon-box { background: rgba(182, 166, 255, 0.14) !important; }
+  }
+
+  // Preserve intentional accent KPI summary tiles (lime, lavender, emerald, peach)
+  // while keeping surrounding containers pure #000000.
+  .subscriptions-page-wrap .summary-tile.ci-lime,
+  .analytics-page-wrap .kpi-lime,
+  .reports-page-wrap .reports-kpi--lime,
+  .bento-lime-profile {
+    background-image: revert !important;
+    background-color: revert !important;
+  }
+
+  // Solid-black fallback when backdrop-filter is unsupported
+  @supports not (backdrop-filter: blur(1px)) {
+    .alerts-drawer,
+    .modal-content:not(.lg-cc-modal):not(.bento-dashboard *) {
+      background-color: #000000 !important;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='amoled'],
+  [data-theme='dark'] {
+    #{$non-dashboard-roots} {
+      :is(.btn-secondary, .btn-ghost, .btn-outline, .ibtn, .icon-btn, input, select, textarea, tbody tr, .glass, .glass-sm, .card, .bento-tile, .masonry-card, .sub-card, .settings-card, .profile-summary-card, .cal-day, .stb-item) {
+        transition: none !important;
+      }
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  LIGHT THEME — Adaptive Neutral Borders, Layered Shadows & Deep Green Hover
+//  Matches Pure Black OLED architecture without inverting it.
+// ─────────────────────────────────────────────────────────────────────────────
+[data-theme='light'] {
+  #{$non-dashboard-roots},
+  .main-content > :not(.bento-dashboard),
+  .page-content > :not(.bento-dashboard) {
+    background-color: var(--surface-page, #F0F2F0);
+
+    :is(
+      .glass,
+      .glass-sm,
+      .card,
+      .bento-tile,
+      .masonry-card,
+      .sub-card,
+      .spage-card,
+      .analytics-card,
+      .chart-card,
+      .settings-card,
+      .settings-panel,
+      .settings-section,
+      .profile-summary-card,
+      .profile-card,
+      .profile-hero-card,
+      .profile-meta-card,
+      .profile-completeness-card,
+      .email-status-card,
+      .wl-card,
+      .wl-advisor-card,
+      .wl-sim-stat,
+      .wl-sim-control,
+      .calc-panel,
+      .calc-history,
+      .calculator-display,
+      .cal-hero-card,
+      .cal-day,
+      .stb-item,
+      .tx-list-pane,
+      .tx-detail-pane,
+      .empty-state,
+      .panel,
+      .sub-panel
+    ):not(.bento-lime-profile):not(.mcw-brand-logo):not(.btn-primary):not(.active):not(.selected-day):not(.today):not([class*='kpi-lime']):not([class*='kpi-lavender']):not([class*='tile--lime']):not([class*='tile--lavender']):not([class*='tile--emerald']):not([class*='tile--peach']):not(.report-paper):not(.a4-paper) {
+      border: 1px solid var(--border-primary, rgba(15, 23, 42, 0.16));
+      box-shadow: var(--shadow-card);
+      transition: var(--transition-card);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      :is(
+        .glass,
+        .glass-sm,
+        .card,
+        .bento-tile,
+        .masonry-card,
+        .sub-card,
+        .spage-card,
+        .analytics-card,
+        .chart-card,
+        .settings-card,
+        .settings-panel,
+        .settings-section,
+        .profile-summary-card,
+        .profile-card,
+        .wl-card,
+        .wl-advisor-card,
+        .wl-sim-stat,
+        .wl-sim-control,
+        .calc-panel,
+        .cal-hero-card,
+        .cal-day,
+        .stb-item,
+        .tx-list-pane,
+        .tx-detail-pane,
+        .empty-state,
+        .panel,
+        .sub-panel
+      ):not(.bento-lime-profile):not(.mcw-brand-logo):not(.btn-primary):not(.active):not(.selected-day):not(.today):not(.error):not(.has-error):not(.warning):not(.danger):not(.disabled):not([aria-disabled='true']):hover:not(:has(:is(
+        .glass,
+        .glass-sm,
+        .card,
+        .bento-tile,
+        .masonry-card,
+        .sub-card,
+        .settings-card,
+        .profile-summary-card,
+        .wl-sim-stat,
+        .wl-sim-control,
+        .cal-day,
+        .stb-item
+      ):hover)) {
+        border-color: var(--border-hover, #84B83E) !important;
+        box-shadow: var(--shadow-hover);
+      }
+    }
+  }
+
+  // Light Mode sidebar shell
+  .island-sidebar.glass {
+    background-color: var(--surface-card, #FFFFFF);
+    border-color: var(--border-primary, rgba(15, 23, 42, 0.16));
+    box-shadow: var(--shadow-card);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  TRANSACTIONS SEARCH BAR — Single Clean Border (Zero Double Pill-in-Pill)
+// ─────────────────────────────────────────────────────────────────────────────
+.tx-page .il-search {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  min-height: 44px !important;
+  padding: 0 14px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--border-secondary, rgba(255, 255, 255, 0.30)) !important;
+  background: var(--surface-card, #000000) !important;
+  box-shadow: none !important;
+  transition: border-color var(--motion-fast, 120ms) var(--motion-easing, cubic-bezier(0.22, 1, 0.36, 1)) !important;
+
+  &:focus-within {
+    border-color: var(--border-hover, #d9fa91) !important;
+  }
+
+  .il-search-icon {
+    position: static !important;
+    transform: none !important;
+    flex-shrink: 0 !important;
+    color: var(--text-muted, #808080) !important;
+  }
+
+  input,
+  [data-theme='amoled'] .tx-page .il-search input,
+  [data-theme='dark'] .tx-page .il-search input,
+  [data-theme='light'] .tx-page .il-search input {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 10px 0 !important;
+    border: 0 !important;
+    border-width: 0 !important;
+    border-radius: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    color: var(--text-primary) !important;
+  }
+}
+
+[data-theme='amoled'] .tx-page .il-filters .il-search > input,
+[data-theme='dark'] .tx-page .il-filters .il-search > input,
+[data-theme='light'] .tx-page .il-filters .il-search > input,
+[data-theme='amoled'] .tx-page .il-search input,
+[data-theme='dark'] .tx-page .il-search input,
+[data-theme='light'] .tx-page .il-search input {
+  border: 0 !important;
+  border-width: 0 !important;
+  border-style: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  height: auto !important;
+  padding: 8px 0 !important;
+  border-radius: 0 !important;
+  overflow: visible;
+}
+
+[data-theme='light'] .tx-page .il-search {
+  border-color: var(--border-primary, rgba(15, 23, 42, 0.16)) !important;
+  background: #ffffff !important;
+
+  &:focus-within {
+    border-color: var(--border-hover, #84b83e) !important;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  MOBILE SECONDARY PAGE HEADING CASCADE PARITY (Excludes Dashboard)
+//  Ensures /wealth, /settings, /subscriptions, etc. match exact 22px/700 tokens.
+// ─────────────────────────────────────────────────────────────────────────────
+@media (max-width: 1024px) {
+  .wealth-page-wrap .wl-header h2,
+  .settings-page .inbox-header h2,
+  .subscriptions-page-wrap .masonry-header h2,
+  .tx-page .inbox-header h2 {
+    margin: 0 !important;
+    font-size: 22px !important;
+    font-weight: 700 !important;
+    line-height: 1.25 !important;
+    letter-spacing: -0.4px !important;
+    text-align: left !important;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  DASHBOARD — Adaptive Border, Elevation & Precision Motion Refinement
+//  Preserves layout, intentional lime/lavender/white hero tiles, and charts.
+// ─────────────────────────────────────────────────────────────────────────────
+.bento-dashboard {
+  :is(
+    .chart-card,
+    .analytics-card,
+    .bento-tile,
+    .dashboard-summary-strip,
+    .bento-savings-goal,
+    .bento-recent-card
+  ):not(.bento-lime-tile):not(.bento-purple-tile):not(.bento-lavender-tile):not(.fis-card) {
+    border: 1px solid var(--border-primary);
+    box-shadow: var(--shadow-card);
+    transition: var(--transition-card);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :is(
+      .chart-card,
+      .analytics-card,
+      .bento-tile,
+      .bento-savings-goal,
+      .bento-recent-card
+    ):not(.bento-lime-tile):not(.bento-purple-tile):not(.bento-lavender-tile):not(.fis-card):hover:not(:has(.glass-sm:hover)):not(:has(.sub-card:hover)) {
+      border-color: var(--border-hover);
+      box-shadow: var(--shadow-hover);
+    }
+  }
+}

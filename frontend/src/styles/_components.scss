@@ -6376,8 +6376,8 @@ textarea:focus-visible {
 
   &.empty-day {
     background: transparent !important;
-    border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08)) !important;
-    opacity: 0.85 !important;
+    border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12)) !important;
+    opacity: 1 !important;
 
     .cal-day-top-row {
       height: 100% !important;
@@ -6396,9 +6396,10 @@ textarea:focus-visible {
       align-self: center !important;
       margin: auto !important;
       text-align: center !important;
-      opacity: 0.75 !important;
-      font-size: 0.92rem !important;
+      opacity: 1 !important;
+      font-size: 0.94rem !important;
       font-weight: 600 !important;
+      font-variant-numeric: tabular-nums;
       color: var(--text-primary) !important;
     }
 
@@ -11624,11 +11625,6 @@ select {
     align-items: flex-start;
     gap: 12px;
     margin-bottom: 16px;
-
-    h1,
-    h2 {
-      display: none;
-    }
 
     .mh-actions {
       width: 100%;

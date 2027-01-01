@@ -1,0 +1,822 @@
+// ============================================================================
+//  COINWISE — ADAPTIVE DUAL-THEME LIQUID GLASS DESIGN SYSTEM
+//  Single Source of Truth for:
+//    - Surfaces (Pure Black OLED #000000 & Crisp Light #F0F2F0 / #FFFFFF)
+//    - Adaptive Borders & Optical Edge Highlights
+//    - 5-Level Elevation Hierarchy (Level 0 → Level 4)
+//    - Standardized Corner Radii
+//    - Precision Motion System (no `transition: all`)
+//    - Accessible Keyboard Focus & Pointer/Touch Interaction Rules
+// ============================================================================
+
+:root {
+  // ── Standardized Corner Geometry ──
+  --radius-primary-card: 24px;
+  --radius-standard-card: 20px;
+  --radius-secondary-card: 16px;
+  --radius-nested-card: 12px;
+  --radius-input: 12px;
+  --radius-button: 12px;
+  --radius-icon: 10px;
+  --radius-navigation: 24px;
+  --radius-modal: 24px;
+  --radius-pill: 9999px;
+
+  // ── Precision Motion System ──
+  --motion-fast: 120ms;
+  --motion-normal: 180ms;
+  --motion-card: 280ms;
+  --motion-theme: 220ms;
+  --motion-tooltip: 150ms;
+  --motion-easing: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --transition-card:
+    border-color var(--motion-card) var(--motion-easing),
+    box-shadow var(--motion-card) var(--motion-easing);
+  --transition-control:
+    background-color var(--motion-fast) var(--motion-easing),
+    border-color var(--motion-fast) var(--motion-easing),
+    color var(--motion-fast) var(--motion-easing),
+    box-shadow var(--motion-fast) var(--motion-easing);
+  --transition-surface:
+    background-color var(--motion-theme) var(--motion-easing),
+    border-color var(--motion-theme) var(--motion-easing),
+    box-shadow var(--motion-theme) var(--motion-easing);
+
+  // ── Unified Semantic Financial Colors ──
+  --semantic-positive-light: #047857;
+  --semantic-negative-light: #be123c;
+  --semantic-warning-light: #a15200;
+  --semantic-info-light: #5b21b6;
+
+  --semantic-positive-dark: #20e3a2;
+  --semantic-negative-dark: #fb7185;
+  --semantic-warning-dark: #ffd18a;
+  --semantic-info-dark: #b6a2ff;
+
+  // ── Centralized Secondary Page Heading Tokens ──
+  --page-heading-font-size: 22px;
+  --page-heading-font-weight: 700;
+  --page-heading-line-height: 1.3;
+  --page-heading-letter-spacing: -0.5px;
+  --page-heading-margin-top: 16px;
+  --page-heading-margin-bottom: 14px;
+  --page-heading-color: #0f172a;
+  --page-heading-subtitle-color: #475569;
+
+  // ── Centralized MyCoinwise Brand Wordmark Tokens ──
+  --brand-wordmark-my: #101010;
+  --brand-wordmark-gradient: linear-gradient(110deg, #659b16 0%, #168b43 50%, #008c80 100%);
+}
+
+// ============================================================================
+//  LIGHT THEME — Neutral Borders, Soft Layered Shadows, Deep Green Hover
+// ============================================================================
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  // Surfaces
+  --surface-page: #f0f2f0;
+  --surface-card: #ffffff;
+  --surface-secondary: #ffffff;
+  --surface-nested: #f7f9f7;
+  --surface-floating: rgba(255, 255, 255, 0.94);
+  --surface-modal: #ffffff;
+
+  // Borders
+  --border-primary: rgba(15, 23, 42, 0.16);
+  --border-secondary: rgba(15, 23, 42, 0.12);
+  --border-interactive: rgba(15, 23, 42, 0.24);
+  --border-hover: #84b83e;
+  --border-active: #6d9e30;
+  --border-focus: #527d24;
+
+  // Optical edge
+  --edge-highlight: rgba(255, 255, 255, 0.92);
+
+  // 5-Level Adaptive Elevation
+  --shadow-elev-0: none;
+  --shadow-card:
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    0 8px 24px rgba(15, 23, 42, 0.05);
+  --shadow-elev-1: var(--shadow-card);
+  --shadow-hover:
+    0 4px 10px rgba(15, 23, 42, 0.06),
+    0 12px 28px rgba(15, 23, 42, 0.08);
+  --shadow-elev-2: var(--shadow-hover);
+  --shadow-elev-3:
+    0 8px 20px rgba(15, 23, 42, 0.08),
+    0 18px 40px rgba(15, 23, 42, 0.10);
+  --shadow-elev-4:
+    0 16px 36px rgba(15, 23, 42, 0.14),
+    0 28px 64px rgba(15, 23, 42, 0.12);
+
+  // Bridge legacy token names to single source of truth
+  --ambient-border-primary: var(--border-primary);
+  --ambient-border-secondary: var(--border-secondary);
+  --ambient-border-hover: var(--border-hover);
+  --ambient-border-active: var(--border-active);
+  --ambient-border-focus: var(--border-focus);
+  --ambient-border-width: 1px;
+  --ambient-hover-duration: var(--motion-card);
+  --ambient-hover-easing: var(--motion-easing);
+
+  --focus-ring-color: var(--border-focus);
+  --focus-ring: 0 0 0 2px #f0f2f0, 0 0 0 4px var(--border-focus);
+
+  // Reconcile existing theme variables
+  --surface-0: var(--surface-page);
+  --bg-primary: var(--surface-page);
+  --bento-canvas: var(--surface-page);
+  --bento-card: var(--surface-card);
+  --bento-card-border: var(--border-primary);
+  --border-color: var(--border-secondary);
+  --glass-border: var(--border-primary);
+  --glass-border-hover: var(--border-hover);
+  --glass-border-active: var(--border-active);
+  --glass-shadow: var(--shadow-card);
+  --glass-shadow-hover: var(--shadow-hover);
+  --finance-page: var(--surface-page);
+  --finance-surface: var(--surface-card);
+  --finance-border: var(--border-primary);
+  --finance-border-hover: var(--border-hover);
+  --finance-shadow: var(--shadow-card);
+  --finance-shadow-hover: var(--shadow-hover);
+  --brand-wordmark-my: #101010;
+  --brand-wordmark-gradient: linear-gradient(110deg, #659b16 0%, #168b43 50%, #008c80 100%);
+}
+
+// ============================================================================
+//  PURE BLACK OLED THEME — Exact #000000, Ambient White Borders, Lime Hover
+// ============================================================================
+[data-theme='amoled'],
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  // Surfaces — Exact #000000 for all standard structural areas
+  --surface-page: #000000;
+  --surface-card: #000000;
+  --surface-secondary: #000000;
+  --surface-nested: #000000;
+  --surface-floating: rgba(0, 0, 0, 0.92);
+  --surface-modal: #000000;
+
+  // Borders
+  --border-primary: rgba(255, 255, 255, 0.38);
+  --border-secondary: rgba(255, 255, 255, 0.30);
+  --border-interactive: rgba(255, 255, 255, 0.42);
+  --border-hover: #d9fa91;
+  --border-active: #c6f36b;
+  --border-focus: #e5ffb1;
+
+  // Optical edge
+  --edge-highlight: rgba(255, 255, 255, 0.05);
+
+  // 5-Level Adaptive Elevation (optical edges, zero muddy black-on-black shadows)
+  --shadow-elev-0: none;
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-elev-1: var(--shadow-card);
+  --shadow-hover:
+    0 0 12px rgba(217, 250, 145, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-elev-2: var(--shadow-hover);
+  --shadow-elev-3:
+    0 12px 32px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --shadow-elev-4:
+    0 24px 60px rgba(0, 0, 0, 0.88),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10);
+
+  // Bridge legacy token names to single source of truth
+  --ambient-border-primary: var(--border-primary);
+  --ambient-border-secondary: var(--border-secondary);
+  --ambient-border-hover: var(--border-hover);
+  --ambient-border-active: var(--border-active);
+  --ambient-border-focus: var(--border-focus);
+  --ambient-border-width: 1px;
+  --ambient-hover-duration: var(--motion-card);
+  --ambient-hover-easing: var(--motion-easing);
+
+  --focus-ring-color: var(--border-focus);
+  --focus-ring: 0 0 0 2px #000000, 0 0 0 4px var(--border-focus);
+
+  // Reconcile existing theme variables
+  --surface-0: #000000;
+  --bg-primary: #000000;
+  --bento-canvas: #000000;
+  --bento-card: #000000;
+  --bento-card-border: var(--border-primary);
+  --border-color: var(--border-secondary);
+  --glass-border: var(--border-primary);
+  --glass-border-hover: var(--border-hover);
+  --glass-border-active: var(--border-active);
+  --glass-shadow: var(--shadow-card);
+  --glass-shadow-hover: var(--shadow-hover);
+  --finance-page: #000000;
+  --finance-surface: #000000;
+  --finance-border: var(--border-primary);
+  --finance-border-hover: var(--border-hover);
+  --finance-shadow: var(--shadow-card);
+  --finance-shadow-hover: var(--shadow-hover);
+  --page-heading-color: #f5f5f5;
+  --page-heading-subtitle-color: #a3a3a3;
+  --brand-wordmark-my: #ffffff;
+  --brand-wordmark-gradient: linear-gradient(110deg, #b5f23d 0%, #22c55e 50%, #00bfa6 100%);
+}
+
+// ============================================================================
+//  CENTRALIZED MYCOINWISE WORDMARK (Electric Lime + Emerald Gradient)
+// ============================================================================
+.mcw-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--font-head, var(--font-body));
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mcw-wordmark-my {
+  color: var(--brand-wordmark-my, #ffffff);
+  -webkit-text-fill-color: var(--brand-wordmark-my, #ffffff);
+  transition: color var(--motion-theme) var(--motion-easing);
+}
+
+.mcw-wordmark-coinwise {
+  background-image: var(--brand-wordmark-gradient);
+  background-size: 160% 100%;
+  background-position: 0% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  transition: background-position var(--motion-card) var(--motion-easing);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(a, button, .island-brand, .landing-brand, .footer-logo):hover .mcw-wordmark-coinwise,
+  .mcw-wordmark:hover .mcw-wordmark-coinwise {
+    background-position: 100% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mcw-wordmark-coinwise,
+  .mcw-wordmark-my {
+    transition: none !important;
+  }
+}
+
+// ============================================================================
+//  GLOBAL BASE CANVAS, FOCUS & REDUCED MOTION
+// ============================================================================
+html,
+body {
+  background-color: var(--surface-page);
+}
+
+// Crisp, unclipped accessible focus indicators across both themes
+:where(
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role='button'],
+  [role='tab'],
+  [role='switch'],
+  [tabindex]:not([tabindex='-1'])
+):focus-visible {
+  outline: 2px solid var(--border-focus) !important;
+  outline-offset: 2px;
+}
+
+// Elevation utility hooks (for shared components)
+.mcw-elev-0 { box-shadow: var(--shadow-elev-0); }
+.mcw-elev-1 { box-shadow: var(--shadow-elev-1); }
+.mcw-elev-2 { box-shadow: var(--shadow-elev-2); }
+.mcw-elev-3 { box-shadow: var(--shadow-elev-3); }
+.mcw-elev-4 { box-shadow: var(--shadow-elev-4); }
+
+// ── Neutralize legacy `transform: translateY(-2px)` card jumps in AMOLED ──
+[data-theme='amoled'],
+[data-theme='dark'] {
+  .glass,
+  .glass-card,
+  .bento-tile,
+  .card,
+  .stat-card,
+  .chart-card {
+    transition: var(--transition-card);
+    box-shadow: var(--shadow-card);
+
+    &:hover {
+      transform: none;
+    }
+  }
+}
+
+// ============================================================================
+//  TRUE FLOATING HEADER & BOTTOM NAVIGATION DOCK (Zero Opaque Strips)
+//  Content scrolls smoothly underneath independent Liquid Glass islands.
+// ============================================================================
+.portfolio-header.segmented-header,
+.portfolio-header.segmented-header.is-scrolled,
+.portfolio-header.segmented-header::before,
+.portfolio-header.segmented-header::after,
+.portfolio-header.segmented-header .nav-container.segmented-islands,
+.mobile-dock-shell,
+.mobile-dock-shell::before,
+.mobile-dock-shell::after {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  pointer-events: none !important;
+}
+
+.portfolio-header.segmented-header {
+  z-index: 1000 !important;
+}
+
+.mobile-dock-shell {
+  z-index: 980 !important;
+}
+
+// Re-enable pointer events & crisp Level 3 Liquid Glass float on every island
+.portfolio-header.segmented-header .nav-island,
+.portfolio-header.segmented-header .nav-island-brand,
+.portfolio-header.segmented-header .nav-island-title,
+.portfolio-header.segmented-header .nav-island-nav,
+.portfolio-header.segmented-header .nav-island-utilities,
+.portfolio-header.segmented-header .mobile-header-bell,
+.portfolio-header.segmented-header .mobile-header-avatar,
+.mobile-dock-shell .mobile-bottom-dock.segmented-dock,
+.mobile-dock-shell .mobile-dock-add,
+.mobile-dock-shell .dock-add-btn {
+  pointer-events: auto !important;
+  box-shadow: var(--shadow-elev-3) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(165%) !important;
+  backdrop-filter: blur(20px) saturate(165%) !important;
+  transition:
+    border-color var(--motion-card) var(--motion-easing),
+    box-shadow var(--motion-card) var(--motion-easing),
+    transform var(--motion-fast) var(--motion-easing) !important;
+}
+
+[data-theme='light'] {
+  .portfolio-header.segmented-header .nav-island,
+  .portfolio-header.segmented-header .nav-island-brand,
+  .portfolio-header.segmented-header .nav-island-title,
+  .portfolio-header.segmented-header .nav-island-nav,
+  .portfolio-header.segmented-header .nav-island-utilities,
+  .mobile-dock-shell .mobile-bottom-dock.segmented-dock {
+    background: rgba(255, 255, 255, 0.88) !important;
+    border: 1px solid rgba(15, 23, 42, 0.14) !important;
+    box-shadow:
+      0 10px 28px -8px rgba(15, 23, 42, 0.14),
+      0 2px 8px -2px rgba(15, 23, 42, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+  }
+}
+
+[data-theme='amoled'],
+[data-theme='dark'] {
+  .portfolio-header.segmented-header .nav-island,
+  .portfolio-header.segmented-header .nav-island-brand,
+  .portfolio-header.segmented-header .nav-island-title,
+  .portfolio-header.segmented-header .nav-island-nav,
+  .portfolio-header.segmented-header .nav-island-utilities,
+  .mobile-dock-shell .mobile-bottom-dock.segmented-dock {
+    background: rgba(8, 8, 8, 0.84) !important;
+    border: 1px solid rgba(255, 255, 255, 0.24) !important;
+    box-shadow:
+      0 14px 36px -8px rgba(0, 0, 0, 0.88),
+      0 2px 10px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+  }
+}
+
+// Keep mobile header truly floating over scrolling content
+@media (max-width: 1024px) {
+  .portfolio-header.segmented-header {
+    position: fixed !important;
+    top: max(10px, env(safe-area-inset-top, 10px)) !important;
+    left: 0 !important;
+    right: 0 !important;
+    padding: 0 12px !important;
+    margin: 0 !important;
+  }
+
+  .mobile-dock-shell {
+    position: fixed !important;
+    bottom: max(12px, env(safe-area-inset-bottom, 12px)) !important;
+    left: 12px !important;
+    right: 12px !important;
+    padding: 0 !important;
+  }
+
+  // Reserve clean top/bottom breathing room so initial content isn't hidden under floating islands
+  .island-main {
+    padding-top: calc(74px + env(safe-area-inset-top, 0px)) !important;
+  }
+}
+
+// Keep intentional lavender color on bell + Add FAB while giving crisp floating shadow
+.portfolio-header.segmented-header .mobile-header-bell,
+.mobile-dock-shell .mobile-dock-add,
+.mobile-dock-shell .dock-add-btn {
+  box-shadow:
+    0 10px 26px -6px rgba(139, 120, 230, 0.42),
+    0 2px 8px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+// Solid fallback when backdrop-filter is unavailable
+@supports not (backdrop-filter: blur(1px)) {
+  [data-theme='light'] {
+    .portfolio-header.segmented-header .nav-island,
+    .mobile-dock-shell .mobile-bottom-dock.segmented-dock {
+      background: #ffffff !important;
+    }
+  }
+  [data-theme='amoled'],
+  [data-theme='dark'] {
+    .portfolio-header.segmented-header .nav-island,
+    .mobile-dock-shell .mobile-bottom-dock.segmented-dock {
+      background: #000000 !important;
+    }
+  }
+}
+
+// ============================================================================
+//  UNIFIED SECONDARY PAGE HEADINGS (Mobile-First, Zero Primary Nav Changes)
+//  Applies identical typography, alignment, spacing, and badge centering to
+//  every page content heading below the primary navigation header.
+// ============================================================================
+.mcw-page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: var(--page-heading-margin-top);
+  margin-bottom: var(--page-heading-margin-bottom);
+  padding-inline: 0;
+}
+
+.mcw-page-heading__main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mcw-page-heading__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mcw-page-heading__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--page-heading-color);
+  flex-shrink: 0;
+}
+
+.mcw-page-heading__title {
+  margin: 0;
+  font-family: var(--font-head, var(--font-body));
+  font-size: var(--page-heading-font-size);
+  font-weight: var(--page-heading-font-weight);
+  line-height: var(--page-heading-line-height);
+  letter-spacing: var(--page-heading-letter-spacing);
+  color: var(--page-heading-color);
+}
+
+.mcw-page-heading__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mcw-page-heading__subtitle {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--page-heading-subtitle-color);
+}
+
+.mcw-page-heading__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 1024px) {
+  // Unified secondary content heading typography, alignment & vertical rhythm
+  :is(
+    .bento-header,
+    .inbox-header,
+    .spage-header,
+    .masonry-header,
+    .wl-header,
+    .tax-header,
+    .reports-hero-header,
+    .calculator-page-header,
+    .page-content > header.island-header,
+    .main-content header.island-header
+  ) {
+    margin-top: var(--page-heading-margin-top) !important;
+    margin-bottom: var(--page-heading-margin-bottom) !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    align-items: flex-start !important;
+    flex-wrap: wrap !important;
+    gap: 10px 12px !important;
+    text-align: left !important;
+
+    :is(h1, h2, .bento-page-title),
+    .wealth-page-wrap .wl-header h2,
+    .settings-page .inbox-header h2 {
+      margin: 0 !important;
+      font-family: var(--font-head, var(--font-body)) !important;
+      font-size: var(--page-heading-font-size) !important;
+      font-weight: var(--page-heading-font-weight) !important;
+      line-height: var(--page-heading-line-height) !important;
+      letter-spacing: var(--page-heading-letter-spacing) !important;
+      color: var(--page-heading-color) !important;
+      text-align: left !important;
+    }
+
+    :is(.bento-title-wrap, .spage-title, .ih-titles, .mh-titles, .rh-titles) {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 8px !important;
+      min-width: 0 !important;
+      text-align: left !important;
+    }
+
+    :is(.badge, .dashboard-live-badge, .mh-badge, .ih-badge, .eyebrow) {
+      display: inline-flex !important;
+      align-items: center !important;
+      min-height: 24px !important;
+      padding: 3px 10px !important;
+      border-radius: 9999px !important;
+      font-size: 0.72rem !important;
+      font-weight: 700 !important;
+      line-height: 1 !important;
+      white-space: nowrap !important;
+      vertical-align: middle !important;
+      margin: 0 !important;
+      flex-shrink: 0 !important;
+    }
+
+    // Wrap action rows cleanly when horizontal space is tight
+    :is(.tax-header-actions, .ih-actions, .mh-actions, .spage-actions, .bento-header-actions, .rh-actions, .wl-header-actions) {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      gap: 8px !important;
+      width: 100%;
+    }
+  }
+
+  // Keep About Us hero title cleanly left-aligned with identical scale on mobile
+  .about-hero__title {
+    font-size: var(--page-heading-font-size) !important;
+    font-weight: var(--page-heading-font-weight) !important;
+    line-height: var(--page-heading-line-height) !important;
+    letter-spacing: var(--page-heading-letter-spacing) !important;
+    color: var(--page-heading-color) !important;
+  }
+
+  // Ensure page headers stay borderless & cleanly inset without touching the left edge
+  .spage-header,
+  .island-header.glass-sm {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding-inline: 12px !important;
+  }
+}
+
+// ============================================================================
+//  NOTIFICATION & PROFILE AVATAR CONTROLS (Borderless Natural Avatar + Symmetry)
+// ============================================================================
+:root {
+  --header-ctrl-size: 44px;
+  --header-avatar-size: 36px;
+  --header-bell-icon-size: 20px;
+  --header-ctrl-gap: 6px;
+  --header-outer-padding: 5px;
+  --header-outer-radius: 22px;
+  --header-unread-dot-size: 7px;
+}
+
+.nav-island-utilities {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: var(--header-outer-padding) !important;
+  border-radius: var(--header-outer-radius) !important;
+  border-width: 1px !important;
+
+  .nav-actions {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: var(--header-ctrl-gap) !important;
+  }
+
+  .dropdown-container {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  // Standardized 44x44 bell button with centered 20px icon & fixed unread indicator
+  .nav-btn-alerts,
+  .connection-toggle.nav-btn-alerts,
+  button[aria-label*='notification' i],
+  button[aria-label*='alert' i] {
+    position: relative !important;
+    width: var(--header-ctrl-size) !important;
+    height: var(--header-ctrl-size) !important;
+    min-width: var(--header-ctrl-size) !important;
+    min-height: var(--header-ctrl-size) !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+    flex-shrink: 0 !important;
+    transition:
+      background-color var(--motion-card) var(--motion-easing),
+      border-color var(--motion-card) var(--motion-easing),
+      box-shadow var(--motion-card) var(--motion-easing) !important;
+
+    svg {
+      width: var(--header-bell-icon-size) !important;
+      height: var(--header-bell-icon-size) !important;
+      display: block !important;
+      margin: 0 !important;
+    }
+
+    .nav-unread-dot {
+      position: absolute !important;
+      top: 8px !important;
+      right: 8px !important;
+      width: var(--header-unread-dot-size) !important;
+      height: var(--header-unread-dot-size) !important;
+      border-radius: 50% !important;
+      margin: 0 !important;
+      pointer-events: none !important;
+    }
+  }
+
+  // Standardized 44x44 profile button + completely natural borderless 36x36 circular avatar
+  .nav-avatar-btn.nav-btn-profile {
+    width: var(--header-ctrl-size) !important;
+    height: var(--header-ctrl-size) !important;
+    min-width: var(--header-ctrl-size) !important;
+    min-height: var(--header-ctrl-size) !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+    border: 0 !important;
+    outline: none;
+    box-shadow: none !important;
+    background: transparent !important;
+    flex-shrink: 0 !important;
+    transition:
+      background-color var(--motion-card) var(--motion-easing),
+      box-shadow var(--motion-card) var(--motion-easing) !important;
+
+    &:hover,
+    &:active,
+    &:focus,
+    &[aria-expanded='true'] {
+      border: 0 !important;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--border-focus) !important;
+      outline-offset: 2px !important;
+    }
+
+    img,
+    .nav-avatar-img {
+      width: var(--header-avatar-size) !important;
+      height: var(--header-avatar-size) !important;
+      border-radius: 50% !important;
+      object-fit: cover !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      display: block !important;
+      filter: none !important;
+    }
+
+    .nav-avatar-text {
+      width: var(--header-avatar-size) !important;
+      height: var(--header-avatar-size) !important;
+      border-radius: 50% !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      font-weight: 700 !important;
+      font-size: 0.85rem !important;
+      background: #151717 !important;
+      color: #ffffff !important;
+    }
+  }
+}
+
+[data-theme='amoled'],
+[data-theme='dark'] {
+  .nav-island-utilities .nav-avatar-btn.nav-btn-profile .nav-avatar-text {
+    background: #1e1e1e !important;
+    color: #f5f5f5 !important;
+  }
+}
+
+// Strip ALL colored rings/glows from avatar images everywhere (desktop, mobile, sidebar)
+:is(.user-avatar, .nav-avatar-btn, .mobile-header-avatar, .drawer-user-avatar) {
+  border-color: transparent !important;
+  box-shadow: none !important;
+
+  img {
+    border: 0 !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    box-shadow: none !important;
+  }
+}
+
+[data-theme='amoled'],
+[data-theme='dark'] {
+  .nav-island-utilities {
+    background: rgba(0, 0, 0, 0.90) !important;
+    border: 1px solid rgba(255, 255, 255, 0.38) !important;
+  }
+}
+
+[data-theme='light'] {
+  .nav-island-utilities {
+    background: rgba(255, 255, 255, 0.92) !important;
+    border: 1px solid rgba(15, 23, 42, 0.14) !important;
+  }
+}
+
+// ── Respect Reduced Motion Globally ──
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-normal: 0ms;
+    --motion-card: 0ms;
+    --motion-theme: 0ms;
+    --motion-tooltip: 0ms;
+  }
+
+  .glass,
+  .glass-card,
+  .bento-tile,
+  .card,
+  .stat-card,
+  .chart-card,
+  .fis-card,
+  .fis-flow-panel,
+  .fis-status-row,
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

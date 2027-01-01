@@ -31,12 +31,13 @@ import {
   TrendingUp, TrendingDown, CheckCircle2,
   Calendar, Download, Share2, Sparkles, ShieldAlert,
   ArrowUpRight, ArrowDownRight, X, Filter, RotateCcw, Loader2,
-  ChevronDown, Check, Car, Receipt, Utensils, ShoppingBag, Repeat,
+  Car, Receipt, Utensils, ShoppingBag, Repeat,
   ArrowLeftRight, Zap, Briefcase, Heart, Home, Smartphone, PieChart as PieIcon,
 } from 'lucide-react';
 import { useToast } from '../components/ToastProvider';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { dedupeTransactions, excludeTransfers } from '../utils/transactionIntegrity';
+import { calculateFinancialMetrics } from '../utils/financialMetrics';
 import { cleanNoteText } from './Transactions';
 import { parseLocalDate, parseSafeDate } from '../utils/dateUtils';
 import {
@@ -245,22 +246,6 @@ const formatFullDate = (input, locale) => {
   return d.toLocaleDateString(locale || 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
-/** Fill every month between min and max, inclusive. */
-const enumerateMonths = (minKey, maxKey) => {
-  if (!minKey || !maxKey) return [];
-  const [minY, minM] = minKey.split('-').map(Number);
-  const [maxY, maxM] = maxKey.split('-').map(Number);
-  const out = [];
-  let y = minY;
-  let m = minM;
-  while (y < maxY || (y === maxY && m <= maxM)) {
-    out.push(`${y}-${String(m).padStart(2, '0')}`);
-    m += 1;
-    if (m > 12) { m = 1; y += 1; }
-  }
-  return out;
-};
-
 /* ============================================================
  * Custom Tooltip (memoized)
  * ============================================================ */
@@ -455,6 +440,7 @@ export default function Analytics() {
   const isDark = useMemo(() => isDarkTheme(theme, systemDark), [theme, systemDark]);
   const locale = useMemo(() => resolveLocale(lang), [lang]);
   const activeCurrency = currency || user?.currency || 'INR';
+  const fractionDigits = Number.isInteger(currencyInfo?.fractionDigits) ? currencyInfo.fractionDigits : 2;
   const symbol = currencyInfo?.symbol || '₹';
 
   const accountCurrencies = useMemo(() => {
@@ -497,9 +483,11 @@ export default function Analytics() {
   const [chartType, setChartType] = useState('bar');
   const [showAllEvolutionCategories, setShowAllEvolutionCategories] = useState(false);
   const [evolutionGranularity, setEvolutionGranularity] = useState('auto');
+  const [hiddenTrendCategories, setHiddenTrendCategories] = useState(() => new Set());
   const [customRange, setCustomRange] = useState({ start: '', end: '' });
   const [showCustomRange, setShowCustomRange] = useState(false);
-const EA_PALETTE = ['#a99af5', '#67dcc3', '#dafc88', '#ffd18a', '#fb7185', '#818cf8'];
+const EA_PALETTE = ['#a99af5', '#3bb79d', '#b5dc63', '#e9ad59', '#e06b87', '#818cf8', '#6aa6d4', '#d28fb7'];
+
 
 const getAllocationIcon = (name) => {
   const c = String(name || '').toLowerCase();
@@ -517,7 +505,6 @@ const getAllocationIcon = (name) => {
   return PieIcon;
 };
 
-  const [isPeriodDropdownOpen, setIsPeriodDropdownOpen] = useState(false);
   const [selectedAllocCategory, setSelectedAllocCategory] = useState(null);
 
   // ── Drill-down modal state ──
@@ -595,27 +582,28 @@ const getAllocationIcon = (name) => {
   /* ---------------- Valid transactions with FX normalization ---------------- */
   const validTransactions = useMemo(() => {
     const deduped = excludeTransfers(dedupeTransactions(Array.isArray(transactions) ? transactions : [], { excludeFuture: false }))
-      .filter(validateTransaction);
+      .filter(validateTransaction)
+      .filter(transaction => { const date = parseLocalDate(transaction.date) || parseSafeDate(transaction.date); const end = new Date(); end.setHours(23, 59, 59, 999); return date && date <= end; });
     return deduped.map((transaction) => {
       const rawAmt = safeParseAmount(transaction.amount);
       const transactionCurrency = resolveCurrency(
         transaction.currency || accountCurrencies.get(String(transaction.account_id || '')) || activeCurrency,
         activeCurrency
       );
-      const displayAmount = convertCurrency(
-        rawAmt,
-        transactionCurrency,
-        activeCurrency,
-        fxRatesToInr
-      );
+      const storedMinor = transaction.amount_minor == null ? null : Number(transaction.amount_minor);
+      const converted = transactionCurrency === activeCurrency && Number.isSafeInteger(storedMinor) && storedMinor >= 0
+        ? storedMinor / (10 ** fractionDigits)
+        : convertCurrency(rawAmt, transactionCurrency, activeCurrency, fxRatesToInr);
+      const displayAmount = converted === null ? null : Number(converted.toFixed(fractionDigits));
+      if (displayAmount === null || !Number.isFinite(displayAmount)) return null;
       return {
         ...transaction,
         type: String(transaction.type || '').trim().toLowerCase(),
         category: canonicalCategoryName(transaction.category),
-        displayAmount: displayAmount !== null && Number.isFinite(displayAmount) ? displayAmount : rawAmt,
+        displayAmount,
       };
-    });
-  }, [transactions, accountCurrencies, activeCurrency, fxRatesToInr]);
+    }).filter(Boolean);
+  }, [transactions, accountCurrencies, activeCurrency, fractionDigits, fxRatesToInr]);
 
   /* ============================================================
    * Period Date Range
@@ -663,6 +651,11 @@ const getAllocationIcon = (name) => {
     return { currentStart, currentEnd, prevStart, prevEnd };
   }, [periodFilter, customRange]);
 
+  const periodTransactions = useMemo(() => validTransactions.filter(transaction => {
+    const date = parseLocalDate(transaction.date) || parseSafeDate(transaction.date);
+    return date && date >= periodRange.currentStart && date <= periodRange.currentEnd;
+  }), [validTransactions, periodRange]);
+
   /* ============================================================
    * Period Comparison
    * Sums current vs. previous period and computes deltas.
@@ -674,21 +667,14 @@ const getAllocationIcon = (name) => {
     const filterTxs = (start, end) => {
       if (!start || !end) return [];
       return validTransactions.filter((t) => {
-        const d = new Date(t.date);
-        return d >= start && d <= end;
+        const d = parseLocalDate(t.date) || parseSafeDate(t.date);
+        return d && d >= start && d <= end;
       });
     };
 
-    // ── Sum income, expense, net for a list of transactions ──
     const sumTxs = (list) => {
-      let inc = 0, exp = 0;
-      for (const t of list) {
-        const amt = safeParseAmount(t.displayAmount ?? t.amount);
-        const type = String(t.type || '').trim().toLowerCase();
-        if (type === 'income') inc += amt;
-        else if (type === 'expense') exp += amt;
-      }
-      return { income: inc, expense: exp, net: inc - exp, count: list.length };
+      const metrics = calculateFinancialMetrics(list, fractionDigits);
+      return { income: metrics.income, expense: metrics.expense, net: metrics.netSavings, count: list.length };
     };
 
     const currentTxs = filterTxs(currentStart, currentEnd);
@@ -714,7 +700,7 @@ const getAllocationIcon = (name) => {
       savingsRate,
       hasComparison,
     };
-  }, [validTransactions, periodRange]);
+  }, [validTransactions, periodRange, fractionDigits]);
 
   /* ============================================================
    * Monthly Aggregates
@@ -722,7 +708,7 @@ const getAllocationIcon = (name) => {
    * ============================================================ */
   const monthlyData = useMemo(() => {
     const monthMap = new Map();
-    validTransactions.forEach((t) => {
+    periodTransactions.forEach((t) => {
       const key = toMonthKey(t.date);
       if (!key) return;
       if (!monthMap.has(key)) {
@@ -744,152 +730,36 @@ const getAllocationIcon = (name) => {
       }))
       .sort((a, b) => a.timestamp - b.timestamp)
       .slice(-MAX_MONTHS_MONTHLY_CHART);
-  }, [validTransactions, locale]);
+  }, [periodTransactions, locale]);
 
   /* ============================================================
    * Category Evolution — Weekly or Monthly resolution with smart fallback
    * ============================================================ */
   const categoryEvolution = useMemo(() => {
-    // ── Rank categories by total expense ──
-    const catTotals = new Map();
-    const expenseTxs = [];
-    validTransactions
-      .filter((t) => String(t.type || '').trim().toLowerCase() === 'expense')
-      .forEach((t) => {
-        expenseTxs.push(t);
-        const c = t.category || 'Other';
-        catTotals.set(c, (catTotals.get(c) || 0) + safeParseAmount(t.displayAmount ?? t.amount));
-      });
-
-    const sortedCats = Array.from(catTotals.entries())
-      .sort((a, b) => b[1] - a[1])
-      .map((e) => e[0]);
-
-    // Pick top N (5 or 8)
-    const limit = showAllEvolutionCategories ? 8 : 5;
-    const activeCats = sortedCats.slice(0, limit);
-
-    if (activeCats.length === 0 || expenseTxs.length === 0) {
-      return { data: [], categories: [], resolution: 'weekly' };
-    }
-
-    // Determine full month range
-    const monthKeys = new Set();
-    expenseTxs.forEach((t) => {
-      const key = toMonthKey(t.date);
-      if (key) monthKeys.add(key);
+    const expenses = periodTransactions.filter(t => t.type === 'expense');
+    const totals = new Map();
+    expenses.forEach(t => totals.set(t.category, (totals.get(t.category) || 0) + safeParseAmount(t.displayAmount)));
+    const categories = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, showAllEvolutionCategories ? 8 : 5).map(([name]) => name);
+    const months = new Set(expenses.map(t => toMonthKey(t.date)));
+    const resolution = evolutionGranularity === 'auto' ? (months.size <= 1 ? 'weekly' : 'monthly') : evolutionGranularity;
+    const buckets = new Map();
+    expenses.forEach(t => {
+      if (!categories.includes(t.category)) return;
+      const d = parseLocalDate(t.date) || parseSafeDate(t.date);
+      if (!d) return;
+      let key;
+      if (resolution === 'weekly') {
+        const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+        key = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
+      } else key = toMonthKey(t.date);
+      if (!buckets.has(key)) buckets.set(key, { name: key, timestamp: (parseLocalDate(key.length === 7 ? `${key}-01` : key) || d).getTime(), displayName: resolution === 'weekly' ? `Week of ${key}` : formatMonthLabel(key, locale) });
+      const row = buckets.get(key);
+      row[t.category] = (row[t.category] || 0) + safeParseAmount(t.displayAmount);
     });
-
-    const isSingleMonth = monthKeys.size <= 1;
-    const resolution = evolutionGranularity === 'auto'
-      ? (isSingleMonth ? 'weekly' : 'monthly')
-      : evolutionGranularity;
-
-    if (resolution === 'weekly') {
-      // ── Weekly Resolution: break down into weeks of the active month (W1–W5) ──
-      const sortedMKeys = Array.from(monthKeys).sort();
-      const primaryMonthKey = sortedMKeys[sortedMKeys.length - 1] || toMonthKey(new Date());
-      const [pYear, pMonth] = primaryMonthKey.split('-').map(Number);
-      const daysInMonth = new Date(pYear, pMonth, 0).getDate();
-      const monthShort = new Date(pYear, pMonth - 1, 1).toLocaleDateString(locale || 'en-IN', { month: 'short' });
-
-      const weekMap = new Map();
-      let startDay = 1;
-      let wIdx = 1;
-      while (startDay <= daysInMonth) {
-        const endDay = Math.min(startDay + 6, daysInMonth);
-        const wKey = `W${wIdx}`;
-        const row = {
-          name: wKey,
-          timestamp: new Date(pYear, pMonth - 1, startDay).getTime(),
-          displayName: `W${wIdx} (${monthShort} ${startDay}–${endDay})`,
-        };
-        activeCats.forEach((c) => { row[c] = 0; });
-        weekMap.set(wKey, row);
-        startDay = endDay + 1;
-        wIdx += 1;
-      }
-
-      // Populate expense transactions
-      expenseTxs.forEach((t) => {
-        const cat = t.category || 'Other';
-        if (!activeCats.includes(cat)) return;
-        const d = parseLocalDate(t.date) || parseSafeDate(t.date) || new Date(t.date);
-        if (!d || Number.isNaN(d.getTime())) return;
-        const day = d.getDate();
-        const wNum = Math.min(weekMap.size, Math.floor((day - 1) / 7) + 1);
-        const wKey = `W${wNum}`;
-        const row = weekMap.get(wKey);
-        if (row) {
-          row[cat] = Number((row[cat] + safeParseAmount(t.displayAmount ?? t.amount)).toFixed(2));
-        }
-      });
-
-      const weeklyData = Array.from(weekMap.values());
-      const visibleCats = activeCats.filter((cat) =>
-        weeklyData.some((row) => Number(row[cat]) > 0)
-      );
-
-      return {
-        data: weeklyData,
-        categories: visibleCats.length > 0 ? visibleCats : activeCats,
-        resolution: 'weekly',
-      };
-    }
-
-    // ── Monthly Resolution ──
-    const sortedMonthKeys = Array.from(monthKeys).sort();
-    let allMonths = enumerateMonths(sortedMonthKeys[0] || toMonthKey(new Date()), sortedMonthKeys[sortedMonthKeys.length - 1] || toMonthKey(new Date()));
-
-    // When only 1 month exists, pad with preceding months so the trend shows the ramp-up
-    if (allMonths.length === 1) {
-      const [curY, curM] = allMonths[0].split('-').map(Number);
-      const padded = [];
-      for (let offset = 3; offset >= 1; offset--) {
-        const d = new Date(curY, curM - 1 - offset, 1);
-        padded.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
-      }
-      allMonths = [...padded, allMonths[0]];
-    }
-
-    // Fill every month with zeros for active categories
-    const monthData = new Map();
-    allMonths.forEach((key) => {
-      const row = {
-        name: key,
-        timestamp: monthStartTimestamp(key),
-        displayName: formatMonthLabel(key, locale),
-      };
-      activeCats.forEach((c) => { row[c] = 0; });
-      monthData.set(key, row);
-    });
-
-    // Populate
-    expenseTxs.forEach((t) => {
-      const cat = t.category || 'Other';
-      if (!activeCats.includes(cat)) return;
-      const key = toMonthKey(t.date);
-      if (!key) return;
-      const row = monthData.get(key);
-      if (row) {
-        row[cat] = Number((row[cat] + safeParseAmount(t.displayAmount ?? t.amount)).toFixed(2));
-      }
-    });
-
-    const data = Array.from(monthData.values())
-      .sort((a, b) => a.timestamp - b.timestamp)
-      .slice(-MAX_MONTHS_EVOLUTION);
-
-    const visibleCats = activeCats.filter((cat) =>
-      data.some((row) => Number(row[cat]) > 0)
-    );
-
-    return {
-      data,
-      categories: visibleCats.length > 0 ? visibleCats : activeCats,
-      resolution: 'monthly',
-    };
-  }, [validTransactions, showAllEvolutionCategories, evolutionGranularity, locale]);
+    const data = [...buckets.values()].sort((a, b) => a.timestamp - b.timestamp).slice(-MAX_MONTHS_EVOLUTION * (resolution === 'weekly' ? 5 : 1));
+    return { data, categories, resolution };
+  }, [periodTransactions, showAllEvolutionCategories, evolutionGranularity, locale]);
 
   /* ============================================================
    * Day of Week
@@ -901,8 +771,8 @@ const getAllocationIcon = (name) => {
     }));
     let weekendExp = 0, weekdayExp = 0;
 
-    validTransactions.forEach((t) => {
-      const d = new Date(t.date).getDay();
+    periodTransactions.forEach((t) => {
+      const d = (parseLocalDate(t.date) || parseSafeDate(t.date)).getDay();
       const amt = safeParseAmount(t.displayAmount ?? t.amount);
       const type = String(t.type || '').trim().toLowerCase();
       if (type === 'expense') {
@@ -917,8 +787,12 @@ const getAllocationIcon = (name) => {
 
     const totalExp = weekendExp + weekdayExp;
     const weekendPct = totalExp > 0 ? Math.round((weekendExp / totalExp) * 100) : 0;
-    return { days, weekendExp, weekdayExp, weekendPct };
-  }, [validTransactions]);
+    const ranked = [...days].sort((a, b) => b.expense - a.expense);
+    const expenses = periodTransactions.filter(t => t.type === 'expense');
+    const times = expenses.map(t => (parseLocalDate(t.date) || parseSafeDate(t.date)).getTime());
+    const span = times.length ? Math.round((Math.max(...times) - Math.min(...times)) / 86400000) + 1 : 0;
+    return { days, weekendExp, weekdayExp, weekendPct, totalExp, highest: ranked[0], lowest: ranked.at(-1), highestNames: days.filter(day => day.expense === ranked[0].expense).map(day => day.name), lowestNames: days.filter(day => day.expense === ranked.at(-1).expense).map(day => day.name), average: span ? totalExp / span : 0 };
+  }, [periodTransactions]);
 
   /* ============================================================
    * Anomaly Detection — recent window, stable IDs
@@ -973,28 +847,11 @@ const getAllocationIcon = (name) => {
    * Expense Categories (scoped by periodFilter)
    * ============================================================ */
   const expenseCategories = useMemo(() => {
-    const { currentStart, currentEnd } = periodRange;
     const map = new Map();
-    validTransactions
-      .filter((t) => {
-        if (t.type !== 'expense') return false;
-        const d = new Date(t.date);
-        return d >= currentStart && d <= currentEnd;
-      })
-      .forEach((t) => {
-        const cat = t.category || 'Other';
-        map.set(cat, (map.get(cat) || 0) + safeParseAmount(t.displayAmount ?? t.amount));
-      });
-
-    // Fallback to all valid transactions if current window has no expenses
-    if (map.size === 0) {
-      validTransactions
-        .filter((t) => t.type === 'expense')
-        .forEach((t) => {
-          const cat = t.category || 'Other';
-          map.set(cat, (map.get(cat) || 0) + safeParseAmount(t.displayAmount ?? t.amount));
-        });
-    }
+    periodTransactions.filter(t => t.type === 'expense').forEach(t => {
+      const cat = t.category || 'Other';
+      map.set(cat, (map.get(cat) || 0) + safeParseAmount(t.displayAmount));
+    });
 
     const total = Array.from(map.values()).reduce((a, c) => a + c, 0);
     return Array.from(map.entries())
@@ -1003,9 +860,10 @@ const getAllocationIcon = (name) => {
         value: Number(value.toFixed(2)),
         percentage: total > 0 ? ((value / total) * 100).toFixed(1) : '0.0',
       }))
-      .sort((a, b) => b.value - a.value)
-      .slice(0, 8);
-  }, [validTransactions, periodRange]);
+      .sort((a, b) => b.value - a.value);
+  }, [periodTransactions]);
+
+  const categoryColor = name => { const index = expenseCategories.findIndex(category => category.name === name); return EA_PALETTE[(index < 0 ? 0 : index) % EA_PALETTE.length]; };
 
   /* ============================================================
    * AI Insights — NaN-safe
@@ -1068,8 +926,8 @@ const getAllocationIcon = (name) => {
     if (cards.length === 0) {
       cards.push({
         type: 'success',
-        title: 'Balanced Financial Trajectory',
-        message: 'Your income-to-expense distribution remains healthy and within normal variance.',
+        title: 'Explore your spending',
+        message: 'Use the charts to review the transactions in your selected period.',
       });
     }
 
@@ -1199,8 +1057,8 @@ const getAllocationIcon = (name) => {
     const [y, m] = monthKey.split('-').map(Number);
     const start = new Date(y, m - 1, 1, 0, 0, 0, 0);
     const end = new Date(y, m, 0, 23, 59, 59, 999);
-    const filtered = validTransactions.filter((t) => {
-      const d = new Date(t.date);
+    const filtered = periodTransactions.filter((t) => {
+      const d = parseLocalDate(t.date) || parseSafeDate(t.date);
       return d >= start && d <= end;
     });
     if (filtered.length === 0) {
@@ -1212,11 +1070,11 @@ const getAllocationIcon = (name) => {
       title: `Transactions for ${formatMonthLabel(monthKey, locale)}`,
       transactions: filtered,
     });
-  }, [validTransactions, locale, showToast]);
+  }, [periodTransactions, locale, showToast]);
 
   // ── Open drill-down for a category ──
   const openCategoryDrillDown = useCallback((category) => {
-    const filtered = validTransactions.filter(
+    const filtered = periodTransactions.filter(
       (t) => (t.category || 'Other') === category && t.type === 'expense'
     );
     if (filtered.length === 0) {
@@ -1228,7 +1086,7 @@ const getAllocationIcon = (name) => {
       title: `Expenses in "${category}"`,
       transactions: filtered,
     });
-  }, [validTransactions, showToast]);
+  }, [periodTransactions, showToast]);
 
   // ── Close the drill-down modal ──
   const closeDrill = useCallback(() => {
@@ -1283,7 +1141,7 @@ const getAllocationIcon = (name) => {
   /* ============================================================
    * Theme colours
    * ============================================================ */
-  const categoryColors = isDark ? CATEGORY_COLORS_DARK : CATEGORY_COLORS_LIGHT;
+
 
   /* ============================================================
    * Loading / Empty
@@ -1376,96 +1234,9 @@ const getAllocationIcon = (name) => {
         <span className="apb-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
           <Calendar size={14} /> Compare Period:
         </span>
-        <div style={{ position: 'relative' }}>
-          {/* ── Dropdown trigger ── */}
-          <button
-            type="button"
-            className="btn-secondary period-dropdown-trigger"
-            onClick={() => setIsPeriodDropdownOpen((v) => !v)}
-            aria-expanded={isPeriodDropdownOpen}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '6px 14px',
-              fontSize: '0.85rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            <span>
-              {periodFilter === 'month' && 'This Month vs Last'}
-              {periodFilter === 'quarter' && 'This Quarter vs Last'}
-              {periodFilter === 'year' && 'Year over Year'}
-              {periodFilter === 'all' && 'All Time'}
-              {periodFilter === 'custom' && (customRange.start && customRange.end ? `Custom (${customRange.start} → ${customRange.end})` : 'Custom Range')}
-            </span>
-            <ChevronDown size={14} style={{ opacity: 0.6, transform: isPeriodDropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
-          </button>
-
-          {/* ── Dropdown menu ── */}
-          <AnimatePresence>
-            {isPeriodDropdownOpen && (
-              <motion.div
-                className="glass"
-                initial={{ opacity: 0, y: -6, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                style={{
-                  position: 'absolute',
-                  top: 'calc(100% + 6px)',
-                  left: 0,
-                  minWidth: 200,
-                  zIndex: 100,
-                  borderRadius: 8,
-                  padding: 6,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 2,
-                  boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
-                  background: 'var(--surface-1)',
-                  border: '1px solid var(--glass-border)',
-                }}
-              >
-                {[
-                  { id: 'month', label: 'This Month vs Last' },
-                  { id: 'quarter', label: 'This Quarter vs Last' },
-                  { id: 'year', label: 'Year over Year' },
-                  { id: 'all', label: 'All Time' },
-                  { id: 'custom', label: 'Custom Range...' },
-                ].map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      setPeriodFilter(p.id);
-                      setIsPeriodDropdownOpen(false);
-                      setShowCustomRange(p.id === 'custom');
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '8px 12px',
-                      border: 'none',
-                      borderRadius: 6,
-                      background: periodFilter === p.id ? 'rgba(var(--brand-primary-rgb), 0.12)' : 'transparent',
-                      color: periodFilter === p.id ? 'var(--brand-primary)' : 'var(--text-primary)',
-                      fontSize: '0.84rem',
-                      fontWeight: periodFilter === p.id ? 700 : 500,
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      width: '100%',
-                    }}
-                  >
-                    <span>{p.label}</span>
-                    {periodFilter === p.id && <Check size={14} style={{ color: 'var(--brand-primary)' }} />}
-                  </button>
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+        <select className="analytics-period-select" aria-label="Compare period" value={periodFilter} onChange={event => { const value = event.target.value; setPeriodFilter(value); setShowCustomRange(value === 'custom'); }}>
+          <option value="month">This Month vs Last</option><option value="quarter">This Quarter vs Last</option><option value="year">Year over Year</option><option value="all">All Time</option><option value="custom">Custom Range</option>
+        </select>
 
         {/* ── Clear custom range ── */}
         {periodFilter === 'custom' && (
@@ -1487,7 +1258,7 @@ const getAllocationIcon = (name) => {
         {showCustomRange && (
           <motion.div
             className="custom-range-panel glass"
-            initial={{ opacity: 0, height: 0 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             style={{
@@ -1529,7 +1300,7 @@ const getAllocationIcon = (name) => {
       {/* ===================== Comparison cards ===================== */}
       <div className="analytics-comparison-grid">
         {/* ── Period Inflow ── */}
-        <motion.div className="stat-card glass" whileHover={{ y: -3 }}>
+        <motion.div className="stat-card glass" whileHover={prefersReducedMotion ? undefined : { y: -3 }}>
           <div className="sc-header">
             <span className="sc-label">Period Inflow</span>
             {comparisonMetrics.hasComparison && comparisonMetrics.incomeDelta.valid && periodFilter !== 'all' && (
@@ -1547,7 +1318,7 @@ const getAllocationIcon = (name) => {
         </motion.div>
 
         {/* ── Period Outflow ── */}
-        <motion.div className="stat-card glass" whileHover={{ y: -3 }}>
+        <motion.div className="stat-card glass" whileHover={prefersReducedMotion ? undefined : { y: -3 }}>
           <div className="sc-header">
             <span className="sc-label">Period Outflow</span>
             {comparisonMetrics.hasComparison && comparisonMetrics.expenseDelta.valid && periodFilter !== 'all' && (
@@ -1565,7 +1336,7 @@ const getAllocationIcon = (name) => {
         </motion.div>
 
         {/* ── Net Position ── */}
-        <motion.div className="stat-card glass" whileHover={{ y: -3 }}>
+        <motion.div className="stat-card glass" whileHover={prefersReducedMotion ? undefined : { y: -3 }}>
           <div className="sc-header">
             <span className="sc-label">Net Position</span>
             {comparisonMetrics.hasComparison && comparisonMetrics.netDelta.valid && periodFilter !== 'all' && (
@@ -1585,7 +1356,7 @@ const getAllocationIcon = (name) => {
         </motion.div>
 
         {/* ── Savings Rate ── */}
-        <motion.div className="stat-card glass" whileHover={{ y: -3 }}>
+        <motion.div className="stat-card glass" whileHover={prefersReducedMotion ? undefined : { y: -3 }}>
           <div className="sc-header">
             <span className="sc-label">Savings Rate</span>
             <span className={`sc-delta ${
@@ -1640,7 +1411,7 @@ const getAllocationIcon = (name) => {
       {activeAnomalies.length > 0 && (
         <motion.div
           className="analytics-anomaly-box glass"
-          initial={{ opacity: 0, y: 10 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
         >
           {/* ── Header: title + explanation ── */}
@@ -1694,9 +1465,10 @@ const getAllocationIcon = (name) => {
       )}
 
       {/* ===================== Charts ===================== */}
+      <p className="analytics-fx-note">Amounts use available current exchange rates, not historical rates; amounts without a rate are omitted. Refunds and reversals follow their recorded direction; expenses are gross outflows.</p>
       <div ref={chartSectionRef} className="analytics-charts">
         {/* ── Monthly Trajectory ── */}
-        <motion.div className="chart-card glass chart-card-large" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+        <motion.div className="chart-card glass chart-card-large" initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <div className="chart-header">
             <h3>Monthly Financial Trajectory</h3>
             <div className="chart-controls">
@@ -1736,10 +1508,10 @@ const getAllocationIcon = (name) => {
         </motion.div>
 
         {/* ── Category Evolution ── */}
-        <motion.div className="chart-card glass chart-card-large" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+        <motion.div className="chart-card glass chart-card-large" initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <div className="chart-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <h3 style={{ margin: 0 }}>Category Spending Evolution</h3>
+              <h3 style={{ margin: 0 }}>Category Spending Trends</h3>
               <span className="chart-badge">
                 {categoryEvolution.resolution === 'weekly' ? 'Weekly Trends' : 'Monthly Trends'}
               </span>
@@ -1750,6 +1522,7 @@ const getAllocationIcon = (name) => {
                   type="button"
                   onClick={() => setEvolutionGranularity('weekly')}
                   className={`chart-type-btn ${categoryEvolution.resolution === 'weekly' && evolutionGranularity !== 'monthly' ? 'active' : ''}`}
+                  aria-pressed={categoryEvolution.resolution === 'weekly'}
                   style={{ fontSize: '0.72rem', padding: '4px 8px' }}
                   title="View week-by-week category breakdown"
                 >
@@ -1758,7 +1531,8 @@ const getAllocationIcon = (name) => {
                 <button
                   type="button"
                   onClick={() => setEvolutionGranularity('monthly')}
-                  className={`chart-type-btn ${evolutionGranularity === 'monthly' ? 'active' : ''}`}
+                  className={`chart-type-btn ${categoryEvolution.resolution === 'monthly' ? 'active' : ''}`}
+                  aria-pressed={categoryEvolution.resolution === 'monthly'}
                   style={{ fontSize: '0.72rem', padding: '4px 8px' }}
                   title="View month-over-month category breakdown"
                 >
@@ -1777,7 +1551,8 @@ const getAllocationIcon = (name) => {
               )}
             </div>
           </div>
-          {categoryEvolution.data.length > 0 && categoryEvolution.categories.length > 0 ? (
+          <div className="trend-category-controls" aria-label="Show spending categories">{categoryEvolution.categories.map(cat => <button type="button" key={cat} aria-pressed={!hiddenTrendCategories.has(cat)} onClick={() => setHiddenTrendCategories(previous => { const next = new Set(previous); if (next.has(cat)) next.delete(cat); else next.add(cat); return next; })}><span style={{ background: categoryColor(cat) }}/>{cat}</button>)}</div>
+          {categoryEvolution.data.length > 1 && categoryEvolution.categories.length > 0 ? (
             <ResponsiveContainer width="100%" height={260} minWidth={1} minHeight={1} initialDimension={{ width: 320, height: 260 }}>
               <LineChart data={categoryEvolution.data} margin={{ top: 10, right: 20, left: 0, bottom: 25 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'} />
@@ -1785,49 +1560,40 @@ const getAllocationIcon = (name) => {
                 <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
                 <Tooltip content={<CustomTooltip isDark={isDark} fmt={fmt} />} />
                 <Legend wrapperStyle={{ fontSize: '0.75rem', paddingTop: 8 }} />
-                {categoryEvolution.categories.map((cat, idx) => (
+                {categoryEvolution.categories.filter(cat => !hiddenTrendCategories.has(cat)).map((cat) => (
                   <Line
                     key={cat}
                     isAnimationActive={!prefersReducedMotion && !loading}
                     type="monotone"
                     dataKey={cat}
-                    stroke={categoryColors[idx % categoryColors.length]}
+                    stroke={categoryColor(cat)}
                     strokeWidth={2}
                     dot={{ r: 3 }}
-                    connectNulls
                   />
                 ))}
               </LineChart>
             </ResponsiveContainer>
           ) : (
             <div className="chart-empty" style={{ minHeight: 80, padding: '24px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.85rem' }}>No expense transactions recorded yet to display category trends.</p>
+              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.85rem' }}>At least two recorded weeks or months are needed to show a trend.</p>
             </div>
           )}
         </motion.div>
 
-        {/* ── Day of Week ── */}
-        <motion.div className="chart-card glass" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          <div className="chart-header">
-            <h3>Day of Week Outflow</h3>
-            <span className="chart-badge">{dayOfWeekData.weekendPct}% Weekend</span>
-          </div>
-          <ResponsiveContainer width="100%" height={260} minWidth={1} minHeight={1} initialDimension={{ width: 320, height: 240 }}>
-            <BarChart data={dayOfWeekData.days} margin={{ top: 10, right: 10, left: 0, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'} />
-              <XAxis dataKey="name" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
-              <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
-              <Tooltip content={<CustomTooltip isDark={isDark} fmt={fmt} />} />
-              <Bar isAnimationActive={!prefersReducedMotion && !loading} dataKey="expense" fill={isDark ? '#fbbf24' : '#f59e0b'} radius={[6, 6, 0, 0]} name="Daily Expense" />
-            </BarChart>
-          </ResponsiveContainer>
+        <motion.div className="chart-card glass weekly-spending-card" initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+          <div className="chart-header"><div><h3>Weekly Spending Patterns</h3><p className="weekly-subtitle">Spending by day of week · selected period</p></div><span className="chart-badge">{dayOfWeekData.weekendPct}% weekend</span></div>
+          {dayOfWeekData.totalExp > 0 ? <>
+            <div className="weekly-stats"><div><span>Highest spending day</span><strong>{dayOfWeekData.highestNames.join(', ')} · {fmt(dayOfWeekData.highest.expense)}</strong></div><div><span>Lowest spending day</span><strong>{dayOfWeekData.lowestNames.join(', ')} · {fmt(dayOfWeekData.lowest.expense)}</strong></div><div><span>Daily average · recorded span</span><strong>{fmt(dayOfWeekData.average)}</strong></div></div>
+            <ResponsiveContainer width="100%" height={240} minWidth={1} minHeight={1} initialDimension={{ width: 320, height: 240 }}><BarChart data={dayOfWeekData.days} margin={{ top: 10, right: 10, left: 0, bottom: 5 }}><defs><linearGradient id="weekly-amber" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#ffd18a"/><stop offset="1" stopColor="#b67d32"/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'} vertical={false}/><XAxis dataKey="name" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }}/><YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 12 }}/><Tooltip content={<CustomTooltip isDark={isDark} fmt={fmt} />} /><Bar isAnimationActive={!prefersReducedMotion && !loading} dataKey="expense" radius={[7, 7, 0, 0]} name="Expenses">{dayOfWeekData.days.map(day => <Cell key={day.name} fill={day.expense === dayOfWeekData.highest.expense ? '#d9ff85' : 'url(#weekly-amber)'}/>)}</Bar></BarChart></ResponsiveContainer>
+            <div className="weekly-summary"><span>Weekdays <strong>{fmt(dayOfWeekData.weekdayExp)}</strong></span><span>Weekends <strong>{fmt(dayOfWeekData.weekendExp)}</strong></span></div><p className="weekly-insight">{dayOfWeekData.highestNames.join(', ')} {dayOfWeekData.highestNames.length === 1 ? 'has' : 'share'} the highest recorded spending in this period.</p>
+          </> : <div className="chart-empty"><p>No expenses in the selected period.</p></div>}
         </motion.div>
 
         {/* ── Premium Futuristic Expense Allocation Widget ── */}
-        <motion.div className="chart-card glass ea-widget" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+        <motion.div className="chart-card glass ea-widget" initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <div className="ea-header">
             <div>
-              <h3 className="ea-title">Expense allocation</h3>
+              <h3 className="ea-title">Spending Breakdown</h3>
               <p className="ea-subtitle">Understand where your money goes</p>
             </div>
             <span className="ea-period-pill">
@@ -1847,9 +1613,9 @@ const getAllocationIcon = (name) => {
             const sortedCats = [...expenseCategories].sort((a, b) => (Number(b.value) || 0) - (Number(a.value) || 0));
             const totalSpent = sortedCats.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
             const activeCat = sortedCats.find((c) => c.name === selectedAllocCategory) || null;
-            const activePct = activeCat && totalSpent > 0 ? Math.round((activeCat.value / totalSpent) * 100) : null;
+            const activePct = activeCat && totalSpent > 0 ? Number(((activeCat.value / totalSpent) * 100).toFixed(1)) : null;
             const topCat = sortedCats[0];
-            const topPct = topCat && totalSpent > 0 ? Math.round((topCat.value / totalSpent) * 100) : 0;
+            const topPct = topCat && totalSpent > 0 ? Number(((topCat.value / totalSpent) * 100).toFixed(1)) : 0;
 
             return (
               <>
@@ -1884,7 +1650,7 @@ const getAllocationIcon = (name) => {
                           {sortedCats.map((entry, index) => (
                             <Cell
                               key={`cell-${entry.name.replace(/\s+/g, '-')}-${index}`}
-                              fill={EA_PALETTE[index % EA_PALETTE.length]}
+                              fill={categoryColor(entry.name)}
                               fillOpacity={activeCat && activeCat.name !== entry.name ? 0.35 : 1}
                             />
                           ))}
@@ -1912,18 +1678,17 @@ const getAllocationIcon = (name) => {
                       <span>Category</span>
                       <span>Allocation</span>
                     </div>
-                    <div className="ea-list" role="list" aria-label="Expense category allocation">
-                      {sortedCats.slice(0, 6).map((entry, idx) => {
+                    <div className="ea-list" aria-label="Expense category allocation">
+                      {sortedCats.map((entry, idx) => {
                         const rawPct = totalSpent > 0 ? (entry.value / totalSpent) * 100 : 0;
-                        const pct = Math.round(rawPct);
-                        const color = EA_PALETTE[idx % EA_PALETTE.length];
+                        const pct = Number(rawPct.toFixed(1));
+                        const color = categoryColor(entry.name);
                         const Icon = getAllocationIcon(entry.name);
                         const isSelected = activeCat?.name === entry.name;
                         return (
                           <button
                             key={`ea-row-${entry.name}-${idx}`}
                             type="button"
-                            role="listitem"
                             className={`ea-row ${isSelected ? 'is-selected' : ''}`}
                             aria-pressed={isSelected}
                             onClick={() => {

@@ -1,0 +1,82 @@
+/* Shared all-time net cash flow card for desktop and mobile dashboards. */
+.bento-dashboard .cashflow-premium-card {
+  --cashflow-text: #29213f;
+  --cashflow-muted: #62577a;
+  --cashflow-accent: #6650ad;
+  --cashflow-border: #d3c9ed;
+  position: relative;
+  isolation: isolate;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  gap: 9px !important;
+  min-width: 0;
+  height: 100%;
+  padding: clamp(18px, 1.8vw, 24px) !important;
+  overflow: hidden;
+  color: var(--cashflow-text) !important;
+  background: linear-gradient(145deg, #f7f4ff 0%, #ebe5fa 60%, #e2dcf4 100%) !important;
+  border: 1px solid var(--cashflow-border) !important;
+  border-radius: var(--bento-radius, 20px) !important;
+  box-shadow: 0 8px 24px rgba(71, 51, 111, .08) !important;
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease !important;
+
+  &::before { content: ''; position: absolute; z-index: -1; width: 170px; height: 170px; top: -105px; right: 0; border-radius: 50%; background: radial-gradient(circle, rgba(169,154,245,.27), transparent 70%); pointer-events: none; transition: transform .3s ease; }
+  &:hover { transform: translateY(-2px); border-color: #b4a4dc !important; box-shadow: 0 12px 28px rgba(71,51,111,.14) !important; }
+  &:hover::before { transform: translate(-12px, 8px) scale(1.08); }
+  .cashflow-card-heading, .cashflow-card-title { display: flex; align-items: center; }
+  .cashflow-card-heading { justify-content: space-between; gap: 8px; min-width: 0; }
+  .cashflow-card-title { gap: 9px; min-width: 0; }
+  .cashflow-card-title h3 { margin: 0; color: var(--cashflow-text) !important; font-size: .72rem; line-height: 1.25; font-weight: 750; letter-spacing: .045em; text-transform: uppercase; }
+  .cashflow-card-icon { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 11px; color: var(--cashflow-accent); background: rgba(130,106,196,.12); border: 1px solid rgba(130,106,196,.16); }
+  .cashflow-card-period { flex: 0 0 auto; color: var(--cashflow-muted); font-size: .62rem; font-weight: 750; letter-spacing: .09em; }
+  .cashflow-card-value { color: var(--cashflow-text); font-family: var(--font-head, var(--font-body)); font-size: clamp(1.55rem, 2.4vw, 2.35rem); line-height: 1.1; font-weight: 750; letter-spacing: -.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .cashflow-card-status { display: flex; align-items: center; gap: 6px; color: var(--cashflow-muted); font-size: .72rem; font-weight: 650; line-height: 1.35; }
+  .cashflow-card-status span { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #746a86; }
+  .cashflow-card-status.positive span { background: #16836c; }
+  .cashflow-card-status.expense span { background: #bf526c; }
+  .cashflow-card-fx { color: var(--cashflow-muted); font-size: .65rem; line-height: 1.3; margin: 0; }
+  .cashflow-card-context { color: var(--cashflow-muted); font-size: .7rem; line-height: 1.35; margin: auto 0 0; }
+  .cashflow-history { margin-top: auto; min-width: 0; }
+  .cashflow-history-caption { display:flex; justify-content:space-between; gap:6px; color: var(--cashflow-muted); font-size: .55rem; font-weight: 700; letter-spacing: .045em; }
+  .cashflow-history-chart { display: block; width: 100%; height: 55px; margin-top: 3px; color: var(--cashflow-accent); overflow: visible; touch-action: pan-y; }
+  .cashflow-history-chart circle { cursor: pointer; }
+  .cashflow-history-chart circle:focus-visible { outline: 2px solid var(--cashflow-accent); outline-offset: 2px; }
+  .cashflow-history-line { stroke-dasharray: 1; animation: cashflow-line-draw .9s ease-out both; }
+  .cashflow-history-detail { min-height: 1.25em; color: var(--cashflow-muted); font-size: .67rem; line-height: 1.25; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+}
+[data-theme='amoled'] .bento-dashboard .cashflow-premium-card,
+[data-theme='dark'] .bento-dashboard .cashflow-premium-card {
+  --cashflow-text: #f3edff;
+  --cashflow-muted: #c4b8dc;
+  --cashflow-accent: #c6b6ff;
+  --cashflow-border: #514567;
+  background: linear-gradient(145deg, #302842 0%, #241e33 55%, #1b1827 100%) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.2) !important;
+  .cashflow-card-icon { background: rgba(169,154,245,.13); border-color: rgba(169,154,245,.2); }
+  .cashflow-card-status.positive span { background: #71d9bf; }
+  .cashflow-card-status.expense span { background: #ff96ab; }
+}
+@keyframes cashflow-line-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (max-width: 767px) {
+  .bento-dashboard .cashflow-premium-card { grid-column: 1 / -1; min-height: 0; padding: 16px !important; }
+  .bento-dashboard .cashflow-premium-card .cashflow-card-value { font-size: clamp(1.55rem, 7vw, 2.15rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bento-dashboard .cashflow-premium-card, .bento-dashboard .cashflow-premium-card::before { transition: none !important; }
+  .bento-dashboard .cashflow-premium-card:hover { transform: none; }
+  .bento-dashboard .cashflow-premium-card .cashflow-history-line { animation: none; }
+}
+/* Existing dashboard theme rules have deeper selectors; keep this card's palette authoritative. */
+[data-theme='light'] .bento-dashboard .dashboard-balance-hero .bento-balance-subcard.bento-net-cashflow.cashflow-premium-card,
+[data-theme='light'] .bento-dashboard .mobile-overview .mobile-overview-grid .mobile-overview-metric.cashflow-premium-card {
+  background: linear-gradient(145deg, #f7f4ff 0%, #ebe5fa 60%, #e2dcf4 100%) !important;
+  border-color: #d3c9ed !important;
+}
+[data-theme='amoled'] .bento-dashboard .dashboard-balance-hero .bento-balance-subcard.bento-net-cashflow.cashflow-premium-card,
+[data-theme='amoled'] .bento-dashboard .mobile-overview .mobile-overview-grid .mobile-overview-metric.cashflow-premium-card,
+[data-theme='dark'] .bento-dashboard .dashboard-balance-hero .bento-balance-subcard.bento-net-cashflow.cashflow-premium-card,
+[data-theme='dark'] .bento-dashboard .mobile-overview .mobile-overview-grid .mobile-overview-metric.cashflow-premium-card {
+  background: linear-gradient(145deg, #302842 0%, #241e33 55%, #1b1827 100%) !important;
+  border-color: #514567 !important;
+}

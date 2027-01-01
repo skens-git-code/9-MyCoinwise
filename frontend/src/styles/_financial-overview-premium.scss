@@ -1,0 +1,498 @@
+.bento-dashboard {
+  .dashboard-balance-hero .bento-balance-grid { align-items: stretch !important; }
+  .dashboard-balance-hero .bento-balance-primary, .mobile-overview .mobile-overview-balance {
+    --balance-ink: #1b2b19;
+    background: linear-gradient(140deg, #e4ffac 0%, #d9ff85 55%, #c6e978 100%) !important;
+    color: var(--balance-ink) !important;
+    border: 1px solid #bedb86 !important;
+    border-radius: 20px !important;
+    padding: clamp(18px, 1.8vw, 24px) !important;
+    display: flex !important; flex-direction: column; gap: 9px;
+    min-width: 0; height: 100%; box-shadow: 0 8px 24px rgba(29, 46, 18, .08) !important;
+  }
+  .overview-balance-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; color:#263d20; font-size:.72rem; font-weight:750; letter-spacing:.045em; text-transform:uppercase; }
+  .overview-balance-heading > div { display:flex; gap:4px; }
+  .overview-balance-title { display:flex; align-items:center; gap:9px; min-width:0; }
+  .overview-balance-actions { display:flex; align-items:center; gap:4px; flex:none; }
+  .overview-balance-icon {
+    display:grid; place-items:center; width:40px; height:40px; flex:0 0 40px;
+    border-radius:11px; color:#1b2b19;
+    background:rgba(27,43,25,.1); border:1px solid rgba(27,43,25,.16);
+  }
+  .overview-balance-icon--mobile { width:34px; height:34px; flex:0 0 34px; margin-right:6px; border-radius:10px; }
+  .overview-balance-action, .mobile-overview .mobile-overview-wallet, .mobile-overview .mobile-overview-privacy { width:40px; height:40px; min-width:40px; min-height:40px; display:grid; place-items:center; border:1px solid rgba(30,50,22,.18); border-radius:11px; color:#23381f; background:rgba(255,255,255,.28); cursor:pointer; }
+  .overview-balance-action:focus-visible, .mobile-overview-wallet:focus-visible { outline:2px solid #4b3a82; outline-offset:2px; }
+  .overview-balance-value { color:#172719; font-family:var(--font-head, var(--font-body)); font-size:clamp(1.9rem, 3vw, 2.8rem); font-weight:800; letter-spacing:-.045em; line-height:1.05; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .overview-balance-status, .mobile-overview-balance-status { color:#455e38; font-size:.72rem; font-weight:650; line-height:1.3; margin:0; }
+  .overview-balance-definition { color:#4e6543; font-size:.62rem; line-height:1.3; }
+  .overview-balance-footer { margin-top:auto; color:#405638; font-size:.67rem; }
+  .overview-balance-footer > div { display:flex; flex-wrap:wrap; gap:5px 12px; }
+  .overview-balance-footer strong { display:block; color:#1b2b19; font-variant-numeric:tabular-nums; font-size:.75rem; }
+  .overview-balance-footer small { display:block; margin-top:8px; font-size:.64rem; }
+  .overview-history-unavailable { color:#4e6543; font-size:.65rem; }
+  .balance-history { min-width:0; margin-top: auto; color:#38572c; }
+  .balance-history-label { font-size:.57rem; letter-spacing:.04em; text-transform:uppercase; font-weight:750; }
+  .balance-history svg { display:block; width:100%; height:40px; overflow:visible; touch-action:pan-y; }
+  .balance-history circle { cursor:pointer; }
+  .balance-history circle:focus-visible { outline:2px solid #4b3a82; outline-offset:2px; }
+  .balance-history-line { stroke-dasharray:1; animation:overview-history-draw .9s ease-out both; }
+  .balance-history small { display:block; min-height:1.3em; font-size:.61rem; line-height:1.25; }
+  .savings-overview-card {
+    --savings-text:#183b32; --savings-muted:#496b61; --savings-accent:#14866e;
+    display:flex !important; flex-direction:column !important; justify-content:flex-start !important; gap:9px !important;
+    min-width:0; height:100%; padding:clamp(18px,1.8vw,24px) !important; overflow:hidden;
+    border:1px solid #b9d8cd !important; border-radius:20px !important; color:var(--savings-text) !important;
+    background:linear-gradient(145deg,#e5f5ed,#d6eee3 60%,#cde5db) !important;
+    box-shadow:0 8px 24px rgba(24,63,49,.07) !important;
+  }
+  .savings-card-heading,.savings-card-title,.savings-card-main { display:flex; align-items:center; }
+  .savings-card-heading,.savings-card-main { justify-content:space-between; gap:8px; }
+  .savings-card-heading > span { color:var(--savings-muted); font-size:.62rem; font-weight:750; letter-spacing:.09em; }
+  .savings-card-title { gap:9px; min-width:0; }
+  .savings-card-title h3 { margin:0; color:var(--savings-text) !important; font-size:.72rem; font-weight:750; letter-spacing:.045em; text-transform:uppercase; }
+  .savings-card-icon { display:grid; place-items:center; width:34px; height:34px; flex:0 0 34px; border-radius:11px; color:var(--savings-accent); background:rgba(39,148,120,.12); border:1px solid rgba(39,148,120,.16); }
+  .savings-card-value { color:var(--savings-text); font-family:var(--font-head,var(--font-body)); font-size:clamp(1.55rem,2.4vw,2.35rem); line-height:1.1; font-weight:750; letter-spacing:-.04em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .savings-card-value small { display:block; color:var(--savings-muted); font-family:var(--font-body); font-size:.68rem; letter-spacing:0; font-weight:600; margin-top:4px; }
+  .savings-ring { flex:0 0 54px; width:54px; height:54px; }
+  .savings-ring svg { width:100%; height:100%; transform:rotate(-90deg); }
+  .savings-ring circle { fill:none; stroke-width:5; }
+  .savings-ring-track { stroke:rgba(30,116,91,.16); }
+  .savings-ring-progress { stroke:var(--savings-accent); stroke-linecap:round; transition:stroke-dashoffset .55s ease; }
+  .savings-card-status { color:var(--savings-muted); font-size:.72rem; font-weight:650; }
+  .savings-card-allocation { display:flex; gap:3px; height:6px; border-radius:8px; overflow:hidden; background:rgba(30,116,91,.14); }
+  .savings-card-allocation span, .savings-card-allocation i { display:block; height:100%; border-radius:8px; transition:width .5s ease; }
+  .savings-card-allocation span { background:#c18752; }
+  .savings-card-allocation i { background:var(--savings-accent); }
+  .savings-card-breakdown { display:grid; gap:6px; margin-top:auto; }
+  .savings-card-breakdown > div { display:flex; justify-content:space-between; gap:8px; color:var(--savings-muted); font-size:.68rem; }
+  .savings-card-breakdown strong { color:var(--savings-text); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; text-align:right; }
+  .savings-card-note { margin:0; color:var(--savings-muted); font-size:.62rem; line-height:1.35; }
+}
+[data-theme='amoled'] .bento-dashboard .dashboard-balance-hero .bento-retention-meter.savings-overview-card,
+[data-theme='amoled'] .bento-dashboard .mobile-overview .mobile-overview-grid .savings-overview-card,
+[data-theme='dark'] .bento-dashboard .dashboard-balance-hero .bento-retention-meter.savings-overview-card,
+[data-theme='dark'] .bento-dashboard .mobile-overview .mobile-overview-grid .savings-overview-card {
+  --savings-text:#e8f8ef; --savings-muted:#b4d2c3; --savings-accent:#69d7b8;
+  background:linear-gradient(145deg,#17392e,#102a22 60%,#0d211b) !important; border-color:#355d4f !important;
+}
+[data-theme='light'] .bento-dashboard .dashboard-balance-hero .bento-retention-meter.savings-overview-card,
+[data-theme='light'] .bento-dashboard .mobile-overview .mobile-overview-grid .savings-overview-card { background:linear-gradient(145deg,#e5f5ed,#d6eee3 60%,#cde5db) !important; border-color:#b9d8cd !important; }
+@keyframes overview-history-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+@media(max-width:767px) {
+  .bento-dashboard .mobile-overview .mobile-overview-balance { height:auto; }
+  .bento-dashboard .mobile-overview .mobile-overview-balance-heading h2, .bento-dashboard .mobile-overview .mobile-overview-movements dt, .bento-dashboard .mobile-overview .mobile-overview-period { color:#405638 !important; }
+  .bento-dashboard .mobile-overview .mobile-overview-total, .bento-dashboard .mobile-overview .mobile-overview-movements dd { color:#172719 !important; white-space:normal; overflow-wrap:anywhere; }
+  .bento-dashboard .mobile-overview .mobile-overview-privacy { margin:0; }
+  .bento-dashboard .savings-overview-card { grid-column:1 / -1; height:auto; padding:16px !important; }
+}
+@media(prefers-reduced-motion:reduce) { .bento-dashboard .balance-history-line { animation:none; } .bento-dashboard .savings-ring-progress, .bento-dashboard .savings-card-allocation span, .bento-dashboard .savings-card-allocation i { transition:none; } }
+.bento-dashboard .savings-overview-card .savings-card-title h3,
+.bento-dashboard .savings-overview-card .savings-card-breakdown strong { color:var(--savings-text) !important; }
+.bento-dashboard .savings-overview-card .savings-card-breakdown strong { font-size:.72rem !important; line-height:1.3; }
+.bento-dashboard .savings-overview-card .savings-card-note,
+.bento-dashboard .savings-overview-card .savings-card-status,
+.bento-dashboard .savings-overview-card .savings-card-breakdown span { color:var(--savings-muted) !important; }
+[data-theme='amoled'] .bento-dashboard .savings-overview-card .savings-card-note,
+[data-theme='dark'] .bento-dashboard .savings-overview-card .savings-card-note { color:#b4d2c3 !important; }
+@media (prefers-reduced-motion:no-preference) {
+  .bento-dashboard .dashboard-balance-hero .bento-balance-primary,
+  .bento-dashboard .mobile-overview .mobile-overview-balance { animation:overview-card-in .45s cubic-bezier(.22,1,.36,1) backwards; }
+  .bento-dashboard .cashflow-premium-card { animation:overview-card-in .45s .06s cubic-bezier(.22,1,.36,1) backwards; }
+  .bento-dashboard .savings-overview-card { animation:overview-card-in .45s .12s cubic-bezier(.22,1,.36,1) backwards; }
+}
+@keyframes overview-card-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+.bento-dashboard .dashboard-balance-hero .bento-balance-primary:hover { background:linear-gradient(140deg,#e4ffac 0%,#d9ff85 55%,#c6e978 100%) !important; }
+@media (prefers-reduced-motion:no-preference) {
+  .bento-dashboard .savings-ring-progress { animation:overview-ring-in .7s .16s ease-out backwards; }
+}
+@keyframes overview-ring-in { from { stroke-dashoffset:100; } }
+.bento-dashboard {
+  .overview-balance-status, .mobile-overview-balance-status {
+    align-self:flex-start; padding:4px 9px; border-radius:999px; background:rgba(35,72,26,.1); color:#294626; font-size:.68rem; font-weight:700;
+  }
+  .balance-info { position:relative; flex:none; }
+  .balance-info summary { list-style:none; }
+  .balance-info summary::-webkit-details-marker { display:none; }
+  .balance-info summary:focus-visible { outline:2px solid #4b3a82; outline-offset:2px; }
+  .balance-info-popover { position:absolute; z-index:10; top:calc(100% + 6px); right:0; width:min(230px, 70vw); padding:11px 12px; border-radius:12px; color:#eef9ed; background:#1c3021; box-shadow:0 8px 22px rgba(0,0,0,.2); font-size:.72rem; font-weight:500; line-height:1.45; letter-spacing:normal; text-transform:none; }
+  .overview-balance-footer > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .overview-balance-footer > div > span, .mobile-overview-movements > div { min-width:0; }
+  .overview-balance-footer strong { font-size:clamp(.9rem,1.1vw,1.1rem); overflow-wrap:anywhere; margin-top:4px; }
+  .overview-balance-footer span:first-child strong, .mobile-overview-movements > div:first-child dd { color:#125e43 !important; }
+  .overview-balance-footer span:last-child strong, .mobile-overview-movements > div:last-child dd { color:#7b243d !important; }
+  .mobile-overview .mobile-overview-balance-heading { display:flex; align-items:center; gap:4px; }
+  .mobile-overview .mobile-overview-balance-heading h2 { margin-right:auto; min-width:0; }
+  .mobile-overview-movements { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .balance-history { margin-top:0; }
+}
+.bento-dashboard .balance-info .balance-info-popover { min-width:min(230px, calc(100vw - 48px)) !important; max-width:calc(100vw - 48px); }
+@media(max-width:767px) { .bento-dashboard .balance-info .balance-info-popover { right:-60px; } }
+
+/* Shared type scale and alignment for the three financial overview cards. */
+.bento-dashboard {
+  .overview-balance-heading,
+  .cashflow-premium-card .cashflow-card-heading,
+  .savings-overview-card .savings-card-heading {
+    min-height: 40px;
+    align-items: center;
+    gap: 10px;
+  }
+  .overview-balance-heading,
+  .cashflow-premium-card .cashflow-card-title h3,
+  .savings-overview-card .savings-card-title h3,
+  .mobile-overview .mobile-overview-balance-heading h2 {
+    font-family: var(--font-body);
+    font-size: 13px !important;
+    line-height: 1.25;
+    font-weight: 800;
+    letter-spacing: .045em;
+  }
+  .cashflow-premium-card .cashflow-card-icon,
+  .savings-overview-card .savings-card-icon {
+    width: 40px; height: 40px; flex-basis: 40px;
+  }
+  .cashflow-premium-card .cashflow-card-period,
+  .savings-overview-card .savings-card-heading > span {
+    flex: 0 0 auto;
+    font-size: 11.5px;
+    line-height: 1.25;
+    letter-spacing: .06em;
+    white-space: nowrap;
+  }
+  .overview-balance-value,
+  .cashflow-premium-card .cashflow-card-value,
+  .savings-overview-card .savings-card-value,
+  .mobile-overview .mobile-overview-total {
+    font-family: var(--font-head, var(--font-body));
+    font-size: clamp(32px, 3vw, 44px) !important;
+    font-weight: 800;
+    line-height: 1.06;
+    letter-spacing: -.04em;
+    font-variant-numeric: tabular-nums;
+    margin-top: 6px;
+  }
+  .savings-overview-card .savings-card-main { align-items: flex-start; }
+  .overview-balance-status,
+  .mobile-overview-balance-status {
+    padding: 5px 12px;
+    font-size: 12.5px;
+    line-height: 1.3;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .cashflow-premium-card .cashflow-card-status,
+  .savings-overview-card .savings-card-status {
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+  .overview-balance-footer {
+    border-top: 1px solid rgba(27, 43, 25, .14);
+    padding-top: 14px;
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+  .overview-balance-footer > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+  .overview-balance-footer > div > span {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-weight: 600;
+  }
+  .cashflow-premium-card .cashflow-history-caption {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 11.5px;
+    line-height: 1.3;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .cashflow-premium-card .cashflow-history-caption span:first-child { min-width: 0; }
+  .cashflow-premium-card .cashflow-history-caption span:last-child { flex: 0 0 auto; text-align: right; white-space: nowrap; }
+  .cashflow-premium-card .cashflow-history-detail,
+  .mobile-overview .mobile-overview-period,
+  .savings-overview-card .savings-card-breakdown > div {
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .overview-balance-footer strong,
+  .mobile-overview .mobile-overview-movements dd {
+    font-size: clamp(15px, 1.3vw, 18px) !important;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -.015em;
+    font-variant-numeric: tabular-nums;
+    margin-top: 0;
+  }
+  .savings-overview-card .savings-card-breakdown strong {
+    font-size: 14px !important;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+  .overview-balance-footer small {
+    margin-top: 12px;
+    font-size: 12px;
+    line-height: 1.35;
+    opacity: .85;
+  }
+  .savings-overview-card .savings-card-note {
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+}
+@media (max-width: 767px) {
+  .bento-dashboard {
+    .overview-balance-value,
+    .cashflow-premium-card .cashflow-card-value,
+    .savings-overview-card .savings-card-value,
+    .mobile-overview .mobile-overview-total { font-size: clamp(30px, 8vw, 38px) !important; }
+    .mobile-overview .mobile-overview-balance-heading h2 { text-transform: uppercase; }
+    .overview-balance-footer > div { gap: 12px; }
+  }
+}
+
+/* ── Advanced Financial Distribution Ring & Balanced Available Balance Layout ── */
+.bento-dashboard .bento-balance-primary,
+.bento-dashboard .mobile-overview .mobile-overview-balance {
+  .overview-balance-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin: auto 0;
+    padding: 4px 0 8px;
+    min-width: 0;
+  }
+
+  .overview-balance-left {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .overview-balance-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .overview-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    &.pos { background: #0d7a5f; }
+    &.neg { background: #9f1239; }
+    &.neutral { background: #455e38; }
+  }
+
+  .fdr-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-top: 2px;
+    font-size: 12px;
+    color: #2f4528;
+  }
+
+  .fdr-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+
+    strong {
+      color: #172719;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .fdr-legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    &.rem { background: #0d7a5f; }
+    &.exp { background: #be123c; }
+  }
+
+  .fdr-wrap {
+    position: relative;
+    width: 126px;
+    height: 126px;
+    flex: 0 0 126px;
+    display: grid;
+    place-items: center;
+  }
+
+  .fdr-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+
+  .fdr-track {
+    stroke: rgba(27, 43, 25, 0.13);
+  }
+
+  .fdr-seg {
+    cursor: pointer;
+    outline: none;
+    transition: stroke-dasharray 400ms cubic-bezier(0.22, 1, 0.36, 1),
+      stroke-dashoffset 400ms cubic-bezier(0.22, 1, 0.36, 1),
+      stroke-width 160ms ease,
+      opacity 160ms ease;
+
+    &--remaining { stroke: #0d7a5f; }
+    &--expense { stroke: #be123c; }
+    &.is-dim { opacity: 0.4; }
+    &:focus-visible { filter: drop-shadow(0 0 4px rgba(27, 43, 25, 0.45)); }
+  }
+
+  .fdr-center {
+    position: absolute;
+    inset: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .fdr-value {
+    font-family: var(--font-head, var(--font-body));
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    color: #172719;
+    &.tone-expense { color: #881337; }
+    &.tone-remaining { color: #064e3b; }
+  }
+
+  .fdr-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #35522c;
+    margin-top: 2px;
+  }
+
+  .fdr-sub {
+    font-size: 10px;
+    font-weight: 700;
+    color: #172719;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .obf-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .obf-sync {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 5px;
+  }
+}
+
+@media (max-width: 767px) {
+  .bento-dashboard .mobile-overview .mobile-overview-balance {
+    .mobile-overview-balance-heading {
+      gap: 6px;
+      h2 {
+        font-size: 12px !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+    .overview-balance-action,
+    .mobile-overview-privacy,
+    .mobile-overview-wallet {
+      width: 34px;
+      height: 34px;
+      min-width: 34px;
+      min-height: 34px;
+      border-radius: 10px;
+    }
+    .overview-balance-main--mobile {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 4px 0 2px;
+    }
+    .overview-balance-left {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .mobile-overview-balance-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .fdr-legend--mobile {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      margin-top: 2px;
+      font-size: 11px;
+    }
+    .fdr-wrap {
+      width: 100px;
+      height: 100px;
+      flex: 0 0 100px;
+    }
+    .fdr-value { font-size: 17px; }
+    .fdr-label { font-size: 9.5px; }
+    .mobile-overview-movements {
+      border-top: 1px solid rgba(27, 43, 25, 0.14);
+      padding-top: 10px;
+      margin-top: 4px;
+    }
+    .mobile-overview-movements dt {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+  }
+}
+
+@media (max-width: 440px) {
+  .bento-dashboard .bento-balance-primary,
+  .bento-dashboard .mobile-overview .mobile-overview-balance {
+    .fdr-wrap {
+      width: 96px;
+      height: 96px;
+      flex: 0 0 96px;
+    }
+    .fdr-value { font-size: 17px; }
+    .fdr-label { font-size: 9.5px; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bento-dashboard .bento-balance-primary .fdr-seg,
+  .bento-dashboard .mobile-overview .mobile-overview-balance .fdr-seg {
+    transition: none !important;
+  }
+}

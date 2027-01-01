@@ -22,8 +22,9 @@ export default defineConfig(({ mode }) => {
     ].filter(Boolean),
     server: {
       port: 5173,
+      // Keep Vite's workspace file allowlist enabled in development.
       fs: {
-        strict: false,
+        strict: true,
       },
       proxy: {
         '/api': {

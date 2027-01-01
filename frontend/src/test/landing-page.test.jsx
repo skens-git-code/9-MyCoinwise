@@ -25,10 +25,10 @@ describe('public landing page', () => {
     expect(tab).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('₹ 2,65,000')).toBeInTheDocument();
   });
-  it('keeps interactive product demos accessible', () => {
+  it('keeps interactive product demos accessible', async () => {
     renderPage();
     fireEvent.click(screen.getByText(/Explore interactive product demos/i));
-    const oldRegime = screen.getByRole('button', { name: /Old Regime/i });
+    const oldRegime = await screen.findByRole('button', { name: /Old Regime/i });
     fireEvent.click(oldRegime);
     expect(oldRegime).toHaveAttribute('aria-pressed', 'true');
     const cockpit = screen.getByRole('tab', { name: /Cockpit/i });

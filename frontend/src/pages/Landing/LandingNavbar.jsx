@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Menu, X, LogIn, UserPlus, ShieldCheck, Sun, Moon } from 'lucide-react';
-import { CoinwiseMark, CoinwiseBadge } from '../../components/CoinwiseBrand';
+import { CoinwiseMark, CoinwiseBadge, MyCoinwiseWordmark } from '../../components/CoinwiseBrand';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { rafThrottle } from '../../utils/performanceOptimizer';
 import { AppStateContext, AppActionsContext, AppContext } from '../../contexts/AppContext';
@@ -94,7 +94,7 @@ export default function LandingNavbar() {
             <CoinwiseMark size={22} color="#FC0100" aria-hidden="true" />
           </CoinwiseBadge>
           <div className="brand-lockup">
-            <span className="brand-name">MyCoinwise</span>
+            <MyCoinwiseWordmark className="brand-name" />
             <span className="brand-badge-pill">v2.4 Live</span>
           </div>
         </Link>

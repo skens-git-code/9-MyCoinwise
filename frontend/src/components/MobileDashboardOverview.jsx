@@ -1,5 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Activity, ArrowDownRight, ArrowUpRight, Download, Eye, EyeOff, MoreHorizontal, Plus, RefreshCw, Share2, Tag, TrendingDown, TrendingUp, Wallet, Zap } from 'lucide-react';
+import NetCashflowCard from './NetCashflowCard';
+import SavingsRateCard from './SavingsRateCard';
+import BalanceInfo from './BalanceInfo';
+import AnimatedNumber from './AnimatedNumber';
+import FinancialDistributionRing from './FinancialDistributionRing';
+import { ArrowDownRight, ArrowUpRight, Download, Eye, EyeOff, MoreHorizontal, Plus, RefreshCw, Share2, Tag, Wallet, Zap } from 'lucide-react';
 
 function MetricCard({ icon: Icon, label, value, detail, tone, wrapValue = false }) {
   return (
@@ -12,7 +17,7 @@ function MetricCard({ icon: Icon, label, value, detail, tone, wrapValue = false 
 }
 
 /** Mobile presentation consumes the dashboard's canonical calculated values. */
-export default function MobileDashboardOverview({ balance, balanceValue = 0, income, expenses, cashflow, cashflowValue = 0, retention, spent, dailyAverage, topExpense, topExpenseShare, savingsRate, savingsRateValue = null, showBalance, onToggleBalance, onAdd, onRefresh, onShare, onExport, refreshing, exporting }) {
+export default function MobileDashboardOverview({ balance, balanceValue = 0, balanceUsesFx = false, financialSyncLabel = 'Sync time unavailable', balanceDefinition = 'Opening balances + recorded net cash flow', onViewAccounts, income, incomeValue = 0, expenses, expensesValue = 0, cashflow, cashflowValue = 0, cashflowHistory = [], cashflowUsesFx = false, formatCashflow, dailyAverage, topExpense, topExpenseShare, savingsRate, savingsRateValue = null, showBalance, onToggleBalance, onAdd, onRefresh, onShare, onExport, refreshing, exporting }) {
   const [actionsOpen, setActionsOpen] = useState(false);
   const actionsRef = useRef(null);
   const triggerRef = useRef(null);
@@ -36,11 +41,9 @@ export default function MobileDashboardOverview({ balance, balanceValue = 0, inc
     };
   }, [actionsOpen]);
   const amount = (value) => showBalance ? value : '••••';
-  const retentionText = retention === null ? '—' : `${retention.toFixed(1)}%`;
   const wideMetrics = showBalance && [cashflow, dailyAverage].some((value) => String(value).length > 13);
   const valueTone = (value) => value > 0 ? 'positive' : value < 0 ? 'expense' : 'neutral';
-  const retentionTone = retention !== null && retention < 0 ? 'expense' : 'retained';
-  const savingsTone = savingsRateValue === null ? 'neutral' : valueTone(savingsRateValue);
+  const savingsTone = !showBalance || savingsRateValue === null ? 'neutral' : valueTone(savingsRateValue);
   return (
     <section className="mobile-overview" aria-label="Financial overview">
       <div className="mobile-overview-toolbar" aria-label="Transaction actions">
@@ -55,29 +58,53 @@ export default function MobileDashboardOverview({ balance, balanceValue = 0, inc
         </div>
       </div>
       <article className="mobile-overview-balance">
-        <div className="mobile-overview-balance-heading"><h2>Available balance</h2><button type="button" className="mobile-overview-privacy" onClick={onToggleBalance} aria-label={showBalance ? 'Hide financial amounts' : 'Show financial amounts'}>{showBalance ? <Eye size={18} /> : <EyeOff size={18} />}</button><span className="mobile-overview-wallet"><Wallet size={20} aria-hidden="true" /></span></div>
-        <strong className={`mobile-overview-total mobile-overview-value-${valueTone(balanceValue)}`}>{amount(balance)}</strong>
+        <div className="mobile-overview-balance-heading">
+          <span className="overview-balance-icon overview-balance-icon--mobile" aria-hidden="true"><Wallet size={16} strokeWidth={2} /></span>
+          <h2>Available balance</h2>
+          <BalanceInfo definition={balanceDefinition} usesFx={balanceUsesFx} />
+          <button type="button" className="mobile-overview-privacy" onClick={onToggleBalance} aria-label={showBalance ? 'Hide overview amounts' : 'Show overview amounts'}>{showBalance ? <Eye size={18} /> : <EyeOff size={18} />}</button>
+          <button type="button" className="mobile-overview-wallet" onClick={onViewAccounts} aria-label="View accounts"><Wallet size={20} aria-hidden="true" /></button>
+        </div>
+        <div className="overview-balance-main overview-balance-main--mobile">
+          <div className="overview-balance-left">
+            <strong className={`mobile-overview-total mobile-overview-value-${valueTone(balanceValue)}`}>{!showBalance ? '••••' : formatCashflow ? <AnimatedNumber value={balanceValue} format={formatCashflow} duration={450} skipAnimationOnMount /> : balance}</strong>
+            <p className="mobile-overview-balance-status">
+              <span className={`overview-status-dot ${!showBalance ? 'neutral' : balanceValue > 0 ? 'pos' : balanceValue < 0 ? 'neg' : 'neutral'}`} aria-hidden="true" />
+              {!showBalance ? 'Balance hidden' : balanceValue > 0 ? 'Positive balance' : balanceValue < 0 ? 'Negative balance' : 'Zero balance'}
+            </p>
+            <div className="fdr-legend fdr-legend--mobile" aria-label="Income distribution breakdown">
+              <span className="fdr-legend-item">
+                <span className="fdr-legend-dot rem" aria-hidden="true" />
+                <span>Remaining</span>
+                <strong>{!showBalance ? '••%' : incomeValue > 0 ? `${Math.max(0, ((incomeValue - expensesValue) / incomeValue) * 100).toFixed(1)}%` : '—'}</strong>
+              </span>
+              <span className="fdr-legend-item">
+                <span className="fdr-legend-dot exp" aria-hidden="true" />
+                <span>Expenses</span>
+                <strong>{!showBalance ? '••%' : incomeValue > 0 ? `${Math.max(0, (expensesValue / incomeValue) * 100).toFixed(1)}%` : '—'}</strong>
+              </span>
+            </div>
+          </div>
+          <FinancialDistributionRing
+            income={incomeValue}
+            expenses={expensesValue}
+            showBalance={showBalance}
+            formatCurrency={formatCashflow || String}
+          />
+        </div>
         <dl className="mobile-overview-movements">
-          <div><dt><ArrowDownRight size={16} aria-hidden="true" />Income</dt><dd>{amount(income)}</dd></div>
-          <div><dt><ArrowUpRight size={16} aria-hidden="true" />Expenses</dt><dd>{amount(expenses)}</dd></div>
+          <div><dt><ArrowUpRight size={15} strokeWidth={2.4} aria-hidden="true" />All-time Income</dt><dd>{amount(income)}</dd></div>
+          <div><dt><ArrowDownRight size={15} strokeWidth={2.4} aria-hidden="true" />All-time Expenses</dt><dd>{amount(expenses)}</dd></div>
         </dl>
-        <p className="mobile-overview-period">All-time overview</p>
+        <p className="mobile-overview-period">{financialSyncLabel}</p>
       </article>
       <section className={`mobile-overview-grid${wideMetrics ? ' mobile-overview-grid-wide' : ''}`} aria-label="Financial metrics">
-        <MetricCard icon={cashflowValue < 0 ? TrendingDown : TrendingUp} label="Net cashflow" value={amount(cashflow)} detail="All time" tone={valueTone(cashflowValue)} />
-        <MetricCard icon={Activity} label="Income retained" value={retentionText} detail="Of total income" tone={retentionTone} />
+        <NetCashflowCard mobile value={cashflowValue} formattedValue={cashflow} formatValue={formatCashflow} history={cashflowHistory} usesFx={cashflowUsesFx} showBalance={showBalance} />
+        <SavingsRateCard mobile income={incomeValue} expenses={expensesValue} net={cashflowValue} formatValue={formatCashflow || String} usesFx={cashflowUsesFx} showBalance={showBalance} />
         <MetricCard icon={Zap} label="Daily average" value={amount(dailyAverage)} detail="Last 30 days" tone="spending" />
         <MetricCard icon={Tag} label="Top expense" value={topExpense || '—'} detail={topExpenseShare == null ? 'No period expenses' : `${topExpenseShare}% of period expenses`} tone={topExpense ? 'category' : 'neutral'} wrapValue />
       </section>
-      <article className="mobile-overview-distribution">
-        <h2>Income distribution</h2>
-        {retention === null ? <p>Add income to see its distribution.</p> : <>
-          <div className="mobile-overview-track" role="meter" aria-label="Income retained" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, retention))} aria-valuetext={`${retention.toFixed(1)}% retained, ${spent.toFixed(1)}% spent`}><span style={{ width: `${Math.max(0, Math.min(100, retention))}%` }} /></div>
-          <div className="mobile-overview-distribution-labels"><span>{retention < 0 ? 'Deficit' : 'Retained'} {Math.abs(retention).toFixed(1)}%</span><span>Spent {spent.toFixed(1)}%</span></div>
-          {retention < 0 && <p>Expenses exceeded income in this period.</p>}
-        </>}
-        <div className={`mobile-overview-savings mobile-overview-tone-${savingsTone}`}><span>Savings rate · selected period</span><strong>{savingsRate}</strong></div>
-      </article>
+      <article className="mobile-overview-distribution"><h2>Selected-period savings rate</h2><div className={`mobile-overview-savings mobile-overview-tone-${savingsTone}`}><span>Income less expenses · selected period</span><strong>{showBalance ? savingsRate : '—'}</strong></div><p>Not a measure of savings account contributions.</p></article>
     </section>
   );
 }

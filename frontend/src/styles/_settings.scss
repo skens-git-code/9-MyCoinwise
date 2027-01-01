@@ -1306,7 +1306,8 @@
   .profile-summary-card,
   .quiet-hours-range-box,
   .settings-session-card {
-    background: #1c1f1f !important;
+    background: #000000 !important;
+    border-color: var(--ambient-border-secondary, rgba(255, 255, 255, 0.32)) !important;
     border-color: rgba(255, 255, 255, 0.10) !important;
   }
 

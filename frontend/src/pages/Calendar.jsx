@@ -12,7 +12,7 @@ import React, {
   useRef,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   ChevronLeft,
   ChevronRight,
@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { useAppState, useAppActions } from '../contexts/AppContext';
 import TransactionForm from '../components/TransactionForm';
+import AnimatedNumber from '../components/AnimatedNumber';
 import { useToast } from '../components/ToastProvider';
 import { getAppDate } from '../utils/dateUtils';
 import { isTransferTransaction } from '../utils/transactionIntegrity';
@@ -314,10 +315,14 @@ export default function Calendar() {
     t: translate,
   } = useAppActions();
   const { showToast } = useToast();
+  const reducedMotion = useReducedMotion();
 
   const locale = useMemo(() => resolveLocale(lang), [lang]);
   const formatText = useCallback(
-    (key, fallback) => translate?.(key) || fallback,
+    (key, fallback) => {
+      const translated = translate?.(key);
+      return translated && translated !== key ? translated : fallback;
+    },
     [translate]
   );
 
@@ -390,11 +395,6 @@ export default function Calendar() {
     setPrevYear(currentYear);
     setPickerYear(currentYear);
   }
-
-  const isViewingDifferentMonthFromToday = useMemo(() => {
-    const today = getAppDate();
-    return today.getFullYear() !== currentYear || today.getMonth() !== currentMonth;
-  }, [currentYear, currentMonth]);
 
   const activeLiveTransactions = useMemo(() => {
     const transactionList = Array.isArray(transactions) ? transactions : [];
@@ -493,7 +493,7 @@ export default function Calendar() {
   const totalIncomeRecords = useMemo(
     () =>
       currentMonthTransactions.filter(
-        (tx) => String(tx.type || '').toLowerCase() === 'income'
+        (tx) => !isTransferTransaction(tx) && String(tx.type || '').toLowerCase() === 'income'
       ).length,
     [currentMonthTransactions]
   );
@@ -501,7 +501,7 @@ export default function Calendar() {
   const totalExpenseRecords = useMemo(
     () =>
       currentMonthTransactions.filter(
-        (tx) => String(tx.type || '').toLowerCase() === 'expense'
+        (tx) => !isTransferTransaction(tx) && String(tx.type || '').toLowerCase() === 'expense'
       ).length,
     [currentMonthTransactions]
   );
@@ -549,25 +549,17 @@ export default function Calendar() {
 
   const previousMonthNetTotal = useMemo(() => {
     return previousMonthTransactions.reduce((accumulatedNet, tx) => {
+      if (isTransferTransaction(tx)) return accumulatedNet;
       const amount = Math.abs(parseSafeNumber(tx.amount));
       const normalizedType = String(tx.type || '').toLowerCase();
       return normalizedType === 'income'
         ? accumulatedNet + amount
-        : accumulatedNet - amount;
+        : normalizedType === 'expense' ? accumulatedNet - amount : accumulatedNet;
     }, 0);
   }, [previousMonthTransactions]);
 
   const monthOverMonthDelta = useMemo(() => {
-    if (previousMonthTransactions.length === 0 || previousMonthNetTotal === 0) {
-      if (totalMonthlyNet === 0) return null;
-      return {
-        isNew: true,
-        diff: totalMonthlyNet,
-        pct: 100,
-        isPositive: totalMonthlyNet > 0,
-        formatted: formatText('first_month_data', 'First month with data'),
-      };
-    }
+    if (currentMonthTransactions.length === 0 || previousMonthNetTotal === 0) return null;
     const absoluteDifference = totalMonthlyNet - previousMonthNetTotal;
     const percentageChange = Math.round(
       (absoluteDifference / Math.abs(previousMonthNetTotal)) * 100
@@ -577,13 +569,12 @@ export default function Calendar() {
       diff: absoluteDifference,
       pct: Math.abs(percentageChange),
       isPositive: absoluteDifference >= 0,
-      formatted: `${absoluteDifference >= 0 ? '+' : ''}${percentageChange}%`,
+      formatted: `${absoluteDifference > 0 ? '+' : ''}${percentageChange}%`,
     };
   }, [
+    currentMonthTransactions.length,
     totalMonthlyNet,
     previousMonthNetTotal,
-    previousMonthTransactions.length,
-    formatText,
   ]);
 
   const cashflowProjectionNarrative = useMemo(() => {
@@ -639,6 +630,7 @@ export default function Calendar() {
         (bucket) => dayNumber >= bucket.startDay && dayNumber <= bucket.endDay
       );
       if (matchedBucket) {
+        if (isTransferTransaction(tx)) { matchedBucket.count += 1; continue; }
         const amount = Math.abs(parseSafeNumber(tx.amount));
         const normalizedType = String(tx.type || '').toLowerCase();
         if (normalizedType === 'income') {
@@ -1472,7 +1464,7 @@ export default function Calendar() {
       <div className="calendar-page-content">
         <div className="masonry-header">
           <div className="mh-titles">
-            <h2>{formatText('calendar_hub', 'Calendar Hub')}</h2>
+            <h2>{formatText('financial_calendar', 'Financial Calendar')}</h2>
           </div>
         </div>
         <div
@@ -1500,7 +1492,7 @@ export default function Calendar() {
     <div className="calendar-page-content">
       <div className="masonry-header">
         <div className="mh-titles">
-          <h2>{formatText('calendar_hub', 'Calendar Hub')}</h2>
+          <h2>{formatText('financial_calendar', 'Financial Calendar')}</h2>
           <span className="mh-badge">
             {currentMonthTransactions.length}{' '}
             {formatText('transactions_this_month', 'transactions this month')}
@@ -1598,8 +1590,8 @@ export default function Calendar() {
               <div className="view-toggles glass">
                 {[
                   { id: 'monthly', label: formatText('month', 'Month'), Icon: CalendarIcon },
-                  { id: 'list', label: formatText('list_view', 'List'), Icon: ListIcon },
                   { id: 'weekly', label: formatText('week', 'Week'), Icon: CalendarDays },
+                  { id: 'list', label: formatText('list_view', 'List'), Icon: ListIcon },
                 ].map((tabConfig) => (
                   <button
                     key={tabConfig.id}
@@ -1609,7 +1601,8 @@ export default function Calendar() {
                     aria-pressed={viewMode === tabConfig.id}
                     aria-label={`${tabConfig.label} view`}
                   >
-                    <tabConfig.Icon size={14} /> {tabConfig.label}
+                    {viewMode === tabConfig.id && <motion.span className="cal-view-indicator" layoutId={reducedMotion ? undefined : 'calendar-view-indicator'} transition={{ type: 'spring', stiffness: 420, damping: 38 }} aria-hidden="true" />}
+                    <tabConfig.Icon size={14} /> <span>{tabConfig.label}</span>
                   </button>
                 ))}
               </div>
@@ -1622,7 +1615,7 @@ export default function Calendar() {
                   title={formatText('export_csv', 'Export CSV')}
                   aria-label={formatText('export_csv', 'Export month data as CSV')}
                 >
-                  <Download size={14} /> <span className="cal-csv-text">CSV</span>
+                  <Download size={14} /> <span className="cal-csv-text">Export</span>
                 </button>
 
                 <motion.button
@@ -1648,12 +1641,11 @@ export default function Calendar() {
         <div className="glass stat-card cal-hero-card">
           <div className="cal-hero-top">
             <div>
-              <p className="stat-lbl">{formatText('net_position', 'Net Position')}</p>
+              <p className="stat-lbl">{formatText('monthly_net_cash_flow', 'Monthly Net Cash Flow')}</p>
               <h3
-                className={`stat-val cal-hero-value ${totalMonthlyNet >= 0 ? 'text-success' : 'text-danger'}`}
+                className={`stat-val cal-hero-value ${totalMonthlyNet > 0 ? 'text-success' : totalMonthlyNet < 0 ? 'text-danger' : ''}`}
               >
-                {totalMonthlyNet >= 0 ? '+' : ''}
-                {formatCurrency(totalMonthlyNet)}
+                <AnimatedNumber value={totalMonthlyNet} duration={450} skipAnimationOnMount format={(value) => `${value > 0 ? '+' : ''}${formatCurrency(value)}`} />
               </h3>
             </div>
             {monthOverMonthDelta && (
@@ -1690,16 +1682,16 @@ export default function Calendar() {
           />
         </div>
 
-        <div className="glass stat-card cal-support-card">
+        <div className="glass stat-card cal-support-card cal-income-card">
           <div className="cal-support-card-header">
-            <span className="stat-lbl">{formatText('monthly_inflow', 'Monthly Inflow')}</span>
+            <span className="stat-lbl">{formatText('monthly_income', 'Monthly Income')}</span>
             <div className="cal-support-icon inflow">
               <ArrowUpRight size={14} aria-hidden />
             </div>
           </div>
           <div className="cal-support-card-body">
             <h3 className="stat-val cal-support-value text-success">
-              +{formatCurrency(totalMonthlyIncome)}
+              <AnimatedNumber value={totalMonthlyIncome} duration={450} skipAnimationOnMount prefix="+" format={formatCurrency} />
             </h3>
             <div className="cal-support-sub-row">
               <span className="cal-support-count-pill">
@@ -1717,10 +1709,10 @@ export default function Calendar() {
           </div>
         </div>
 
-        <div className="glass stat-card cal-support-card">
+        <div className="glass stat-card cal-support-card cal-expense-card">
           <div className="cal-support-card-header">
             <span className="stat-lbl">
-              {formatText('monthly_outflow', 'Monthly Outflow')}
+              {formatText('monthly_expenses', 'Monthly Expenses')}
             </span>
             <div className="cal-support-icon outflow">
               <ArrowDownRight size={14} aria-hidden />
@@ -1728,7 +1720,7 @@ export default function Calendar() {
           </div>
           <div className="cal-support-card-body">
             <h3 className="stat-val cal-support-value text-danger">
-              -{formatCurrency(totalMonthlyExpense)}
+              <AnimatedNumber value={totalMonthlyExpense} duration={450} skipAnimationOnMount prefix="-" format={formatCurrency} />
             </h3>
             <div className="cal-support-sub-row">
               <span className="cal-support-count-pill">
@@ -1781,16 +1773,7 @@ export default function Calendar() {
           </button>
         ))}
 
-        {isViewingDifferentMonthFromToday && (
-          <button
-            type="button"
-            className="cal-back-today-chip"
-            onClick={navigateToCurrentDay}
-            title={formatText('back_to_today', 'Back to today')}
-          >
-            <Clock size={12} /> {formatText('back_to_today', 'Back to today')}
-          </button>
-        )}
+
       </div>
 
       <div className="calendar-container glass">

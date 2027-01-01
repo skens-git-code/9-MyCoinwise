@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppContext } from '../contexts/AppContext';
 import { ToastProvider } from '../components/ToastProvider';
@@ -76,9 +76,8 @@ describe('Dashboard Hierarchy & Correctness (Acceptance Criteria SC-1 to SC-6)',
     expect(balanceHeader).toBeTruthy();
     expect(balanceHeader.style.fontVariantNumeric).toBe('tabular-nums');
 
-    const sparkline = heroCard.querySelector('.bh-sparkline-svg');
-    expect(sparkline).toBeTruthy();
-    expect(sparkline.getAttribute('viewBox')).toBe('0 0 240 48');
+    const trendWrap = heroCard.querySelector('.fis-chart-wrap, .fis-chart-empty');
+    expect(trendWrap).toBeTruthy();
   });
 
   it('SC-2: caps Recent Transactions teaser to exactly 6 items and renders "View all transactions →"', () => {
@@ -182,12 +181,81 @@ describe('Dashboard Hierarchy & Correctness (Acceptance Criteria SC-1 to SC-6)',
     expect(netCashflowCard.textContent).toContain('+₹27,000');
   });
 
+  it('shows an older expense spike even when recent days only contain income', () => {
+    renderDashboard({ transactions: [
+      { id:'old-expense', type:'expense', amount:500, category:'Food', date:'2026-08-01' },
+      { id:'recent-income', type:'income', amount:1000, category:'Salary', date:'2026-09-14' },
+    ] });
+    const spikes = document.querySelector('.bento-expense-spikes');
+    expect(spikes).toBeTruthy();
+    expect(within(spikes).queryByText('No expenses in the selected filters.')).toBeNull();
+    expect(within(spikes).getByRole('img', { name: /1 Aug:.*500/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Last 7 Days/i }));
+    expect(within(spikes).getByText('No expenses in the selected filters.')).toBeTruthy();
+  });
+
+  it('uses the stored minor-unit amount for same-currency ledger entries', () => {
+    renderDashboard({ transactions: [
+      { id:'minor-income', type:'income', amount:0.31, amount_minor:30, currency:'INR', category:'Salary', date:'2026-09-01' },
+      { id:'minor-expense', type:'expense', amount:0.3, amount_minor:30, currency:'INR', category:'Food', date:'2026-09-02' },
+    ] });
+    expect(document.querySelector('.net-cashflow-card')).toHaveTextContent('Balanced Cash Flow');
+  });
+
+  it('uses currency minor units so decimal totals produce a balanced status', () => {
+    renderDashboard({ transactions: [
+      { id: 'i', type: 'income', amount: 0.3, category: 'Salary', date: '2026-09-01' },
+      { id: 'e1', type: 'expense', amount: 0.1, category: 'Food', date: '2026-09-02' },
+      { id: 'e2', type: 'expense', amount: 0.2, category: 'Travel', date: '2026-09-03' },
+    ] });
+    expect(document.querySelector('.net-cashflow-card')).toHaveTextContent('Balanced Cash Flow');
+    expect(document.querySelector('.savings-overview-card')).toHaveTextContent('Income equals expenses');
+  });
+
+  it('uses validated all-time cash flow for the card history without opening balances or transfers', () => {
+    renderDashboard({ transactions: [
+      { id: 'a', type: 'income', amount: 1000, category: 'Salary', date: '2026-09-01' },
+      { id: 'b', type: 'expense', amount: 300, category: 'Food', date: '2026-09-02' },
+      { id: 'c', type: 'expense', amount: 500, entry_kind: 'transfer', category: 'Transfer', date: '2026-09-03' },
+      { id: 'd', type: 'income', amount: 200, category: 'Other', date: '2026-09-20' },
+    ] });
+    const card = document.querySelector('.net-cashflow-card');
+    expect(card).toHaveTextContent('+₹700');
+    expect(card).toHaveTextContent('Positive Cash Flow');
+    const points = within(card).getAllByRole('button');
+    expect(points).toHaveLength(2);
+    expect(points[1]).toHaveAttribute('aria-label', expect.stringContaining('700'));
+  });
+
+  it('renders the Financial Distribution Ring inside the Available Balance card and preserves sync metadata', () => {
+    const rows = [
+      { id:'linked-1', account_id:'acc-1', type:'income', amount:100, category:'Salary', date:'2026-09-01' },
+      { id:'linked-2', account_id:'acc-1', type:'expense', amount:25, category:'Food', date:'2026-09-02' },
+    ];
+    const { rerender } = renderDashboard({ transactions: rows, financialDataFetchedAt: new Date('2026-09-15T10:00:00Z').getTime() });
+    const card = document.querySelector('.bento-balance-primary');
+    expect(card.querySelector('.fdr-wrap')).toBeTruthy();
+    expect(card.querySelector('.fdr-value')?.textContent).toBe('75.0%');
+    expect(card.textContent).toContain('Last synced');
+    rerender(<MemoryRouter><ToastProvider><AppContext.Provider value={{ ...mockContextValue, transactions: [...rows, { id:'transfer', type:'expense', entry_kind:'transfer', amount:1, date:'2026-09-03' }] }}><Dashboard /></AppContext.Provider></ToastProvider></MemoryRouter>);
+    expect(document.querySelector('.bento-balance-primary .fdr-wrap')).toBeTruthy();
+    expect(document.querySelector('.bento-balance-primary').textContent).not.toContain('Balance history unavailable');
+  });
+
+  it('does not draw a balance history using present-day exchange rates', () => {
+    renderDashboard({ transactions: [
+      { id:'foreign-1', account_id:'acc-1', type:'income', amount:100, currency:'USD', category:'Salary', date:'2026-09-01' },
+      { id:'foreign-2', account_id:'acc-1', type:'expense', amount:25, currency:'USD', category:'Food', date:'2026-09-02' },
+    ] });
+    expect(document.querySelector('.bento-balance-primary .balance-history')).toBeNull();
+  });
+
   it('SC-8: renders prominent Available Balance hero card right below header', () => {
     renderDashboard();
     const balanceHero = document.querySelector('.dashboard-balance-hero');
     expect(balanceHero).toBeTruthy();
     expect(balanceHero.textContent).toContain('Available Balance');
-    expect(balanceHero.textContent).toContain('Surplus');
+    expect(balanceHero.textContent).toContain('Positive balance');
   });
   it('updates period totals without changing the all-time balance', () => {
     renderDashboard({ transactions: [
@@ -199,7 +267,7 @@ describe('Dashboard Hierarchy & Correctness (Acceptance Criteria SC-1 to SC-6)',
     expect(screen.getByRole('region', { name: /Total Income:.*500/i })).toBeTruthy();
     expect(screen.getByRole('region', { name: /Total Expenses:.*120/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /This Month/i })).toHaveAttribute('aria-pressed', 'true');
-    expect(document.querySelector('.dashboard-balance-hero').textContent).toContain('All-time in:');
+    expect(document.querySelector('.dashboard-balance-hero').textContent).toContain('All-time Income');
     expect(document.querySelector('.dashboard-balance-hero').textContent).toContain('1,500');
   });
 

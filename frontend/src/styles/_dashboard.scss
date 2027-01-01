@@ -1290,7 +1290,7 @@
 }
 
 /* Light Theme Hero Card */
-[data-theme="light"] .bento-dashboard .bento-hero {
+[data-theme="light"] .bento-dashboard .bento-hero:not(.fis-card) {
   background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(14, 165, 233, 0.05) 50%, rgba(255, 255, 255, 0.85) 100%) !important;
   border: 1px solid rgba(16, 185, 129, 0.25) !important;
   border-top: 2px solid rgba(16, 185, 129, 0.6) !important;
@@ -1298,8 +1298,8 @@
 }
 
 /* Dark Theme Hero Card */
-:is([data-theme="dark"], .dark) .bento-dashboard .bento-hero,
-:root:not([data-theme="light"]):not([data-theme="amoled"]) .bento-dashboard .bento-hero {
+:is([data-theme="dark"], .dark) .bento-dashboard .bento-hero:not(.fis-card),
+:root:not([data-theme="light"]):not([data-theme="amoled"]) .bento-dashboard .bento-hero:not(.fis-card) {
   background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(14, 165, 233, 0.08) 50%, rgba(18, 22, 28, 0.85) 100%) !important;
   border: 1px solid rgba(16, 185, 129, 0.35) !important;
   border-top: 2px solid rgba(16, 185, 129, 0.7) !important;
@@ -1307,7 +1307,7 @@
 }
 
 /* AMOLED Theme Hero Card */
-[data-theme="amoled"] .bento-dashboard .bento-hero {
+[data-theme="amoled"] .bento-dashboard .bento-hero:not(.fis-card) {
   background: #050505 !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-top: 2px solid rgba(16, 185, 129, 0.7) !important;

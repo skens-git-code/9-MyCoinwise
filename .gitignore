@@ -50,6 +50,10 @@ pnpm-debug.log*
 # Test coverage & reports
 coverage/
 .nyc_output/
+playwright-report/
+test-results/
+*.lcov
+.eslintcache
 
 # OS metadata & temporary files
 .DS_Store

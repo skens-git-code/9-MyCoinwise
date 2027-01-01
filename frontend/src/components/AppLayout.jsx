@@ -29,7 +29,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import {
   LayoutDashboard, ArrowLeftRight, BarChart3, Target, Activity, Briefcase,
-  Settings, ChevronRight, ChevronDown,
+  Settings, ChevronRight, ChevronDown, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Shield, Pencil,
   Bell, AlertCircle, RefreshCw, LogOut, Sparkles, Calendar as CalendarIcon,
   Menu, X, Zap, Search, Keyboard, User, Users, Sun, Moon, Check,
   HelpCircle, ExternalLink, Languages, Coins, Info, PieChart, Repeat, Landmark, Calculator as CalculatorIcon, ReceiptText,
@@ -43,7 +43,7 @@ import Breadcrumbs from './Breadcrumbs';
 import Footer from './Footer';
 import DOMPurify from 'dompurify';
 import QuantumRuntime from '../services/quantumRuntime';
-import { CoinwiseMark } from './CoinwiseBrand';
+import { CoinwiseMark, MyCoinwiseWordmark } from './CoinwiseBrand';
 import NavigationProgressBar from './NavigationProgressBar';
 import { preloadRoute, getPrefetchHandlers } from '../utils/routePrefetch';
 import { notificationManager } from '../utils/notificationManager';
@@ -63,22 +63,29 @@ const TransactionForm = lazy(() => import('./TransactionForm'));
  * 1. Constants & Configuration
  * ============================== */
 
-// ── Desktop sidebar navigation items ──
+// ── Desktop sidebar navigation items organized into 4 meaningful sections ──
 const NAV_ITEMS = [
-  { to: '/', icon: HomeIcon, labelKey: 'dashboard' },
-  { to: '/transactions', icon: ArrowLeftRight, labelKey: 'transactions' },
-  { to: '/calendar', icon: CalendarIcon, labelKey: 'calendar' },
-  { to: '/analytics', icon: BarChart3, labelKey: 'analytics' },
-  { to: '/calculator', icon: CalculatorIcon, labelKey: 'calculator' },
-  { to: '/tax', icon: ReceiptText, labelKey: 'tax' },
-  { to: '/reports', icon: FileCheck, labelKey: 'reports' },
-  { to: '/accounts', icon: Landmark, labelKey: 'accounts' },
-  { to: '/budgets', icon: PieChart, labelKey: 'budgets' },
-  { to: '/goals', icon: Target, labelKey: 'goals' },
-  { to: '/subscriptions', icon: Repeat, labelKey: 'subscriptions' },
-  { to: '/cashflow', icon: Activity, labelKey: 'cashflow' },
-  { to: '/wealth', icon: Briefcase, labelKey: 'wealth' },
-  { to: '/about', icon: Info, labelKey: 'about' },
+  { to: '/', icon: HomeIcon, labelKey: 'dashboard', section: 'workspace' },
+  { to: '/transactions', icon: ArrowLeftRight, labelKey: 'transactions', section: 'workspace' },
+  { to: '/calendar', icon: CalendarIcon, labelKey: 'calendar', section: 'workspace' },
+  { to: '/accounts', icon: Landmark, labelKey: 'accounts', section: 'management' },
+  { to: '/budgets', icon: PieChart, labelKey: 'budgets', section: 'management' },
+  { to: '/goals', icon: Target, labelKey: 'goals', section: 'management' },
+  { to: '/subscriptions', icon: Repeat, labelKey: 'subscriptions', section: 'management' },
+  { to: '/wealth', icon: Briefcase, labelKey: 'wealth', section: 'management' },
+  { to: '/analytics', icon: BarChart3, labelKey: 'analytics', section: 'intelligence' },
+  { to: '/cashflow', icon: Activity, labelKey: 'cashflow', section: 'intelligence' },
+  { to: '/calculator', icon: CalculatorIcon, labelKey: 'calculator', section: 'intelligence' },
+  { to: '/tax', icon: ReceiptText, labelKey: 'tax', section: 'intelligence' },
+  { to: '/reports', icon: FileCheck, labelKey: 'reports', section: 'intelligence' },
+  { to: '/about', icon: Info, labelKey: 'about', section: 'system' },
+];
+
+const SIDEBAR_SECTIONS = [
+  { id: 'workspace', label: 'Workspace' },
+  { id: 'management', label: 'Financial Management' },
+  { id: 'intelligence', label: 'Financial Intelligence' },
+  { id: 'system', label: 'System' },
 ];
 
 // Mobile dock keeps the high-frequency calendar discoverable; long-term goals
@@ -303,7 +310,7 @@ const useUserDisplay = (user, t) => {
     const isImageAvatar = /^(?:data:image\/|blob:|https?:\/\/|\/(?!\/))/i.test(avatarStr);
 
     // ── Role localization ──
-    const rawRole = sanitizeUserInput(user?.profession || user?.role) || 'Trader';
+    const rawRole = sanitizeUserInput(user?.profession || user?.role) || 'Personal account';
     const lowerRole = rawRole.toLowerCase().trim();
     let localizedRole = rawRole;
     if (lowerRole === 'student') localizedRole = t?.('role_student') || 'Student';
@@ -1067,11 +1074,81 @@ export default function AppLayout({ children }) {
  * ============================== */
 
 // ── Desktop sidebar: brand, user card, nav items, footer ──
+function SidebarAvatar({ userInfo }) {
+  const [failed, setFailed] = useState(false);
+  const rawName = String(userInfo.displayName || '').trim();
+  const initials = rawName
+    ? rawName
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part.charAt(0).toUpperCase())
+        .join('')
+    : 'U';
+  const showImage = Boolean(userInfo.isBase64Avatar && userInfo.avatar && !failed);
+
+  return (
+    <div className="user-avatar" style={{ background: userInfo.avatarColor }}>
+      {showImage ? (
+        <img
+          src={userInfo.avatar}
+          alt=""
+          width={42}
+          height={42}
+          decoding="async"
+          onError={() => setFailed(true)}
+        />
+      ) : userInfo.isBase64Avatar ? (
+        <span className="user-avatar-initials" aria-hidden="true">{initials}</span>
+      ) : (
+        userInfo.avatar
+      )}
+    </div>
+  );
+}
+
 const DesktopSidebar = React.memo(({
   sidebarOpen, onToggle,
   userInfo, t, logout
 }) => {
   const isOpen = sidebarOpen;
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef(null);
+  const profileButtonRef = useRef(null);
+  const menuOpen = isOpen && profileOpen;
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const closeOutside = (event) => {
+      if (!profileRef.current?.contains(event.target)) setProfileOpen(false);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setProfileOpen(false);
+        profileButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [menuOpen]);
+
+  const handleMenuKeyDown = useCallback((event) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    const items = Array.from(profileRef.current?.querySelectorAll('#sidebar-profile-menu [role="menuitem"]') || []);
+    if (!items.length) return;
+    event.preventDefault();
+    const currentIndex = items.indexOf(document.activeElement);
+    let nextIndex = 0;
+    if (event.key === 'ArrowDown') nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % items.length;
+    else if (event.key === 'ArrowUp') nextIndex = currentIndex < 0 ? items.length - 1 : (currentIndex - 1 + items.length) % items.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = items.length - 1;
+    items[nextIndex]?.focus();
+  }, []);
 
   return (
     <aside
@@ -1084,25 +1161,23 @@ const DesktopSidebar = React.memo(({
       <div className="island-brand">
         <motion.div
           className="brand-icon"
-          onClick={!sidebarOpen ? onToggle : undefined}
-          style={{ cursor: !sidebarOpen ? 'pointer' : 'default' }}
-          title={!sidebarOpen ? (t?.('expand_sidebar') || 'Expand sidebar') : undefined}
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.96 }}
         >
           <CoinwiseMark size={20} />
         </motion.div>
-        <AnimatePresence>
+        <AnimatePresence initial={false}>
           {isOpen && (
-            <motion.span
-              className="brand-name"
+            <motion.div
+              className="sidebar-brand-copy"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              style={{ overflow: 'visible', whiteSpace: 'nowrap', display: 'inline-block' }}
+              transition={{ duration: 0.16 }}
             >
-              MyCoinwise
-            </motion.span>
+              <MyCoinwiseWordmark className="brand-name" />
+              <span className="sidebar-brand-subtitle">Personal finance</span>
+            </motion.div>
           )}
         </AnimatePresence>
         <button
@@ -1118,85 +1193,176 @@ const DesktopSidebar = React.memo(({
             ? (t?.('collapse_sidebar') || 'Collapse sidebar')
             : (t?.('expand_sidebar') || 'Expand sidebar')}
         >
-          <motion.span animate={{ rotate: isOpen ? 180 : 0 }}>
-            <ChevronRight size={14} />
-          </motion.span>
+          {isOpen ? (
+            <PanelLeftClose size={15} strokeWidth={1.9} aria-hidden="true" />
+          ) : (
+            <PanelLeftOpen size={15} strokeWidth={1.9} aria-hidden="true" />
+          )}
         </button>
       </div>
 
-      {/* ── User card ── */}
-      <div className="island-user dropdown-container">
-        <div className="user-trigger">
-          <div className="user-avatar-wrapper">
-            <div className="ambient-glow" style={{ background: userInfo.avatarColor }} />
-            <div className="user-avatar" style={{ background: userInfo.avatarColor }}>
-              {userInfo.isBase64Avatar ? (
-                <img src={userInfo.avatar} alt="" />
-              ) : (
-                userInfo.avatar
-              )}
+      {/* ── User card (Liquid Glass Full-Name Profile Badge) ── */}
+      <div className="island-user dropdown-container" ref={profileRef}>
+        <button
+          type="button"
+          ref={profileButtonRef}
+          className={`user-trigger${isOpen ? ' is-expanded' : ''}${menuOpen ? ' is-open' : ''}`}
+          aria-label={menuOpen ? `Close profile menu for ${userInfo.displayName}` : `Open profile menu for ${userInfo.displayName}`}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          aria-controls="sidebar-profile-menu"
+          title={userInfo.displayName ? `${userInfo.displayName}${userInfo.role ? ` — ${userInfo.role}` : ''}` : undefined}
+          onClick={() => {
+            if (!isOpen) {
+              onToggle();
+              setProfileOpen(true);
+            } else {
+              setProfileOpen((open) => !open);
+            }
+          }}
+        >
+          <div className="user-trigger-main">
+            <div className="user-avatar-wrapper">
+              <div className="ambient-glow" style={{ background: userInfo.avatarColor }} aria-hidden="true" />
+              <SidebarAvatar key={userInfo.avatar} userInfo={userInfo} />
+              <span className="u-status-dot" aria-hidden="true" />
             </div>
-          </div>
-          <AnimatePresence>
+            <AnimatePresence initial={false}>
+              {isOpen && (
+                <motion.div
+                  className="user-info"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.14 }}
+                >
+                  <p className="u-name" title={userInfo.displayName}>{userInfo.displayName}</p>
+                  {userInfo.role && (
+                    <p className="u-role" title={userInfo.role}>
+                      <Briefcase size={12} strokeWidth={1.9} aria-hidden="true" />
+                      <span>{userInfo.role}</span>
+                    </p>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
             {isOpen && (
-              <motion.div
-                className="user-info"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-              >
-                <p className="u-name" title={userInfo.displayName}>{userInfo.displayName}</p>
-                <p className="u-role">{userInfo.role}</p>
-              </motion.div>
+              <span className={`sidebar-profile-chevron-wrap${menuOpen ? ' is-open' : ''}`} aria-hidden="true">
+                <ChevronsUpDown className="sidebar-profile-chevron" size={14} strokeWidth={2} />
+              </span>
             )}
-          </AnimatePresence>
-        </div>
+          </div>
+          {isOpen && (
+            <div className="user-workspace-footer" aria-hidden="true">
+              <span className="uwf-line" />
+              <span className="uwf-label">
+                <User size={12} strokeWidth={1.8} />
+                <span>Personal workspace</span>
+              </span>
+            </div>
+          )}
+        </button>
+        <AnimatePresence>
+          {menuOpen && (
+            <motion.div
+              id="sidebar-profile-menu"
+              className="sidebar-profile-menu"
+              role="menu"
+              aria-label="Profile actions"
+              onKeyDown={handleMenuKeyDown}
+              initial={{ opacity: 0, y: -6, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.98 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <NavLink role="menuitem" to="/settings?tab=profile" onClick={() => setProfileOpen(false)}>
+                <User size={15} strokeWidth={1.9} aria-hidden="true" />
+                <span>View Profile</span>
+              </NavLink>
+              <NavLink role="menuitem" to="/settings?tab=profile&edit=1" onClick={() => setProfileOpen(false)}>
+                <Pencil size={15} strokeWidth={1.9} aria-hidden="true" />
+                <span>Edit Profile</span>
+              </NavLink>
+              <NavLink role="menuitem" to="/settings?tab=security" onClick={() => setProfileOpen(false)}>
+                <Shield size={15} strokeWidth={1.9} aria-hidden="true" />
+                <span>Account Settings</span>
+              </NavLink>
+              <NavLink role="menuitem" to="/settings?tab=preferences" onClick={() => setProfileOpen(false)}>
+                <SlidersHorizontal size={15} strokeWidth={1.9} aria-hidden="true" />
+                <span>Appearance Preferences</span>
+              </NavLink>
+              <div className="spm-divider" role="separator" />
+              <button
+                type="button"
+                role="menuitem"
+                className="spm-item--danger"
+                onClick={() => { setProfileOpen(false); logout(); }}
+              >
+                <LogOut size={15} strokeWidth={1.9} aria-hidden="true" />
+                <span>Log Out</span>
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      {/* ── Primary navigation ── */}
+      {/* ── Primary navigation (grouped into 4 semantic sections) ── */}
       <nav className="island-nav" aria-label="Primary navigation">
-        {NAV_ITEMS.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.to === '/'}
-            onMouseEnter={() => preloadRoute(item.to)}
-            onFocus={() => preloadRoute(item.to)}
-            className={({ isActive }) => `inav-item ${isActive ? 'active' : ''}`}
-            title={!isOpen ? t?.(item.labelKey) : undefined}
-          >
-            {({ isActive }) => (
-              <>
-                <item.icon size={20} className={`inav-icon nav-icon-${item.labelKey}`} />
-                <AnimatePresence>
-                  {isOpen && (
-                    <motion.span
-                      className="inav-label"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                    >
-                      {t?.(item.labelKey) || (item.labelKey === 'reports' ? 'Reports' : (PAGE_TITLE_FALLBACKS[item.labelKey] || item.labelKey))}
-                    </motion.span>
+        {SIDEBAR_SECTIONS.map((section, sectionIdx) => {
+          const items = NAV_ITEMS.filter((item) => item.section === section.id);
+          if (items.length === 0) return null;
+          return (
+            <div className="inav-section" key={section.id} role="group" aria-label={section.label}>
+              {isOpen ? (
+                <div className="inav-section-title">{section.label}</div>
+              ) : (
+                sectionIdx > 0 && <div className="inav-section-divider" aria-hidden="true" />
+              )}
+              {items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.to === '/'}
+                  onMouseEnter={() => preloadRoute(item.to)}
+                  onFocus={() => preloadRoute(item.to)}
+                  className={({ isActive }) => `inav-item ${isActive ? 'active' : ''}`}
+                  title={!isOpen ? (t?.(item.labelKey) || PAGE_TITLE_FALLBACKS[item.labelKey] || item.labelKey) : undefined}
+                >
+                  {({ isActive }) => (
+                    <>
+                      <item.icon size={18} strokeWidth={1.9} className={`inav-icon nav-icon-${item.labelKey}`} />
+                      <AnimatePresence>
+                        {isOpen && (
+                          <motion.span
+                            className="inav-label"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.14 }}
+                          >
+                            {t?.(item.labelKey) || (item.labelKey === 'reports' ? 'Reports' : (PAGE_TITLE_FALLBACKS[item.labelKey] || item.labelKey))}
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+                      {isActive && (
+                        <motion.div
+                          className="inav-active-pill"
+                          layoutId="islandActive"
+                          transition={{
+                            type: 'spring',
+                            stiffness: 380,
+                            damping: 30,
+                            layout: { duration: ANIMATION_DURATIONS.fast }
+                          }}
+                        />
+                      )}
+                    </>
                   )}
-                </AnimatePresence>
-                {isActive && (
-                  <motion.div
-                    className="inav-active-pill"
-                    layoutId="islandActive"
-                    transition={{
-                      type: 'spring',
-                      stiffness: 300,
-                      damping: 25,
-                      layout: { duration: ANIMATION_DURATIONS.fast }
-                    }}
-                  />
-                )}
-              </>
-            )}
-          </NavLink>
-        ))}
+                </NavLink>
+              ))}
+            </div>
+          );
+        })}
       </nav>
 
       {/* ── Footer: settings and logout ── */}
@@ -1413,10 +1579,7 @@ const Header = React.memo(({
             {...getPrefetchHandlers('/')}
           >
             <BrandLogo size={22} className="brand-logo-svg" />
-            <span className="brand-wordmark" aria-hidden="true">
-              <span className="brand-wordmark-my">My</span>
-              <span className="brand-wordmark-core">Coinwise</span>
-            </span>
+            <MyCoinwiseWordmark className="brand-wordmark" aria-hidden="true" />
           </NavLink>
         </div>
 
@@ -2228,22 +2391,17 @@ const MobileDrawer = React.memo(({
         {/* ── Electric Lime User & Balance Hero Card ── */}
         <NavLink to="/settings" className="drawer-user-card bento-lime-profile" onClick={onClose}>
           <div className="blp-top">
-            <div className="user-avatar">
-              {userInfo.isBase64Avatar ? (
-                <img
-                  src={userInfo.avatar}
-                  alt=""
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
-                />
-              ) : (
-                userInfo.avatar
-              )}
-            </div>
+            <SidebarAvatar key={userInfo.avatar} userInfo={userInfo} />
             <div className="user-info">
-              <p className="u-name">{userInfo.displayName}</p>
-              <span className="u-role">{userInfo.role || (t?.('role_trader') || 'Trader')}</span>
+              <p className="u-name" title={userInfo.displayName}>{userInfo.displayName}</p>
+              <span className="u-role">
+                <Briefcase size={12} strokeWidth={1.9} aria-hidden="true" />
+                <span>{userInfo.role || (t?.('role_trader') || 'Trader')}</span>
+              </span>
             </div>
-            <ChevronRight size={18} className="blp-chevron" aria-hidden="true" />
+            <span className="blp-chevron-wrap" aria-hidden="true">
+              <ChevronRight size={15} strokeWidth={2.2} className="blp-chevron" />
+            </span>
           </div>
           <div className="blp-balance-row">
             <span className="blp-balance-label">{t?.('available_balance') || 'Available balance'}</span>

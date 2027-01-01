@@ -163,4 +163,21 @@ export const CoinwiseLogo = ({
   );
 };
 
+/**
+ * Reusable Electric Lime + Emerald Brand Wordmark
+ * - "My": near-black in Light mode, pure white in OLED Dark mode
+ * - "Coinwise": exact theme-aware gradient defined via CSS tokens in _adaptive-design-system.scss
+ */
+export const MyCoinwiseWordmark = ({
+  className = '',
+  as: Tag = 'span',
+  style = {},
+  ...props
+}) => (
+  <Tag className={`mcw-wordmark ${className}`.trim()} style={style} {...props}>
+    <span className="mcw-wordmark-my">My</span>
+    <span className="mcw-wordmark-coinwise">Coinwise</span>
+  </Tag>
+);
+
 export default CoinwiseLogo;
