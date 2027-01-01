@@ -45,7 +45,6 @@ export default defineConfig(({ mode }) => {
           drop_debugger: isProd,
           passes: 2,
           pure_getters: true,
-          unsafe_math: true,
         },
         mangle: {
           safari10: true,

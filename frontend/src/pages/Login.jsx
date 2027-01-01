@@ -68,7 +68,7 @@ const RATE_LIMIT_DEFAULT_SECONDS = 60;
 
 // [FIX 1] Hard timeout on the login request. 30s is enough for a cold
 // Render start; anything beyond that means the connection is dead.
-const LOGIN_TIMEOUT_MS = 30_000;
+const LOGIN_TIMEOUT_MS = 50_000;
 
 // [FIX 5] How long the "connecting" indicator is allowed to sit before we
 // admit the server is slow.
@@ -502,7 +502,7 @@ function LoginForm() {
       const trimmedEmail = effectiveEmail.toLowerCase();
       const loginAbort = typeof AbortController !== 'undefined' ? new AbortController() : null;
 
-      // [FIX 1] Wrap api.login in a hard 30s timeout with cancellation support
+      // Bound the login request and cancel it when the deadline is reached.
       // to bound sleeping cold starts.
       const { token, user: loggedUser } = await withTimeout(
         api.login({
@@ -535,7 +535,7 @@ function LoginForm() {
         setError(
           tr(
             'server_starting',
-            'The server is starting up. This can take up to a minute on the first request — please try again in a moment.'
+            'Sign-in timed out. Check your connection and try again. The server may be temporarily unavailable.'
           )
         );
         // Kick off a safe background warm-up without throwing if healthCheck is unavailable.
@@ -903,7 +903,7 @@ function LoginForm() {
                     {/* [FIX 8] Slow hint appears only after SLOW_LOGIN_HINT_MS */}
                     {slowLoginHint && (
                       <span role="status" aria-live="polite" style={{ fontSize: '0.75em', opacity: 0.75, marginLeft: 6 }}>
-                        ({tr('waking_server', 'waking server, up to 30s')})
+                        ({tr('sign_in_taking_longer', 'taking longer than usual')})
                       </span>
                     )}
                   </span>

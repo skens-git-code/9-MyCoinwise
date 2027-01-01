@@ -69,6 +69,31 @@ async function main() {
   let h;
   try {
     h = await harness.start();
+    const topology = await h.mongoose.connection.db.admin().command({ hello: 1 });
+    const supportsTransactions = Boolean(topology.setName || topology.msg === 'isdbgrid');
+
+    await test('logout immediately revokes a previously authenticated session', async () => {
+      const user = await h.createUser();
+      const token = await h.tokenFor(user.id);
+      assert.strictEqual((await h.get('/api/auth/me', { token })).status, 200);
+      assert.strictEqual((await h.post('/api/auth/logout', {}, { token })).status, 200);
+      assert.strictEqual((await h.get('/api/auth/me', { token })).status, 401);
+    });
+
+    await test('a recently deleted session cannot be recreated by its token', async () => {
+      const user = await h.createUser();
+      assert.strictEqual((await h.get('/api/auth/me', { token: user.token })).status, 200);
+      await h.Session.deleteMany({ user_id: user.id });
+      assert.strictEqual((await h.get('/api/auth/me', { token: user.token })).status, 401);
+      assert.strictEqual(await h.Session.countDocuments({ user_id: user.id }), 0);
+    });
+
+    await test('disabling an account invalidates an existing session immediately', async () => {
+      const user = await h.createUser();
+      assert.strictEqual((await h.get('/api/auth/me', { token: user.token })).status, 200);
+      await h.User.updateOne({ _id: user.id }, { $set: { is_active: false } });
+      assert.strictEqual((await h.get('/api/auth/me', { token: user.token })).status, 401);
+    });
 
     // ── P1-03: NoSQL sanitization, live through the mounted middleware ───────
     // The harness passes ENABLE_DIAGNOSTIC_ECHO through to the child server.
@@ -481,6 +506,22 @@ async function main() {
       assert.strictEqual(dedupeTransactions([{ type: 'income', amount: 5 }]).length, 1, 'a row without a date must survive dedupe');
     });
 
+    await test('failed backup restore rolls back prior records', async () => {
+      const owner = await h.createUser();
+      const other = await h.createUser();
+      const Transaction = require('../models/Transaction');
+      const fields = { type: 'income', category: 'Salary', amount: 100, currency: 'USD', date: new Date() };
+      const original = await Transaction.create({ ...fields, user_id: owner.id });
+      const collision = await Transaction.create({ ...fields, user_id: other.id });
+      const response = await h.post(`/api/users/${owner.id}/import`, {
+        version: 5,
+        transactions: [{ ...fields, _id: String(collision._id) }],
+      }, { token: owner.token });
+      assert.ok(response.status >= 400, `restore unexpectedly succeeded: ${response.status}`);
+      assert.ok(await Transaction.exists({ _id: original._id, user_id: owner.id }), 'original transaction must survive failed restore');
+      assert.ok(await Transaction.exists({ _id: collision._id, user_id: other.id }), 'another user’s transaction must remain intact');
+    });
+
     // ── P3-03: import must use the canonical balance helper ────────────────
     await test('P3-03: import persists the CANONICAL balance, not a naive income-minus-expense sum', async () => {
       const user = await h.createUser();
@@ -516,6 +557,10 @@ async function main() {
       };
 
       const res = await h.post(`/api/users/${user.id}/import`, backup, { token: user.token });
+      if (!supportsTransactions) {
+        assert.strictEqual(res.status, 503, 'standalone MongoDB must reject non-atomic restore');
+        return;
+      }
       assert.ok([200, 201].includes(res.status), `import failed: ${res.status} ${res.raw}`);
 
       // The canonical helper dedupes (so the pair counts once) and excludes

@@ -103,7 +103,8 @@ describe('PDF Export Engine v2 Audit Tests', () => {
   it('filters out absurd or invalid dates in formatDateLatin and isValidTransactionDate', async () => {
     const { formatDateLatin, isValidTransactionDate } = await import('../services/pdfExport');
     expect(formatDateLatin('2926-11-03')).toBe('—');
-    expect(formatDateLatin('2028-11-02')).toBe('—');
+    expect(formatDateLatin(`${new Date().getFullYear() + 2}-11-02`)).toBe('—');
+    expect(formatDateLatin('2025-02-30')).toBe('—');
     expect(formatDateLatin('1996-11-03')).toBe('—');
     expect(formatDateLatin('1800-01-01')).toBe('—');
     expect(formatDateLatin(null)).toBe('—');
@@ -112,6 +113,7 @@ describe('PDF Export Engine v2 Audit Tests', () => {
 
     expect(isValidTransactionDate('1996-11-03')).toBe(false);
     expect(isValidTransactionDate('2926-11-03')).toBe(false);
+    expect(isValidTransactionDate('2025-02-30')).toBe(false);
     expect(isValidTransactionDate(null)).toBe(false);
     expect(isValidTransactionDate('2025-01-01')).toBe(true);
   });

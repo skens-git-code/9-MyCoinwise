@@ -276,7 +276,13 @@ export function isValidTransactionDate(input) {
   let year;
   if (typeof input === 'string') {
     const m = input.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (m) year = +m[1];
+    if (m) {
+      year = +m[1];
+      const month = +m[2];
+      const day = +m[3];
+      const date = new Date(year, month - 1, day);
+      if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return false;
+    }
   }
   if (!year) {
     const d = input instanceof Date ? input : new Date(input);
@@ -305,10 +311,11 @@ export function formatDateLatin(input) {
         return '—';
       }
       const d = new Date(year, +m[2] - 1, +m[3]);
-      if (!Number.isNaN(d.getTime())) {
+      if (d.getFullYear() === year && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3]) {
         const day = String(d.getDate()).padStart(2, '0');
         return `${day} ${EN_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
       }
+      return '—';
     }
   }
   const d = input instanceof Date ? input : new Date(input);

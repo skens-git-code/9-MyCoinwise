@@ -114,7 +114,6 @@ export default function OnboardingTour({ isOpen, onClose }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          aria-hidden="true"
           style={{
             zIndex: 'var(--z-onboarding, 1100)',
             position: 'fixed',

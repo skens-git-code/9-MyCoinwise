@@ -337,18 +337,20 @@ const validateTransactionPayload = (payload) => {
  * Balance Sync
  * ————————————————————————————————————— */
 
-const getTransactionBalance = async (userId) => {
+const getTransactionBalance = async (userId, { session } = {}) => {
   if (!mongoose.isValidObjectId(userId)) return 0;
-  const [user, transactions, accounts] = await Promise.all([
-    User.findById(userId).select('currency').lean(),
-    Transaction.find({
+  const userQuery = User.findById(userId).select('currency').lean();
+  const transactionQuery = Transaction.find({
       user_id: new mongoose.Types.ObjectId(String(userId)),
       is_deleted: { $ne: true },
     })
       .select('type amount currency account_id date import_fingerprint recurrence_instance_key category merchant note')
-      .lean(),
-    Account.find({ user_id: userId }).select('_id currency').lean(),
-  ]);
+      .lean();
+  const accountQuery = Account.find({ user_id: userId }).select('_id currency').lean();
+  // MongoDB transactions do not support parallel operations on one session.
+  const [user, transactions, accounts] = session
+    ? [await userQuery.session(session), await transactionQuery.session(session), await accountQuery.session(session)]
+    : await Promise.all([userQuery, transactionQuery, accountQuery]);
   const displayCurrency = normalizeCurrency(user?.currency);
   const accountCurrencies = new Map(
     (accounts || []).map((account) => [String(account._id), normalizeCurrency(account.currency, displayCurrency)])
@@ -409,9 +411,9 @@ const adjustUserBalanceIncrementally = async (userId, signedDelta, txnDate = nul
 };
 
 // ── Recalculate and persist the user's cached balance (Reconciliation) ──
-const syncUserBalance = async (userId) => {
-  const balance = await getTransactionBalance(userId);
-  await User.findByIdAndUpdate(userId, { $set: { balance } });
+const syncUserBalance = async (userId, { session } = {}) => {
+  const balance = await getTransactionBalance(userId, { session });
+  await User.findByIdAndUpdate(userId, { $set: { balance } }, session ? { session } : {});
   return balance;
 };
 
@@ -1103,7 +1105,12 @@ router.get('/:userId', checkOwnership('userId'), async (req, res) => {
         }
       }
 
-      return res.json(dedupeTransactions(transactions, { excludeFuture: false }));
+      const items = dedupeTransactions(transactions, { excludeFuture: false });
+      if (req.query.include_total === 'true') {
+        const total = await Transaction.countDocuments({ user_id: req.params.userId, is_deleted: { $ne: true } });
+        return res.json({ items, total });
+      }
+      return res.json(items);
     } catch (error) {
       logger.error('[Transactions] legacy list error:', error);
       return res.status(500).json({ error: 'Unable to load transactions.' });

@@ -203,6 +203,7 @@ export default function CookieBanner() {
   const handleDismiss = useCallback(() => {
     // Dismisses banner for the current browser session without granting consent
     setIsDismissed(true);
+    window.dispatchEvent(new Event('cookie-notice-dismissed'));
   }, []);
 
   // Only display the banner on first visit when consent is undecided and not dismissed
@@ -276,7 +277,7 @@ export default function CookieBanner() {
                 margin: '0 0 14px',
               }}
             >
-              We use cookies to maintain your active session, preserve settings, and ensure bank-grade security. Financial records are always encrypted.
+              We use essential storage for your session and settings. Optional analytics are enabled only with your consent.
             </p>
 
             {/* Actions Row */}

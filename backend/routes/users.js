@@ -1351,27 +1351,12 @@ router.post(
       // value was persisted. `syncUserBalance` lives on the transactions router,
       // so require it lazily to avoid a module-load cycle.
       const { syncUserBalance } = require('./transactions');
-      await syncUserBalance(userObjectId);
+      await syncUserBalance(userObjectId, options);
     };
 
     try {
-      try {
-        // ── Preferred path: transactional restore ──
-        session = await mongoose.startSession();
-        session.startTransaction();
-        await restore({ session });
-        await session.commitTransaction();
-      } catch (transactionError) {
-        // Non-replica-set deployment — retry without a transaction.
-        // Note: if the non-transactional restore fails partway through,
-        // partial data loss is possible. Document this limitation.
-        if (session) await session.abortTransaction().catch(() => {});
-        logger.warn('[Users] Falling back to non-transactional restore', {
-          userId: req.params.userId,
-          reason: transactionError.message,
-        });
-        await restore();
-      }
+      session = await mongoose.startSession();
+      await session.withTransaction(() => restore({ session }));
 
       auditLogger.info('Backup restored', {
         userId: String(req.userId),
@@ -1383,6 +1368,9 @@ router.post(
       return res.json({ success: true, message: 'Backup restored successfully.' });
     } catch (error) {
       logger.error('[Users] import error:', error);
+      if (error?.code === 20 || /Transaction numbers are only allowed/i.test(error?.message || '')) {
+        return res.status(503).json({ message: 'Backup restore requires a MongoDB replica set or sharded cluster. No data was changed.' });
+      }
       return res
         .status(400)
         .json({ message: error.message || 'Backup could not be restored.' });
