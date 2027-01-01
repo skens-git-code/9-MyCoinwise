@@ -4,10 +4,15 @@
    the compact-dashboard breakpoint. */
 @media (max-width: 1024px) {
   .mobile-bottom-dock .dock-item .dock-icon { color: var(--finance-muted) !important; stroke: currentColor !important; }
+  .mobile-bottom-dock .dock-item .dock-label { color: var(--finance-muted) !important; }
   .mobile-bottom-dock .dock-item.active .dock-icon,
-  .mobile-bottom-dock .dock-item.active .dock-label { color: var(--finance-retained) !important; }
-  .mobile-bottom-dock .dock-active-dot { background: var(--finance-retained-tint) !important; box-shadow: inset 0 0 0 1px var(--finance-border) !important; }
-  .mobile-bottom-dock .dock-item:focus-visible { outline: 2px solid var(--finance-retained); outline-offset: -2px; }
+  .mobile-bottom-dock .dock-item.active .dock-label { color: var(--finance-nav-active) !important; }
+  .mobile-bottom-dock .dock-active-dot {
+    background: var(--finance-nav-active-tint) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .mobile-bottom-dock .dock-item:focus-visible { outline: 2px solid var(--finance-nav-active); outline-offset: -3px; border-radius: 12px; }
 }
 
 @media (max-width: 767px) {
@@ -42,9 +47,18 @@
     white-space: nowrap !important;
   }
 
-  .portfolio-header .nav-container .nav-brand-group .mobile-header-title { font-size: 20px !important; font-weight: 600 !important; }
+  .portfolio-header .nav-container .nav-brand-group .mobile-header-title { font-size: 20px !important; font-weight: 700 !important; letter-spacing: -0.025em; color: var(--finance-text) !important; }
   [data-theme='amoled'] .portfolio-header .nav-container,
-  [data-theme='dark'] .portfolio-header .nav-container { background: #0f1218 !important; border-color: #29313c !important; }
+  [data-theme='dark'] .portfolio-header .nav-container {
+    background: #050507 !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 24px rgba(0, 0, 0, 0.85) !important;
+  }
+  [data-theme='amoled'] .mobile-bottom-dock,
+  [data-theme='dark'] .mobile-bottom-dock {
+    background: #000000 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
+  }
 
   .portfolio-header .nav-actions {
     flex: 0 0 auto !important;
@@ -102,13 +116,15 @@
     letter-spacing: 0 !important;
   }
 
-  .mobile-bottom-dock .dock-item .dock-icon { color: var(--text-secondary) !important; stroke: currentColor !important; }
-  .mobile-bottom-dock .dock-item.active .dock-icon { color: var(--brand-primary) !important; }
+  .mobile-bottom-dock .dock-item .dock-icon { color: var(--finance-muted) !important; stroke: currentColor !important; }
+  .mobile-bottom-dock .dock-item .dock-label { color: var(--finance-muted) !important; }
+  .mobile-bottom-dock .dock-item.active .dock-icon,
+  .mobile-bottom-dock .dock-item.active .dock-label { color: var(--finance-nav-active) !important; }
 
   .mobile-bottom-dock .dock-item:focus-visible,
   .portfolio-header .nav-actions button:focus-visible {
-    outline: 2px solid var(--brand-primary);
-    outline-offset: -2px;
+    outline: 2px solid var(--finance-nav-active);
+    outline-offset: -3px;
   }
 
   .mobile-bottom-dock .dock-label {

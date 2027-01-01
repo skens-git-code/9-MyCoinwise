@@ -33,7 +33,7 @@ import {
   FileText, Trash2, Loader, Key, Shield, Eye, Mail, Check,
   Lock, LogOut, RefreshCw, AlertTriangle, EyeOff, Search,
   Monitor, Calendar, Activity, Upload, Clock, Cookie, FileCheck, ArrowRight,
-  Landmark, CreditCard, Link, ChevronDown,
+  Landmark, CreditCard, Link, ChevronDown, X,
 } from 'lucide-react';
 import { useAppState, useAppActions } from '../contexts/AppContext';
 import { CURRENCIES, AVATAR_COLORS, api } from '../services/api';
@@ -1226,28 +1226,19 @@ const SessionManagement = ({ userId, showMessage }) => {
           return (
             <div
               key={sid}
-              style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                padding: 12, background: 'var(--glass-2)', borderRadius: 12,
-                flexWrap: 'wrap', gap: 12,
-              }}
+              className="settings-session-card"
             >
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Smartphone size={16} aria-hidden />
                   <strong>{session.device || 'Unknown Device'}</strong>
                   {session.isCurrent && (
-                    <span
-                      style={{
-                        fontSize: '0.7rem', background: '#10b981', color: 'white',
-                        padding: '2px 8px', borderRadius: 12,
-                      }}
-                    >
+                    <span className="settings-current-pill">
                       Current
                     </span>
                   )}
                 </div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4 }}>
+                <div style={{ fontSize: '0.78rem', color: 'var(--finance-muted)', marginTop: 4 }}>
                   Location: {session.location || 'Unknown'} · Last active:{' '}
                   {new Date(session.lastActive).toLocaleString()}
                 </div>
@@ -1257,7 +1248,7 @@ const SessionManagement = ({ userId, showMessage }) => {
                   type="button"
                   className="btn-secondary"
                   onClick={() => revokeSession(sid)}
-                  style={{ padding: '6px 12px' }}
+                  style={{ padding: '8px 14px' }}
                   aria-label={`Revoke session on ${session.device || 'unknown device'}`}
                 >
                   Revoke
@@ -1910,36 +1901,33 @@ const LanguageTab = React.memo(({ lang, setLanguage, showMessage, t, user, USER_
       </div>
 
       {/* ── Language option buttons ── */}
-      <div className="idp-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {Object.entries(LANGUAGES || {}).map(([code, info]) => (
-          <motion.button
-            key={code}
-            type="button"
-            onClick={() => {
-              setLanguage(code);
-              const targetId = USER_ID || user?._id || user?.id;
-              if (targetId) {
-                api.updateSettings(targetId, { language: code }).catch(console.error);
-              }
-              showMessage('success', t?.('language_updated') || 'Language updated successfully');
-            }}
-            whileHover={hoverAnim}
-            aria-pressed={lang === code}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 14, padding: '16px 20px',
-              borderRadius: 16,
-              border: lang === code ? '2px solid var(--brand-primary)' : '1px solid var(--glass-border)',
-              background: lang === code ? 'rgba(var(--brand-primary-rgb), 0.08)' : 'var(--surface-1)',
-              cursor: 'pointer', color: 'var(--text-primary)',
-              fontWeight: lang === code ? 800 : 600, transition: 'all 0.2s',
-              boxShadow: lang === code ? '0 8px 24px rgba(var(--brand-primary-rgb), 0.15)' : 'none',
-            }}
-          >
-            <span style={{ fontSize: '1.5rem' }} aria-hidden>{info.flag || '🌐'}</span>
-            <span style={{ flex: 1, textAlign: 'left', fontSize: '1.05rem' }}>{info.name}</span>
-            {lang === code && <CheckCircle size={20} color="var(--brand-primary)" aria-hidden />}
-          </motion.button>
-        ))}
+      <div className="idp-body">
+        <div className="settings-language-grid">
+          {Object.entries(LANGUAGES || {}).map(([code, info]) => {
+            const isSelected = lang === code;
+            return (
+              <motion.button
+                key={code}
+                type="button"
+                className={`settings-language-card ${isSelected ? 'is-selected' : ''}`}
+                onClick={() => {
+                  setLanguage(code);
+                  const targetId = USER_ID || user?._id || user?.id;
+                  if (targetId) {
+                    api.updateSettings(targetId, { language: code }).catch(console.error);
+                  }
+                  showMessage('success', t?.('language_updated') || 'Language updated successfully');
+                }}
+                whileHover={hoverAnim}
+                aria-pressed={isSelected}
+              >
+                <span className="slc-flag" aria-hidden>{info.flag || '🌐'}</span>
+                <span className="slc-name">{info.name}</span>
+                {isSelected && <CheckCircle size={20} color="var(--finance-nav-active)" aria-hidden />}
+              </motion.button>
+            );
+          })}
+        </div>
       </div>
     </>
   );
@@ -1951,74 +1939,75 @@ LanguageTab.displayName = 'LanguageTab';
  * ============================================================ */
 const AppearanceTab = React.memo(({ theme, handleThemeChange }) => {
   const prefersReducedMotion = useReducedMotion();
-  const hoverAnim = prefersReducedMotion ? undefined : { scale: 1.05, y: -4 };
-  const tapAnim = prefersReducedMotion ? undefined : { scale: 0.95 };
+  const tapAnim = prefersReducedMotion ? undefined : { scale: 0.98 };
 
   // ── Available theme options ──
   const themes = [
-    { id: 'light', label: 'Light', icon: <Sun size={18} />, bg: '#e8f7ed', accent: '#059669', sub: 'Clean Light' },
-    { id: 'amoled', label: 'AMOLED', icon: <Moon size={18} />, bg: '#000000', accent: '#34d399', sub: 'True Black' },
-    { id: 'auto', label: 'Auto', icon: <Monitor size={18} />, bg: 'var(--glass-2)', accent: '#8b5cf6', sub: 'Follow System' },
+    { id: 'light', label: 'Light', icon: <Sun size={18} />, previewClass: 'preview-light', sub: 'Crisp Daylight' },
+    { id: 'amoled', label: 'AMOLED', icon: <Moon size={18} />, previewClass: 'preview-amoled', sub: 'Pure #000000' },
+    { id: 'auto', label: 'Auto', icon: <Monitor size={18} />, previewClass: 'preview-auto', sub: 'Match System' },
   ];
 
   return (
     <>
       {/* ── Header ── */}
-      <div className="idp-header" style={{ alignItems: 'flex-start', textAlign: 'left', marginBottom: 30 }}>
+      <div className="idp-header">
         <div
           className="idp-hero-icon"
           style={{
-            width: 64, height: 64, marginBottom: 16,
-            background: 'rgba(236,72,153,0.1)', color: '#ec4899',
-            border: '1px solid rgba(236,72,153,0.3)',
+            background: 'var(--finance-category-tint)',
+            color: 'var(--finance-category)',
           }}
           aria-hidden
         >
-          <Palette size={28} />
+          <Palette size={26} />
         </div>
-        <h3 style={{ fontSize: '2rem', margin: '0 0 8px', fontFamily: 'var(--font-head)', fontWeight: 800 }}>Appearance</h3>
-        <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Choose a theme that fits your vibe.</p>
+        <h3>Appearance</h3>
+        <p>Choose a surface theme across your entire workspace.</p>
       </div>
 
-      {/* ── Theme preview buttons ── */}
-      <div
-        className="idp-body"
-        style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 16, padding: '30px 20px' }}
-      >
-        {themes.map((opt) => (
-          <motion.button
-            key={opt.id}
-            type="button"
-            whileHover={hoverAnim}
-            whileTap={tapAnim}
-            onClick={() => handleThemeChange(opt.id)}
-            aria-pressed={theme === opt.id}
-            style={{
-              padding: '24px 16px', borderRadius: 20,
-              border: theme === opt.id ? `2px solid ${opt.accent}` : '1px solid var(--glass-border)',
-              background: opt.bg, cursor: 'pointer',
-              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10,
-              transition: 'all 0.25s',
-              boxShadow: theme === opt.id ? `0 12px 32px ${opt.accent}44, inset 0 0 20px ${opt.accent}22` : 'var(--shadow-sm)',
-              position: 'relative',
-            }}
-          >
-            <span style={{ fontSize: '2.4rem', filter: theme === opt.id ? `drop-shadow(0 0 16px ${opt.accent})` : 'none' }} aria-hidden>
-              {opt.icon}
-            </span>
-            <span style={{ color: opt.accent, fontWeight: 800, fontSize: '1.1rem', fontFamily: 'var(--font-head)' }}>
-              {opt.label}
-            </span>
-            <span style={{ color: opt.accent, opacity: 0.7, fontSize: '0.8rem', fontWeight: 600 }}>{opt.sub}</span>
-
-            {/* ── Active checkmark ── */}
-            {theme === opt.id && (
-              <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} style={{ position: 'absolute', top: 12, right: 12 }}>
-                <CheckCircle size={18} color={opt.accent} aria-hidden />
-              </motion.div>
-            )}
-          </motion.button>
-        ))}
+      {/* ── Theme preview cards ── */}
+      <div className="idp-body">
+        <div className="settings-theme-grid">
+          {themes.map((opt) => {
+            const isSelected = theme === opt.id;
+            return (
+              <motion.button
+                key={opt.id}
+                type="button"
+                className={`settings-theme-card ${isSelected ? 'is-selected' : ''}`}
+                whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+                whileTap={tapAnim}
+                onClick={() => handleThemeChange(opt.id)}
+                aria-pressed={isSelected}
+              >
+                <div className={`stc-preview ${opt.previewClass}`} aria-hidden="true">
+                  <span className="sp-bar" />
+                  <div className="sp-card">
+                    <span className="sp-line" />
+                  </div>
+                </div>
+                <div className="stc-meta">
+                  <span className="stc-theme-icon" aria-hidden="true">{opt.icon}</span>
+                  <div className="stc-theme-text">
+                    <strong>{opt.label}</strong>
+                    <span>{opt.sub}</span>
+                  </div>
+                </div>
+                {isSelected && (
+                  <motion.span
+                    className="stc-check"
+                    initial={prefersReducedMotion ? false : { scale: 0 }}
+                    animate={{ scale: 1 }}
+                    aria-hidden="true"
+                  >
+                    <Check size={14} strokeWidth={3} />
+                  </motion.span>
+                )}
+              </motion.button>
+            );
+          })}
+        </div>
       </div>
     </>
   );
@@ -4251,31 +4240,71 @@ function SettingsInner({ context }) {
     [allUsers]
   );
 
-  // ── Tab definitions (label + keywords for search) ──
+  // ── Tab definitions (grouped + keywords for search) ──
   const TABS = useMemo(() => [
-    { id: 'profile', icon: User, label: t?.('profile') || 'Profile', keywords: 'name photo avatar' },
-    { id: 'banking', icon: Landmark, label: t?.('banking_payments') || 'Banking & Payments', keywords: 'bank account upi card ifsc india' },
-    { id: 'autopay', icon: Zap, label: t?.('auto_pay') || 'Auto-Pay', keywords: 'subscriptions recurring mandates' },
-    { id: 'preferences', icon: Settings, label: t?.('preferences') || 'Preferences', keywords: 'currency goal regional' },
-    { id: 'language', icon: Globe, label: t?.('language') || 'Language', keywords: 'locale translation' },
-    { id: 'appearance', icon: Palette, label: t?.('appearance') || 'Appearance', keywords: 'theme dark light color' },
-    { id: 'notifications', icon: BellIcon, label: t?.('notifications') || 'Notifications', keywords: 'email push alerts' },
-    { id: 'security', icon: Shield, label: t?.('security') || 'Security', keywords: 'password session 2fa' },
-    { id: 'users', icon: Users, label: t?.('manage_users') || 'Manage Users', keywords: 'household family' },
-    { id: 'integrations', icon: Link, label: t?.('integrations') || 'Integrations', keywords: 'google apple telegram whatsapp' },
-    { id: 'data', icon: Database, label: t?.('data_security') || 'Data & Security', keywords: 'export backup reset' },
-    { id: 'advanced', icon: Activity, label: t?.('advanced') || 'Advanced', keywords: 'date format timeout' },
+    { id: 'profile', group: 'Account', icon: User, label: t?.('profile') || 'Profile', keywords: 'name photo avatar account' },
+    { id: 'users', group: 'Account', icon: Users, label: t?.('manage_users') || 'Manage Users', keywords: 'household family account profiles' },
+    { id: 'banking', group: 'Finance', icon: Landmark, label: t?.('banking_payments') || 'Banking & Payments', keywords: 'bank account upi card ifsc india finance' },
+    { id: 'autopay', group: 'Finance', icon: Zap, label: t?.('auto_pay') || 'Auto-Pay', keywords: 'subscriptions recurring mandates finance' },
+    { id: 'integrations', group: 'Finance', icon: Link, label: t?.('integrations') || 'Integrations', keywords: 'google apple telegram whatsapp finance' },
+    { id: 'preferences', group: 'Personalization', icon: Settings, label: t?.('preferences') || 'Preferences', keywords: 'currency goal regional personalization' },
+    { id: 'appearance', group: 'Personalization', icon: Palette, label: t?.('appearance') || 'Appearance', keywords: 'theme dark light amoled color personalization' },
+    { id: 'language', group: 'Personalization', icon: Globe, label: t?.('language') || 'Language', keywords: 'locale translation personalization' },
+    { id: 'notifications', group: 'Personalization', icon: BellIcon, label: t?.('notifications') || 'Notifications', keywords: 'email push alerts quiet hours' },
+    { id: 'security', group: 'System', icon: Shield, label: t?.('security') || 'Security', keywords: 'password session 2fa system' },
+    { id: 'data', group: 'System', icon: Database, label: t?.('data_security') || 'Data & Security', keywords: 'export backup reset system' },
+    { id: 'advanced', group: 'System', icon: Activity, label: t?.('advanced') || 'Advanced', keywords: 'date format timeout system' },
   ], [t]);
 
-  // ── Filter tabs by search query (label + keywords) ──
+  // ── Filter tabs by search query (label + keywords + group) ──
   const visibleTabs = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return TABS;
     return TABS.filter((tab) =>
       tab.label.toLowerCase().includes(q) ||
-      (tab.keywords || '').toLowerCase().includes(q)
+      (tab.keywords || '').toLowerCase().includes(q) ||
+      (tab.group || '').toLowerCase().includes(q)
     );
   }, [TABS, search]);
+
+  const tabButtonRefs = useRef({});
+  const activeTabInfo = useMemo(
+    () => TABS.find((tab) => tab.id === activeTab) || TABS[0],
+    [TABS, activeTab]
+  );
+
+  // Keep active pill visible in the mobile horizontal scroll bar
+  useEffect(() => {
+    const btn = tabButtonRefs.current[activeTab];
+    if (btn && typeof btn.scrollIntoView === 'function') {
+      btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }, [activeTab]);
+
+  // Arrow/Home/End keyboard navigation for the settings tablist
+  const handleTabKeyDown = useCallback((event, index) => {
+    const keys = ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'];
+    if (!keys.includes(event.key) || visibleTabs.length === 0) return;
+    event.preventDefault();
+    let nextIndex = index;
+    if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = visibleTabs.length - 1;
+    else if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+      nextIndex = (index + 1) % visibleTabs.length;
+    } else {
+      nextIndex = (index - 1 + visibleTabs.length) % visibleTabs.length;
+    }
+    const targetTab = visibleTabs[nextIndex];
+    if (targetTab) {
+      handleTabChange(targetTab.id);
+      tabButtonRefs.current[targetTab.id]?.focus();
+    }
+  }, [visibleTabs, handleTabChange]);
+
+  const sidebarUserAvatar = getSafeUserAvatar(user);
+  const sidebarUserName = getUserDisplayName(user);
+  const sidebarUserEmail = getSafeUserEmail(user);
+  const sidebarInitial = (sidebarUserName || 'U').trim().charAt(0).toUpperCase();
 
   const commonProps = useMemo(() => ({
     formState,
@@ -4417,26 +4446,42 @@ function SettingsInner({ context }) {
     <div className="inbox-layout-page settings-page shared-page animate-in">
       {/* ── Page header ── */}
       <div className="inbox-header">
-        <div className="ih-titles">
-          <h2>{t?.('settings') || 'Settings'}</h2>
-          <span className="ih-badge">{TABS.find((tab) => tab.id === activeTab)?.label}</span>
+        <div>
+          <div className="ih-titles">
+            <h2>{t?.('settings') || 'Settings'}</h2>
+            <span className="ih-badge">{activeTabInfo?.label}</span>
+          </div>
+          <p className="ih-subtitle">Manage your account, connected banks, preferences, and security.</p>
         </div>
+        <span className="ih-meta-chip" aria-hidden="true">
+          {theme === 'amoled' ? <Moon size={13} /> : theme === 'light' ? <Sun size={13} /> : <Monitor size={13} />}
+          <span>{theme === 'amoled' ? 'AMOLED' : theme === 'light' ? 'Light' : 'Auto'} · {currencyInfo?.code || formState.currency || 'INR'}</span>
+        </span>
       </div>
 
       <div className="inbox-split-pane">
-        {/* ── Sidebar with tab list + search ── */}
-        <div className="inbox-list-pane glass" role="tablist" aria-orientation="vertical">
+        {/* ── Sidebar with profile mini-card, search & grouped tab list ── */}
+        <div className="inbox-list-pane glass">
+          <div className="settings-profile-mini" aria-hidden="true">
+            <div className="spm-avatar">
+              {sidebarUserAvatar ? (
+                <img src={sidebarUserAvatar} alt="" />
+              ) : (
+                sidebarInitial
+              )}
+            </div>
+            <div className="spm-text">
+              <strong>{sidebarUserName}</strong>
+              {sidebarUserEmail && <span>{sidebarUserEmail}</span>}
+            </div>
+          </div>
+
           <div className="il-filters">
             <h3 className="il-title">{t?.('categories') || 'Categories'}</h3>
-            <div style={{ position: 'relative', marginTop: 8 }}>
-              <Search
-                size={14}
-                aria-hidden
-                style={{
-                  position: 'absolute', left: 10, top: '50%',
-                  transform: 'translateY(-50%)', color: 'var(--text-muted)',
-                }}
-              />
+            <div className="settings-search-wrap">
+              <span className="settings-search-icon" aria-hidden="true">
+                <Search size={15} />
+              </span>
               <input
                 type="search"
                 className="settings-search-input"
@@ -4444,41 +4489,60 @@ function SettingsInner({ context }) {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t?.('search_settings', 'Search settings…')}
                 aria-label={t?.('search_settings', 'Search settings')}
-                style={{
-                  width: '100%',
-                  paddingLeft: 36,
-                  fontSize: '0.85rem',
-                  WebkitAppearance: 'none',
-                  appearance: 'none',
-                }}
                 enterKeyHint="search"
               />
+              {search && (
+                <button
+                  type="button"
+                  className="settings-search-clear"
+                  onClick={() => setSearch('')}
+                  aria-label="Clear search"
+                >
+                  <X size={15} />
+                </button>
+              )}
             </div>
           </div>
 
-          {/* ── Tab buttons (filtered by search) ── */}
-          <div className="il-scrollable">
+          {/* ── Tab buttons (grouped on desktop, scrollable pills on mobile) ── */}
+          <div
+            className="il-scrollable"
+            role="tablist"
+            aria-label="Settings categories"
+            aria-orientation="vertical"
+          >
             {visibleTabs.length === 0 ? (
-              <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', padding: '12px' }}>
+              <p style={{ fontSize: '0.84rem', color: 'var(--finance-muted)', padding: '12px', margin: 0 }}>
                 {t?.('no_matches', 'No matching settings')}
               </p>
             ) : (
-              visibleTabs.map((tab) => (
-                <motion.button
-                  key={tab.id}
-                  role="tab"
-                  type="button"
-                  aria-selected={activeTab === tab.id}
-                  id={`tab-${tab.id}`}
-                  onClick={() => handleTabChange(tab.id)}
-                  whileHover={{ x: 4 }}
-                  whileTap={{ scale: 0.98 }}
-                  className={`settings-nav-tab ${activeTab === tab.id ? 'active' : ''}`}
-                >
-                  <tab.icon size={18} aria-hidden />
-                  <span>{tab.label}</span>
-                </motion.button>
-              ))
+              visibleTabs.map((tab, idx) => {
+                const showGroupHeader = !search.trim() && (idx === 0 || visibleTabs[idx - 1].group !== tab.group);
+                const isSelected = activeTab === tab.id;
+                return (
+                  <React.Fragment key={tab.id}>
+                    {showGroupHeader && (
+                      <div className="settings-nav-group-label" role="presentation">
+                        {tab.group}
+                      </div>
+                    )}
+                    <button
+                      ref={(el) => { tabButtonRefs.current[tab.id] = el; }}
+                      role="tab"
+                      type="button"
+                      aria-selected={isSelected}
+                      tabIndex={isSelected ? 0 : -1}
+                      id={`tab-${tab.id}`}
+                      onClick={() => handleTabChange(tab.id)}
+                      onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                      className={`settings-nav-tab ${isSelected ? 'active' : ''}`}
+                    >
+                      <tab.icon size={17} aria-hidden="true" />
+                      <span>{tab.label}</span>
+                    </button>
+                  </React.Fragment>
+                );
+              })
             )}
           </div>
         </div>
@@ -4486,19 +4550,15 @@ function SettingsInner({ context }) {
         {/* ── Detail pane: current tab content ── */}
         <div className="inbox-detail-pane glass">
           <div className="idp-content">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeTab}
-                role="tabpanel"
-                id={`tabpanel-${activeTab}`}
-                aria-labelledby={`tab-${activeTab}`}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-              >
-                {renderTabContent()}
-              </motion.div>
-            </AnimatePresence>
+            <div
+              key={activeTab}
+              className="settings-tabpanel-inner"
+              role="tabpanel"
+              id={`tabpanel-${activeTab}`}
+              aria-labelledby={`tab-${activeTab}`}
+            >
+              {renderTabContent()}
+            </div>
           </div>
         </div>
       </div>
@@ -4508,44 +4568,31 @@ function SettingsInner({ context }) {
         {(formState.isDirty || undoSnapshot) && (
           <motion.div
             className="settings-save-bar"
-            initial={{ y: 80, opacity: 0 }}
+            initial={{ y: 64, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 80, opacity: 0 }}
-            transition={{ type: 'spring', damping: 24, stiffness: 300 }}
-            style={{
-              position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
-              background: 'var(--glass-2)', border: '1px solid var(--glass-border)',
-              backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)',
-              borderRadius: 18, padding: '14px 24px',
-              display: 'flex', alignItems: 'center', gap: 20,
-              boxShadow: '0 12px 48px rgba(0,0,0,0.25)', zIndex: 200, minWidth: 0,
-            }}
+            exit={{ y: 64, opacity: 0 }}
+            transition={{ type: 'spring', damping: 26, stiffness: 320 }}
             role="status"
             aria-live="polite"
           >
-            {/* ── Status text ── */}
-            <div>
-              <p style={{ margin: 0, fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
-                {formState.isDirty ? 'Unsaved Changes' : '✓ Saved'}
-              </p>
-              <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+            <div className="ssb-status">
+              <strong>{formState.isDirty ? 'Unsaved Changes' : '✓ Changes Saved'}</strong>
+              <span>
                 {formState.isDirty
-                  ? 'Your changes have not been saved yet.'
-                  : 'Changes applied. Tap Undo to revert.'}
-              </p>
+                  ? 'Review and save your changes before leaving.'
+                  : 'Tap Undo to revert to your previous settings.'}
+              </span>
             </div>
 
-            {/* ── Actions: Undo / Discard / Save ── */}
-            <div style={{ display: 'flex', gap: 10, marginLeft: 'auto' }}>
+            <div className="ssb-actions">
               {undoSnapshot && !formState.isDirty && (
                 <button
                   type="button"
                   className="btn-secondary"
                   onClick={handleUndo}
                   disabled={loadingStates.save}
-                  style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem', padding: '8px 14px' }}
                 >
-                  <RefreshCw size={14} aria-hidden /> Undo
+                  <RefreshCw size={15} aria-hidden="true" /> Undo
                 </button>
               )}
               {formState.isDirty && (
@@ -4555,7 +4602,6 @@ function SettingsInner({ context }) {
                     className="btn-secondary"
                     onClick={handleDiscard}
                     disabled={loadingStates.save}
-                    style={{ fontSize: '0.85rem', padding: '8px 14px' }}
                   >
                     Discard
                   </button>
@@ -4564,10 +4610,9 @@ function SettingsInner({ context }) {
                     className="btn-primary"
                     onClick={handleSave}
                     disabled={loadingStates.save}
-                    style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem', padding: '8px 16px' }}
                   >
-                    {loadingStates.save ? <div className="spinner-dots" /> : <Save size={14} aria-hidden />}
-                    {loadingStates.save ? 'Saving…' : 'Save Changes'}
+                    {loadingStates.save ? <div className="spinner-dots" /> : <Save size={15} aria-hidden="true" />}
+                    <span>{loadingStates.save ? 'Saving…' : 'Save Changes'}</span>
                   </button>
                 </>
               )}
@@ -4681,10 +4726,11 @@ function SettingsInner({ context }) {
                   width: '100%',
                   padding: '10px 12px',
                   fontSize: '1rem',
-                  borderRadius: 8,
-                  border: '1px solid var(--border-color, rgba(148, 163, 184, 0.35))',
-                  background: 'var(--surface-2, rgba(15, 23, 42, 0.4))',
-                  color: 'var(--text-primary)',
+                  borderRadius: 12,
+                  border: '1px solid var(--finance-border)',
+                  background: 'var(--finance-surface-elevated)',
+                  color: 'var(--finance-text)',
+                  minHeight: 46,
                   boxSizing: 'border-box',
                 }}
               />

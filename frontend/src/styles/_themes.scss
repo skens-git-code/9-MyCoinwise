@@ -4,11 +4,12 @@
 // ================================================================
 
 [data-theme="light"] {
+  color-scheme: light;
   // ── Surfaces ──
-  --surface-0: #f8fafc;
+  --surface-0: #f4f7fb;
   --surface-1: #ffffff;
-  --surface-2: #f1f5f9;
-  --surface-3: #e2e8f0;
+  --surface-2: #eef3fa;
+  --surface-3: #dbe4f0;
   --bg-primary: var(--surface-0);
   --glass-card: var(--surface-1);
   --glass-card-hover: var(--surface-2);
@@ -16,20 +17,20 @@
   --border-color: var(--glass-border);
 
   // ── Glass ──
-  --glass-1: rgba(255, 255, 255, 0.65);
-  --glass-2: rgba(255, 255, 255, 0.82);
-  --glass-3: rgba(255, 255, 255, 0.94);
-  --glass-border: rgba(0, 0, 0, 0.07);
-  --glass-border-hover: rgba(16, 185, 129, 0.35);
-  --glass-border-active: rgba(16, 185, 129, 0.60);
-  --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.05);
-  --glass-shadow-hover: 0 16px 40px rgba(0, 0, 0, 0.08);
+  --glass-1: rgba(255, 255, 255, 0.72);
+  --glass-2: rgba(255, 255, 255, 0.88);
+  --glass-3: rgba(255, 255, 255, 0.96);
+  --glass-border: rgba(9, 13, 22, 0.09);
+  --glass-border-hover: rgba(37, 99, 235, 0.38);
+  --glass-border-active: rgba(37, 99, 235, 0.65);
+  --glass-shadow: 0 8px 28px rgba(9, 13, 22, 0.05);
+  --glass-shadow-hover: 0 16px 40px rgba(9, 13, 22, 0.09);
 
   // ── Text ──
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --text-dim: #94a3b8;
+  --text-primary: #090d16;
+  --text-secondary: #1e293b;
+  --text-muted: #475569;
+  --text-dim: #64748b;
 
   // ── Toast & Alert Notification Tokens (Light Theme) ──
   --toast-bg: #ffffff;
@@ -41,20 +42,20 @@
   --toast-action-hover: rgba(0, 0, 0, 0.10);
 
   // ── Brand ──
-  --brand-primary: #059669;
+  --brand-primary: #2563eb;
   --brand-secondary: #7c3aed;
-  --brand-accent: #0891b2;
-  --brand-primary-rgb: 5, 150, 105;
+  --brand-accent: #0284c7;
+  --brand-primary-rgb: 37, 99, 235;
   --brand-secondary-rgb: 124, 58, 237;
-  --brand-gradient: linear-gradient(135deg, #059669 0%, #0891b2 50%, #7c3aed 100%);
-  --brand-gradient-vibrant: linear-gradient(135deg, #34d399 0%, #059669 40%, #0891b2 100%);
-  --brand-glow: rgba(5, 150, 105, 0.20);
+  --brand-gradient: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #7c3aed 100%);
+  --brand-gradient-vibrant: linear-gradient(135deg, #3b82f6 0%, #2563eb 45%, #4f46e5 100%);
+  --brand-glow: rgba(37, 99, 235, 0.24);
 
   // ── Navigation ──
-  --sidebar-bg: rgba(255, 255, 255, 0.95);
-  --nav-active-bg: rgba(5, 150, 105, 0.10);
-  --nav-active-text: #059669;
-  --nav-hover-bg: rgba(0, 0, 0, 0.04);
+  --sidebar-bg: rgba(255, 255, 255, 0.96);
+  --nav-active-bg: rgba(37, 99, 235, 0.10);
+  --nav-active-text: #2563eb;
+  --nav-hover-bg: rgba(9, 13, 22, 0.045);
 
   // ── Shadows ──
   --shadow-glow: 0 0 40px rgba(5, 150, 105, 0.15), 0 0 80px rgba(5, 150, 105, 0.06);
@@ -89,11 +90,12 @@
 }
 
 [data-theme="amoled"] {
-  // ── Surfaces (true black) ──
+  color-scheme: dark;
+  // ── Surfaces (true AMOLED black) ──
   --surface-0: #000000;
-  --surface-1: #050505;
-  --surface-2: #0a0a0a;
-  --surface-3: #121212;
+  --surface-1: #050507;
+  --surface-2: #0b0d10;
+  --surface-3: #13161b;
   --bg-primary: var(--surface-0);
   --glass-card: var(--surface-1);
   --glass-card-hover: var(--surface-2);
@@ -101,49 +103,49 @@
   --border-color: var(--glass-border);
 
   // ── Glass ──
-  --glass-1: rgba(255, 255, 255, 0.015);
-  --glass-2: rgba(255, 255, 255, 0.030);
-  --glass-3: rgba(255, 255, 255, 0.048);
-  --glass-border: rgba(255, 255, 255, 0.14);
-  --glass-border-hover: rgba(0, 212, 255, 0.45);
-  --glass-border-active: rgba(0, 212, 255, 0.70);
+  --glass-1: rgba(255, 255, 255, 0.02);
+  --glass-2: rgba(255, 255, 255, 0.04);
+  --glass-3: rgba(255, 255, 255, 0.06);
+  --glass-border: rgba(255, 255, 255, 0.15);
+  --glass-border-hover: rgba(0, 240, 160, 0.45);
+  --glass-border-active: rgba(0, 240, 160, 0.72);
   --glass-shadow: 0 16px 48px rgba(0, 0, 0, 0.95);
   --glass-shadow-hover: 0 24px 64px rgba(0, 0, 0, 0.98);
 
-  // ── Text (high contrast on #000) ──
-  --text-primary: #ffffff;
-  --text-secondary: #d1d5db; // AAA on #000
-  --text-muted: #9ca3af; // AA on #000
-  --text-dim: #6b7280;
+  // ── Text (crisp high-contrast AAA on #000) ──
+  --text-primary: #f8fafc;
+  --text-secondary: #e2e8f0; // AAA on #000
+  --text-muted: #b8c4d4; // AAA on #000
+  --text-dim: #8b9bb0; // AAA on #000
 
   // ── Toast & Alert Notification Tokens (AMOLED True Black) ──
-  --toast-bg: #050505;
-  --toast-text: #ffffff;
-  --toast-text-muted: #9ca3af;
+  --toast-bg: #050507;
+  --toast-text: #f8fafc;
+  --toast-text-muted: #b8c4d4;
   --toast-border: rgba(255, 255, 255, 0.16);
   --toast-shadow: 0 16px 48px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.12);
   --toast-action-bg: rgba(255, 255, 255, 0.10);
   --toast-action-hover: rgba(255, 255, 255, 0.20);
 
-  // ── Brand ──
-  --brand-primary: #10b981;
-  --brand-secondary: #a78bfa;
-  --brand-accent: #34d399;
-  --brand-primary-rgb: 16, 185, 129;
-  --brand-secondary-rgb: 167, 139, 250;
-  --brand-glow: rgba(16, 185, 129, 0.40);
-  --brand-gradient: linear-gradient(135deg, #10b981 0%, #059669 50%, #a78bfa 100%);
-  --brand-gradient-vibrant: linear-gradient(135deg, #34d399 0%, #10b981 50%, #059669 100%);
+  // ── Brand (Obsidian Electric Emerald / Cyan / Violet) ──
+  --brand-primary: #00e5a3;
+  --brand-secondary: #b794ff;
+  --brand-accent: #00e5c3;
+  --brand-primary-rgb: 0, 229, 163;
+  --brand-secondary-rgb: 183, 148, 255;
+  --brand-glow: rgba(0, 229, 163, 0.36);
+  --brand-gradient: linear-gradient(135deg, #00f0a0 0%, #00c4d4 52%, #b794ff 100%);
+  --brand-gradient-vibrant: linear-gradient(135deg, #00f0a0 0%, #00e5c3 55%, #00c4d4 100%);
 
   // ── Navigation ──
   --sidebar-bg: #000000;
-  --nav-active-bg: rgba(16, 185, 129, 0.12);
-  --nav-active-text: #34d399;
-  --nav-hover-bg: rgba(255, 255, 255, 0.04);
+  --nav-active-bg: rgba(0, 229, 163, 0.14);
+  --nav-active-text: #00f0a0;
+  --nav-hover-bg: rgba(255, 255, 255, 0.06);
 
   // ── Status ──
-  --success: #22c55e;
-  --danger: #ef4444;
+  --success: #00f0a0;
+  --danger: #ff4d79;
 
   // ── Shadows ──
   --shadow-glow: 0 0 60px rgba(16, 185, 129, 0.35), 0 0 120px rgba(16, 185, 129, 0.12);
@@ -468,14 +470,14 @@
   }
 
   .auth-submit {
-    background: var(--brand-primary, #059669);
-    color: #ffffff;
-    box-shadow: 0 4px 14px rgba(5, 150, 105, 0.25);
+    background: var(--finance-action-gradient, linear-gradient(135deg, #00e5a3 0%, #00c4d4 100%));
+    color: var(--finance-action-ink, #021814);
+    box-shadow: 0 4px 16px rgba(0, 229, 163, 0.25);
 
     &:hover {
-      background: #047857;
-      color: #ffffff;
-      box-shadow: 0 6px 20px rgba(5, 150, 105, 0.35);
+      background: var(--finance-action-gradient-hover, linear-gradient(135deg, #2ef5bc 0%, #24d8e6 100%));
+      color: var(--finance-action-ink, #021814);
+      box-shadow: 0 6px 24px rgba(0, 229, 163, 0.35);
     }
   }
 

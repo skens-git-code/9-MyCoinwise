@@ -65,7 +65,7 @@ import { getCurrencySymbol } from '../utils/currencyUtils';
  * ============================================================ */
 
 // ── Pie chart color palette ──
-const PIE_COLORS = ['#6366f1', '#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#3b82f6', '#14b8a6'];
+const PIE_COLORS = ['#00e5c3', '#a78bfa', '#38bdf8', '#ffc13b', '#ff4d79', '#00f0a0', '#60a5fa', '#f472b6'];
 
 // ── Default category suggestions (union with user's actual categories) ──
 const DEFAULT_CATEGORIES = [
@@ -481,31 +481,31 @@ const CashflowFloatingTooltip = ({ active, payload, label, safeFmt, currencySymb
   return (
     <div
       style={{
-        background: 'rgba(15, 23, 42, 0.94)',
+        background: 'var(--finance-surface-elevated, rgba(5, 5, 7, 0.96))',
         backdropFilter: 'blur(10px)',
         WebkitBackdropFilter: 'blur(10px)',
-        color: '#f8fafc',
+        color: 'var(--finance-text, #f8fafc)',
         padding: '10px 14px',
         borderRadius: 12,
-        boxShadow: '0 10px 30px -5px rgba(0, 0, 0, 0.4)',
-        border: '1px solid rgba(255, 255, 255, 0.12)',
+        boxShadow: '0 14px 36px rgba(0, 0, 0, 0.65)',
+        border: '1px solid var(--finance-border, rgba(255, 255, 255, 0.16))',
         fontSize: '0.8rem',
         minWidth: 170,
         pointerEvents: 'none',
       }}
     >
-      <div style={{ fontWeight: 700, marginBottom: 6, color: '#e2e8f0', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: 4 }}>
+      <div style={{ fontWeight: 700, marginBottom: 6, color: 'var(--finance-text, #f8fafc)', borderBottom: '1px solid var(--finance-border, rgba(255,255,255,0.14))', paddingBottom: 4 }}>
         {label}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 14 }}>
-          <span style={{ color: '#10b981', fontWeight: 600 }}>Income</span>
+          <span style={{ color: 'var(--finance-positive, #00f0a0)', fontWeight: 700 }}>Income</span>
           <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>
             +{formatCurrencyText(Math.abs(inc), safeFmt, currencySymbol)}
           </span>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 14 }}>
-          <span style={{ color: '#ef4444', fontWeight: 600 }}>Expenses</span>
+          <span style={{ color: 'var(--finance-expense, #ff4d79)', fontWeight: 700 }}>Expenses</span>
           <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>
             -{formatCurrencyText(Math.abs(exp), safeFmt, currencySymbol)}
           </span>
@@ -514,12 +514,12 @@ const CashflowFloatingTooltip = ({ active, payload, label, safeFmt, currencySymb
           display: 'flex',
           justifyContent: 'space-between',
           gap: 14,
-          borderTop: '1px solid rgba(255,255,255,0.1)',
+          borderTop: '1px solid var(--finance-border, rgba(255,255,255,0.14))',
           paddingTop: 4,
           marginTop: 2,
         }}>
-          <span style={{ color: net >= 0 ? '#10b981' : '#ef4444', fontWeight: 600 }}>Net</span>
-          <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700, color: net >= 0 ? '#10b981' : '#ef4444' }}>
+          <span style={{ color: net >= 0 ? 'var(--finance-positive, #00f0a0)' : 'var(--finance-expense, #ff4d79)', fontWeight: 700 }}>Net</span>
+          <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700, color: net >= 0 ? 'var(--finance-positive, #00f0a0)' : 'var(--finance-expense, #ff4d79)' }}>
             {net > 0 ? '+' : (net < 0 ? '-' : '')}{formatCurrencyText(Math.abs(net), safeFmt, currencySymbol)}
           </span>
         </div>
@@ -1528,19 +1528,21 @@ export default function Dashboard() {
   }, [t]);
 
   /* ---------------- Theme Colors ---------------- */
-  const positiveTextColor = isDark ? '#34d399' : '#047857';
-  const negativeTextColor = isDark ? '#f87171' : '#b91c1c';
+  const positiveTextColor = isDark ? '#00f0a0' : '#059669';
+  const negativeTextColor = isDark ? '#ff4d79' : '#e11d48';
+  const chartMutedColor = isDark ? '#b8c4d4' : '#475569';
+  const chartGridColor = isDark ? 'rgba(255, 255, 255, 0.10)' : '#e2e8f0';
   const balanceTrendColor = rawBalance >= 0
     ? positiveTextColor
     : negativeTextColor;
 
   // ── Chart tooltip style (dark / light aware) ──
   const tooltipStyle = useMemo(() => ({
-    backgroundColor: isDark ? 'rgba(8,8,22,0.98)' : 'rgba(255,255,255,0.97)',
-    border: `1px solid ${isDark ? 'rgba(5,150,105,0.3)' : 'rgba(5,150,105,0.2)'}`,
+    backgroundColor: isDark ? 'rgba(5, 5, 7, 0.98)' : 'rgba(255, 255, 255, 0.98)',
+    border: `1px solid ${isDark ? 'rgba(0, 240, 160, 0.34)' : 'rgba(37, 99, 235, 0.24)'}`,
     borderRadius: 12,
-    color: isDark ? '#f8fafc' : '#0f172a',
-    boxShadow: isDark ? '0 8px 32px rgba(0,0,0,0.4)' : '0 8px 24px rgba(15,23,42,0.12)',
+    color: isDark ? '#f8fafc' : '#090d16',
+    boxShadow: isDark ? '0 12px 36px rgba(0,0,0,0.85)' : '0 8px 24px rgba(9,13,22,0.12)',
     backdropFilter: 'blur(12px)',
   }), [isDark]);
 
@@ -1604,7 +1606,7 @@ export default function Dashboard() {
             y={ey}
             textAnchor={isRight ? 'start' : 'end'}
             dominantBaseline="central"
-            fill={isDark ? '#e2e8f0' : '#1e293b'}
+            fill={isDark ? '#f8fafc' : '#090d16'}
             style={{
               fontSize: '11px',
               fontWeight: 700,
@@ -2074,7 +2076,7 @@ export default function Dashboard() {
                         width: 6,
                         height: 6,
                         borderRadius: '50%',
-                        background: rawBalance >= 0 ? '#065f46' : '#881337',
+                        background: rawBalance >= 0 ? positiveTextColor : negativeTextColor,
                         display: 'inline-block',
                       }}
                     />
@@ -2380,20 +2382,20 @@ export default function Dashboard() {
                     <span
                       className="bt-badge"
                       style={{
-                        background: 'rgba(245,158,11,0.12)',
-                        color: '#d97706',
-                        border: '1px solid rgba(245,158,11,0.25)',
+                        background: isDark ? 'rgba(255, 193, 59, 0.14)' : 'rgba(217, 119, 6, 0.12)',
+                        color: isDark ? '#ffc13b' : '#b45309',
+                        border: isDark ? '1px solid rgba(255, 193, 59, 0.34)' : '1px solid rgba(217, 119, 6, 0.28)',
                         padding: '2px 8px',
                         borderRadius: 9999,
                         fontSize: '0.72rem',
-                        fontWeight: 600,
+                        fontWeight: 700,
                       }}
                     >
                       filtered view
                     </span>
                   )}
                 </div>
-                <span className="bt-badge" style={{ fontSize: '0.74rem', color: isDark ? '#94a3b8' : '#64748b' }}>
+                <span className="bt-badge" style={{ fontSize: '0.74rem', color: chartMutedColor }}>
                   {tr('daily_trend', 'Daily Trend')}
                 </span>
               </div>
@@ -2409,27 +2411,27 @@ export default function Dashboard() {
                     <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -5, bottom: 0 }}>
                       <defs>
                         <linearGradient id={gInId} x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#10b981" stopOpacity={0.32} />
-                          <stop offset="65%" stopColor="#10b981" stopOpacity={0.08} />
-                          <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+                          <stop offset="0%" stopColor={positiveTextColor} stopOpacity={isDark ? 0.36 : 0.26} />
+                          <stop offset="65%" stopColor={positiveTextColor} stopOpacity={0.08} />
+                          <stop offset="100%" stopColor={positiveTextColor} stopOpacity={0} />
                         </linearGradient>
                         <linearGradient id={gExId} x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#ef4444" stopOpacity={0.28} />
-                          <stop offset="65%" stopColor="#ef4444" stopOpacity={0.06} />
-                          <stop offset="100%" stopColor="#ef4444" stopOpacity={0} />
+                          <stop offset="0%" stopColor={negativeTextColor} stopOpacity={isDark ? 0.32 : 0.22} />
+                          <stop offset="65%" stopColor={negativeTextColor} stopOpacity={0.06} />
+                          <stop offset="100%" stopColor={negativeTextColor} stopOpacity={0} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0'} vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke={chartGridColor} vertical={false} />
                       <XAxis
                         dataKey="name"
                         interval={chartData.length > 8 ? Math.ceil(chartData.length / 5) : 0}
-                        tick={{ fill: isDark ? '#94a3b8' : '#475569', fontSize: 11, fontWeight: 500 }}
+                        tick={{ fill: chartMutedColor, fontSize: 11, fontWeight: 600 }}
                         axisLine={false}
                         tickLine={false}
                       />
                       <YAxis
                         domain={[0, (dataMax) => Math.max(Number.isFinite(dataMax) ? dataMax : 0, Math.ceil(maxIncome * 1.3))]}
-                        tick={{ fill: isDark ? '#94a3b8' : '#475569', fontSize: 10, fontWeight: 500 }}
+                        tick={{ fill: chartMutedColor, fontSize: 10, fontWeight: 600 }}
                         axisLine={false}
                         tickLine={false}
                         width={40}
@@ -2448,7 +2450,7 @@ export default function Dashboard() {
                       <Legend
                         wrapperStyle={{ paddingTop: 8, paddingBottom: 2, fontSize: '0.84rem', fontWeight: 600 }}
                         formatter={(value) => (
-                          <span style={{ color: isDark ? '#94a3b8' : '#475569', fontSize: '0.84rem', fontWeight: 600, marginLeft: 4 }}>
+                          <span style={{ color: chartMutedColor, fontSize: '0.84rem', fontWeight: 600, marginLeft: 4 }}>
                             {value === 'income' ? tr('income_label', 'Income') : tr('expense_label', 'Expenses')}
                           </span>
                         )}
@@ -2460,12 +2462,12 @@ export default function Dashboard() {
                         animationEasing="ease-out"
                         type="monotone"
                         dataKey="income"
-                        stroke="#10b981"
+                        stroke={positiveTextColor}
                         fill={`url(#${gInId})`}
                         strokeWidth={2.5}
                         strokeLinecap="round"
-                        dot={chartData.length <= 4 ? { r: 3, strokeWidth: 1.5, fill: '#10b981' } : { r: 0 }}
-                        activeDot={{ r: 6, strokeWidth: 0, fill: '#10b981' }}
+                        dot={chartData.length <= 4 ? { r: 3, strokeWidth: 1.5, fill: positiveTextColor } : { r: 0 }}
+                        activeDot={{ r: 6, strokeWidth: 0, fill: positiveTextColor }}
                       />
                       <Area
                         isAnimationActive={!prefersReducedMotion && !loading}
@@ -2474,12 +2476,12 @@ export default function Dashboard() {
                         animationEasing="ease-out"
                         type="monotone"
                         dataKey="expense"
-                        stroke="#ef4444"
+                        stroke={negativeTextColor}
                         fill={`url(#${gExId})`}
                         strokeWidth={2.5}
                         strokeLinecap="round"
-                        dot={chartData.length <= 4 ? { r: 3, strokeWidth: 1.5, fill: '#ef4444' } : { r: 0 }}
-                        activeDot={{ r: 6, strokeWidth: 0, fill: '#ef4444' }}
+                        dot={chartData.length <= 4 ? { r: 3, strokeWidth: 1.5, fill: negativeTextColor } : { r: 0 }}
+                        activeDot={{ r: 6, strokeWidth: 0, fill: negativeTextColor }}
                       />
                     </AreaChart>
                   </ResponsiveContainer>
@@ -2495,7 +2497,7 @@ export default function Dashboard() {
               </div>
 
               {chartData.length > 0 && (
-                <div className="bt-chart-summary" role="note" style={{ marginTop: 10, fontSize: '0.82rem', color: isDark ? '#b0c1d1' : '#52647a' }}>
+                <div className="bt-chart-summary" role="note" style={{ marginTop: 10, fontSize: '0.82rem', color: chartMutedColor, fontWeight: 500 }}>
                   {periodExpenseGreaterThanIncome
                     ? periodIncome > 0
                       ? `⚠️ You spent ${expenseOfIncome.toFixed(0)}% of your income this period`
@@ -2525,7 +2527,7 @@ export default function Dashboard() {
                   )
                 }
                 valueText={formatCurrencyText(periodIncome, safeFmt, currencySymbol)}
-                colorRgb={isDark ? '52, 211, 153' : '16, 185, 129'}
+                colorRgb={isDark ? '0, 240, 160' : '5, 150, 105'}
                 accentColor={positiveTextColor}
                 subtitle={dateFilter === 'thisMonth' ? 'This Month' : dateFilter === '7days' ? 'Last 7 Days' : dateFilter === '30days' ? 'Last 30 Days' : 'Total Credits'}
                 trend={(dateFilter !== 'thisMonth' || categoryFilter !== 'all') || momMetrics.income.val === 'New' ? undefined : momMetrics.income.dir}
@@ -2548,7 +2550,7 @@ export default function Dashboard() {
                   )
                 }
                 valueText={formatCurrencyText(periodExpense, safeFmt, currencySymbol)}
-                colorRgb={isDark ? '248, 113, 113' : '220, 38, 38'}
+                colorRgb={isDark ? '255, 77, 121' : '225, 29, 72'}
                 accentColor={negativeTextColor}
                 subtitle={dateFilter === 'thisMonth' ? 'This Month' : dateFilter === '7days' ? 'Last 7 Days' : dateFilter === '30days' ? 'Last 30 Days' : 'Total Debits'}
                 trend={(dateFilter !== 'thisMonth' || categoryFilter !== 'all') || momMetrics.expense.val === 'New' ? undefined : momMetrics.expense.dir}
@@ -2571,9 +2573,9 @@ export default function Dashboard() {
                       fontWeight: 700,
                       padding: '2px 8px',
                       borderRadius: 9999,
-                      background: 'rgba(239, 68, 68, 0.1)',
-                      color: '#ef4444',
-                      border: '1px solid rgba(239, 68, 68, 0.2)',
+                      background: isDark ? 'rgba(255, 77, 121, 0.14)' : 'rgba(225, 29, 72, 0.10)',
+                      color: negativeTextColor,
+                      border: isDark ? '1px solid rgba(255, 77, 121, 0.30)' : '1px solid rgba(225, 29, 72, 0.24)',
                     }}
                   >
                     Spikes
@@ -2589,10 +2591,10 @@ export default function Dashboard() {
                 {expenseSpikesData.length > 0 && expenseSpikesData.some((d) => d.amount > 0) ? (
                   <ResponsiveContainer width="100%" height={160}>
                     <BarChart data={expenseSpikesData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0'} vertical={false} />
-                      <XAxis dataKey="name" tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 10 }} axisLine={false} tickLine={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke={chartGridColor} vertical={false} />
+                      <XAxis dataKey="name" tick={{ fill: chartMutedColor, fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} />
                       <YAxis
-                        tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 9 }}
+                        tick={{ fill: chartMutedColor, fontSize: 9, fontWeight: 600 }}
                         axisLine={false}
                         tickLine={false}
                         width={35}
@@ -2605,10 +2607,10 @@ export default function Dashboard() {
                       />
                       <Tooltip
                         contentStyle={{
-                          background: 'rgba(15, 23, 42, 0.92)',
-                          borderRadius: 8,
-                          color: '#fff',
-                          border: '1px solid rgba(255,255,255,0.1)',
+                          background: isDark ? 'rgba(5, 5, 7, 0.96)' : 'rgba(255, 255, 255, 0.98)',
+                          borderRadius: 10,
+                          color: isDark ? '#f8fafc' : '#090d16',
+                          border: isDark ? '1px solid rgba(255, 77, 121, 0.32)' : '1px solid rgba(225, 29, 72, 0.24)',
                           fontSize: '0.78rem',
                           padding: '6px 10px',
                         }}
@@ -2616,7 +2618,7 @@ export default function Dashboard() {
                       />
                       <Bar
                         dataKey="amount"
-                        fill="#ef4444"
+                        fill={negativeTextColor}
                         radius={[6, 6, 0, 0]}
                         barSize={24}
                         maxBarSize={32}
@@ -2634,7 +2636,7 @@ export default function Dashboard() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: 6,
-                      color: isDark ? '#94a3b8' : '#64748b',
+                      color: chartMutedColor,
                       fontSize: '0.84rem',
                     }}
                   >
@@ -2650,15 +2652,15 @@ export default function Dashboard() {
                 <h3 className="heading-accent" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>
                   Balance history
                 </h3>
-                <LineChart size={16} className="bt-icon-muted" aria-hidden="true" style={{ color: isDark ? '#94a3b8' : '#64748b' }} />
+                <LineChart size={16} className="bt-icon-muted" aria-hidden="true" style={{ color: chartMutedColor }} />
               </div>
 
               {isNetWorthFlat ? (
                 <div className="bento-empty" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, height: 'calc(100% - 36px)' }}>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 12px', borderRadius: 9999, background: 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.2)', fontSize: '0.82rem', fontWeight: 700, color: 'var(--brand-primary)' }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 12px', borderRadius: 9999, background: 'var(--finance-retained-tint)', border: '1px solid var(--finance-border)', fontSize: '0.82rem', fontWeight: 700, color: 'var(--finance-retained)' }}>
                     <TrendingUp size={13} /> Steady at {formatCurrencyText(rawBalance, safeFmt, currencySymbol)}
                   </div>
-                  <p className="bento-empty-sub" style={{ margin: 0, fontSize: '0.82rem', color: isDark ? '#b0c1d1' : '#52647a' }}>
+                  <p className="bento-empty-sub" style={{ margin: 0, fontSize: '0.82rem', color: chartMutedColor }}>
                     No balance history to display yet.
                   </p>
                 </div>
@@ -2673,15 +2675,15 @@ export default function Dashboard() {
                     <AreaChart data={netWorthData} margin={{ top: 5, right: 8, left: -5, bottom: 0 }}>
                       <defs>
                         <linearGradient id={gNWId} x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor={balanceTrendColor} stopOpacity={0.2} />
+                          <stop offset="5%" stopColor={balanceTrendColor} stopOpacity={isDark ? 0.28 : 0.2} />
                           <stop offset="95%" stopColor={balanceTrendColor} stopOpacity={0} />
                         </linearGradient>
                       </defs>
-                      <XAxis dataKey="name" tick={{ fill: isDark ? '#b0c1d1' : '#52647a', fontSize: 10 }} axisLine={false} tickLine={false} />
+                      <XAxis dataKey="name" tick={{ fill: chartMutedColor, fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} />
                       <YAxis
                         domain={netWorthYAxisConfig.domain}
                         ticks={netWorthYAxisConfig.ticks}
-                        tick={{ fill: isDark ? '#b0c1d1' : '#52647a', fontSize: 10 }}
+                        tick={{ fill: chartMutedColor, fontSize: 10, fontWeight: 600 }}
                         axisLine={false}
                         tickLine={false}
                         width={40}
@@ -2949,17 +2951,17 @@ export default function Dashboard() {
                   justifyContent: 'space-between',
                   padding: '12px 14px',
                   borderRadius: 14,
-                  background: isDark ? 'rgba(16, 185, 129, 0.12)' : 'rgba(16, 185, 129, 0.08)',
-                  border: isDark ? '1px solid rgba(16, 185, 129, 0.25)' : '1px solid rgba(16, 185, 129, 0.18)',
+                  background: 'var(--finance-positive-tint)',
+                  border: isDark ? '1px solid rgba(0, 240, 160, 0.28)' : '1px solid rgba(5, 150, 105, 0.22)',
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <div style={{
-                      width: 32, height: 32, borderRadius: 10, background: 'rgba(16, 185, 129, 0.16)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981',
+                      width: 32, height: 32, borderRadius: 10, background: isDark ? 'rgba(0, 240, 160, 0.16)' : 'rgba(5, 150, 105, 0.14)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', color: positiveTextColor,
                     }}>
                       <TrendingUp size={16} strokeWidth={2.4} />
                     </div>
-                    <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>Income:</span>
+                    <span style={{ fontSize: '0.9rem', fontWeight: 650, color: 'var(--finance-text)' }}>Income:</span>
                   </div>
                   <span style={{ fontSize: '1rem', fontWeight: 700, color: positiveTextColor, fontVariantNumeric: 'tabular-nums' }}>
                     +{formatCurrencyText(periodIncome, safeFmt, currencySymbol)}
@@ -2972,17 +2974,17 @@ export default function Dashboard() {
                   justifyContent: 'space-between',
                   padding: '12px 14px',
                   borderRadius: 14,
-                  background: isDark ? 'rgba(239, 68, 68, 0.12)' : 'rgba(239, 68, 68, 0.08)',
-                  border: isDark ? '1px solid rgba(239, 68, 68, 0.25)' : '1px solid rgba(239, 68, 68, 0.18)',
+                  background: 'var(--finance-expense-tint)',
+                  border: isDark ? '1px solid rgba(255, 77, 121, 0.28)' : '1px solid rgba(225, 29, 72, 0.22)',
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <div style={{
-                      width: 32, height: 32, borderRadius: 10, background: 'rgba(239, 68, 68, 0.16)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ef4444',
+                      width: 32, height: 32, borderRadius: 10, background: isDark ? 'rgba(255, 77, 121, 0.16)' : 'rgba(225, 29, 72, 0.14)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', color: negativeTextColor,
                     }}>
                       <TrendingDown size={16} strokeWidth={2.4} />
                     </div>
-                    <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>Expenses:</span>
+                    <span style={{ fontSize: '0.9rem', fontWeight: 650, color: 'var(--finance-text)' }}>Expenses:</span>
                   </div>
                   <span style={{ fontSize: '1rem', fontWeight: 700, color: negativeTextColor, fontVariantNumeric: 'tabular-nums' }}>
                     -{formatCurrencyText(periodExpense, safeFmt, currencySymbol)}
@@ -3000,45 +3002,45 @@ export default function Dashboard() {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0' }}>
-                  <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Income</span>
+                  <span style={{ fontSize: '0.9rem', fontWeight: 600, color: chartMutedColor }}>Income</span>
                   <span style={{
                     fontSize: '0.74rem',
                     fontWeight: 700,
                     padding: '3px 12px',
                     borderRadius: 9999,
-                    background: periodIncome > 0 ? 'rgba(16, 185, 129, 0.12)' : 'rgba(148, 163, 184, 0.12)',
-                    color: periodIncome > 0 ? positiveTextColor : 'var(--text-muted)',
-                    border: periodIncome > 0 ? '1px solid rgba(16, 185, 129, 0.28)' : '1px solid rgba(148, 163, 184, 0.28)',
+                    background: periodIncome > 0 ? 'var(--finance-positive-tint)' : 'var(--finance-surface-elevated)',
+                    color: periodIncome > 0 ? positiveTextColor : chartMutedColor,
+                    border: periodIncome > 0 ? `1px solid ${isDark ? 'rgba(0, 240, 160, 0.34)' : 'rgba(5, 150, 105, 0.26)'}` : '1px solid var(--finance-border)',
                   }}>
                     {periodIncome > 0 ? 'Good' : 'Zero'}
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(226, 232, 240, 0.8)' }}>
-                  <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Expenses</span>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid var(--finance-border)' }}>
+                  <span style={{ fontSize: '0.9rem', fontWeight: 600, color: chartMutedColor }}>Expenses</span>
                   <span style={{
                     fontSize: '0.74rem',
                     fontWeight: 700,
                     padding: '3px 12px',
                     borderRadius: 9999,
-                    background: periodExpense > periodIncome ? 'rgba(239, 68, 68, 0.12)' : 'rgba(16, 185, 129, 0.12)',
+                    background: periodExpense > periodIncome ? 'var(--finance-expense-tint)' : 'var(--finance-positive-tint)',
                     color: periodExpense > periodIncome ? negativeTextColor : positiveTextColor,
-                    border: periodExpense > periodIncome ? '1px solid rgba(239, 68, 68, 0.28)' : '1px solid rgba(16, 185, 129, 0.28)',
+                    border: periodExpense > periodIncome ? `1px solid ${isDark ? 'rgba(255, 77, 121, 0.34)' : 'rgba(225, 29, 72, 0.26)'}` : `1px solid ${isDark ? 'rgba(0, 240, 160, 0.34)' : 'rgba(5, 150, 105, 0.26)'}`,
                   }}>
                     {periodExpense > periodIncome ? 'High' : 'Normal'}
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(226, 232, 240, 0.8)' }}>
-                  <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Balance Status</span>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid var(--finance-border)' }}>
+                  <span style={{ fontSize: '0.9rem', fontWeight: 600, color: chartMutedColor }}>Balance Status</span>
                   <span style={{
                     fontSize: '0.74rem',
                     fontWeight: 700,
                     padding: '3px 12px',
                     borderRadius: 9999,
-                    background: isDeficit ? 'rgba(239, 68, 68, 0.12)' : 'rgba(16, 185, 129, 0.12)',
+                    background: isDeficit ? 'var(--finance-expense-tint)' : 'var(--finance-positive-tint)',
                     color: isDeficit ? negativeTextColor : positiveTextColor,
-                    border: isDeficit ? '1px solid rgba(239, 68, 68, 0.28)' : '1px solid rgba(16, 185, 129, 0.28)',
+                    border: isDeficit ? `1px solid ${isDark ? 'rgba(255, 77, 121, 0.34)' : 'rgba(225, 29, 72, 0.26)'}` : `1px solid ${isDark ? 'rgba(0, 240, 160, 0.34)' : 'rgba(5, 150, 105, 0.26)'}`,
                   }}>
                     {isDeficit ? 'Deficit' : 'Surplus'}
                   </span>
@@ -3052,7 +3054,7 @@ export default function Dashboard() {
                 <h3 className="heading-accent" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>
                   {primaryGoal?.name || tr('savings_goal', 'Savings Goal')}
                 </h3>
-                <Target size={16} className="bt-icon-muted" aria-hidden="true" style={{ color: isDark ? '#94a3b8' : '#64748b' }} />
+                <Target size={16} className="bt-icon-muted" aria-hidden="true" style={{ color: 'var(--finance-retained)' }} />
               </div>
 
               {hasSavingsGoal ? (
@@ -3070,9 +3072,9 @@ export default function Dashboard() {
                             fontWeight: 700,
                             padding: '2px 8px',
                             borderRadius: 999,
-                            background: 'rgba(16, 185, 129, 0.18)',
-                            color: '#10b981',
-                            border: '1px solid rgba(16, 185, 129, 0.35)',
+                            background: 'var(--finance-positive-tint)',
+                            color: positiveTextColor,
+                            border: `1px solid ${isDark ? 'rgba(0, 240, 160, 0.36)' : 'rgba(5, 150, 105, 0.28)'}`,
                           }}
                         >
                           +{Math.floor((activeGoalSaved / activeGoalTarget) * 100) - 100}% surplus
@@ -3169,9 +3171,9 @@ export default function Dashboard() {
                         fontWeight: 700,
                         padding: '2px 8px',
                         borderRadius: 999,
-                        background: 'rgba(239, 68, 68, 0.12)',
-                        color: '#ef4444',
-                        border: '1px solid rgba(239, 68, 68, 0.25)',
+                        background: 'var(--finance-expense-tint)',
+                        color: negativeTextColor,
+                        border: `1px solid ${isDark ? 'rgba(255, 77, 121, 0.32)' : 'rgba(225, 29, 72, 0.24)'}`,
                       }}
                     >
                       {formatCurrencyText(pieTotal, safeFmt, currencySymbol)}
@@ -3189,9 +3191,9 @@ export default function Dashboard() {
                         fontWeight: 700,
                         padding: '2px 7px',
                         borderRadius: 999,
-                        background: 'rgba(99, 102, 241, 0.15)',
-                        color: 'var(--brand-primary, #6366f1)',
-                        border: '1px solid rgba(99, 102, 241, 0.3)',
+                        background: 'var(--finance-category-tint)',
+                        color: 'var(--finance-category)',
+                        border: `1px solid ${isDark ? 'rgba(183, 148, 255, 0.36)' : 'rgba(109, 40, 217, 0.28)'}`,
                         cursor: 'pointer',
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -3210,7 +3212,7 @@ export default function Dashboard() {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 4,
-                      color: 'var(--text-muted, #94a3b8)',
+                      color: chartMutedColor,
                       textDecoration: 'none',
                     }}
                     className="hover-brand"
@@ -3247,7 +3249,7 @@ export default function Dashboard() {
                           cornerRadius={pieData.length > 1 ? 5 : 0}
                           dataKey="value"
                           nameKey="name"
-                          stroke={pieData.length > 1 ? (isDark ? "rgba(15, 23, 42, 0.95)" : "#ffffff") : "none"}
+                          stroke={pieData.length > 1 ? (isDark ? "#050507" : "#ffffff") : "none"}
                           strokeWidth={pieData.length > 1 ? 2.5 : 0}
                           label={renderCustomizedPieLabel}
                           labelLine={false}

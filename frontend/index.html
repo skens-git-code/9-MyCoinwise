@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <title>MyCoinwise – Smart Budget Tracker</title>
     <meta name="description" content="Personal finance tracker for teens and young adults. Track expenses, set savings goals, and get intelligent spending insights." />
-    <meta name="theme-color" content="#f8fafc" />
+    <meta name="theme-color" content="#f4f7fb" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="MyCoinwise" />
@@ -38,7 +39,7 @@
         try {
           document
             .querySelector('meta[name="theme-color"]')
-            ?.setAttribute('content', document.documentElement.dataset.theme === 'amoled' ? '#000000' : '#f8fafc');
+            ?.setAttribute('content', document.documentElement.dataset.theme === 'amoled' ? '#000000' : '#f4f7fb');
         } catch { /* meta tag is optional */ }
 
         if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {

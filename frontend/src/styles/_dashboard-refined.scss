@@ -1,19 +1,19 @@
 /* Dashboard surfaces and spacing are scoped to the overview page. */
 .bento-dashboard {
-  --dash-border: #dce5ed;
-  --dash-card: #ffffff;
-  --dash-shadow: 0 8px 28px rgba(31, 52, 76, .055);
-  --dash-positive-text: #047857;
-  --dash-negative-text: #b91c1c;
-  --dash-muted: #52647a;
-  --dash-focus: #2563eb;
+  --dash-border: var(--finance-border, #d8e2ee);
+  --dash-card: var(--finance-surface, #ffffff);
+  --dash-shadow: var(--finance-shadow, 0 8px 28px rgba(9, 13, 22, .055));
+  --dash-positive-text: var(--finance-positive-display, #059669);
+  --dash-negative-text: var(--finance-expense-display, #e11d48);
+  --dash-muted: var(--finance-muted, #475569);
+  --dash-focus: var(--finance-action, #2563eb);
 
   max-width: 1440px !important;
   gap: 18px !important;
   padding: clamp(16px, 2vw, 28px) !important;
   border-radius: 0 !important;
   background: transparent !important;
-  color: var(--text-primary);
+  color: var(--finance-text, var(--text-primary));
   font-family: var(--font-body) !important;
 
   &::before, &::after { display: none !important; }
@@ -21,16 +21,54 @@
   .bento-header { margin: 0 0 4px !important; gap: 16px !important; }
   .bento-header .bento-page-title {
     font-family: var(--font-head);
-    font-size: clamp(1.5rem, 2vw, 2rem) !important;
-    line-height: 1.15;
+    font-size: clamp(1.55rem, 2.2vw, 2.05rem) !important;
+    font-weight: 800 !important;
+    line-height: 1.12;
     letter-spacing: -.035em;
+    color: var(--finance-text) !important;
   }
-  .dashboard-live-badge { box-shadow: none !important; letter-spacing: .025em; }
+  .dashboard-live-badge {
+    box-shadow: none !important;
+    letter-spacing: .03em;
+    color: var(--finance-positive) !important;
+    background: var(--finance-positive-tint) !important;
+    border: 1px solid color-mix(in srgb, var(--finance-positive) 28%, transparent) !important;
+    .live-dot {
+      background: var(--finance-positive) !important;
+      box-shadow: 0 0 8px var(--finance-positive) !important;
+    }
+  }
   .bento-actions { gap: 8px !important; }
   .bento-actions button, .dashboard-preset-btn, .filter-select {
     min-height: 42px;
     font-family: var(--font-body);
-    transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
+    transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease, transform .18s ease;
+  }
+  .bento-actions .bbtn-pri.bbtn-primary-prominent {
+    background: var(--finance-action-gradient) !important;
+    color: var(--finance-action-ink) !important;
+    border: 1px solid var(--finance-action-border) !important;
+    box-shadow: var(--finance-action-shadow) !important;
+    font-weight: 700 !important;
+    letter-spacing: -.01em;
+
+    &:hover:not(:disabled) {
+      background: var(--finance-action-gradient-hover) !important;
+      box-shadow: var(--finance-action-shadow-hover) !important;
+      transform: translateY(-1px);
+    }
+  }
+  .bento-actions .bbtn-icon,
+  .bento-actions .bbtn-export {
+    background: var(--dash-card) !important;
+    border: 1px solid var(--dash-border) !important;
+    color: var(--finance-text) !important;
+    box-shadow: inset 0 1px 0 var(--finance-rim-highlight) !important;
+
+    &:hover:not(:disabled) {
+      border-color: var(--finance-border-hover) !important;
+      background: var(--finance-surface-elevated) !important;
+    }
   }
   .bento-actions button:focus-visible, .dashboard-preset-btn:focus-visible,
   .filter-select:focus-visible, a:focus-visible, button:focus-visible {
@@ -47,16 +85,40 @@
   }
   .dashboard-balance-hero > div[aria-hidden='true'][style*='position: absolute'] { display: none; }
   .bento-balance-grid { gap: 20px !important; }
+  .bento-balance-eyebrow {
+    color: var(--dash-muted) !important;
+    font-weight: 700 !important;
+    letter-spacing: .07em;
+  }
+  .bento-subcard-title {
+    color: var(--dash-muted) !important;
+    font-weight: 600 !important;
+  }
   .bento-balance-number, .bh-amount, .bento-subcard-metric,
   .dqs-val, .stat-card .stat-value { font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
   .bento-balance-primary, .bento-balance-subcard { min-width: 0; }
   .bento-balance-subcard {
     border-radius: 14px !important;
     box-shadow: none !important;
-    background: rgba(16, 185, 129, .045) !important;
-    border: 1px solid rgba(5, 150, 105, .16) !important;
+    background: var(--dash-card) !important;
+    border: 1px solid var(--dash-border) !important;
   }
-  .bento-retention-meter { background: rgba(14, 165, 233, .045) !important; border-color: rgba(2, 132, 199, .16) !important; }
+  .bento-retention-meter { background: var(--dash-card) !important; border-color: var(--dash-border) !important; }
+  .badge-surplus {
+    background: var(--finance-positive-tint) !important;
+    color: var(--finance-positive) !important;
+    border: 1px solid color-mix(in srgb, var(--finance-positive) 30%, transparent) !important;
+  }
+  .badge-deficit {
+    background: var(--finance-expense-tint) !important;
+    color: var(--finance-expense) !important;
+    border: 1px solid color-mix(in srgb, var(--finance-expense) 30%, transparent) !important;
+  }
+  .bento-wallet-squircle {
+    background: var(--finance-action-gradient) !important;
+    color: var(--finance-action-ink) !important;
+    box-shadow: var(--finance-action-shadow) !important;
+  }
   .dashboard-quick-stats-strip {
     background: var(--dash-card) !important;
     border: 1px solid var(--dash-border) !important;
@@ -64,20 +126,55 @@
     border-radius: 16px !important;
     padding: 14px 18px !important;
   }
-  .dashboard-quick-stats-strip .dqs-pill { min-width: 0; gap: 5px; }
-  .dqs-label { color: var(--dash-muted) !important; font-size: .8125rem !important; }
-  .dqs-val { font-size: 1.05rem !important; }
-  .dqs-badge { box-shadow: none !important; font-size: .72rem !important; }
+  .dashboard-quick-stats-strip .dqs-pill { min-width: 0; gap: 6px; }
+  .dqs-label { color: var(--dash-muted) !important; font-size: .8125rem !important; font-weight: 600 !important; }
+  .dqs-val { font-size: 1.08rem !important; font-weight: 700 !important; }
+  .dqs-badge { box-shadow: none !important; font-size: .72rem !important; font-weight: 700 !important; }
   .dqs-val.pos, .dqs-badge.pos, .bento-balance-number,
   .bento-subcard-metric.pos { color: var(--dash-positive-text) !important; }
   .dqs-val.neg, .dqs-badge.neg, .bento-subcard-metric.neg { color: var(--dash-negative-text) !important; }
   .bento-balance-number, .bento-subcard-metric { text-shadow: none !important; }
   .bento-filters { gap: 10px !important; align-items: center; }
-  .dashboard-presets { gap: 6px !important; flex-wrap: wrap; }
-  .dashboard-preset-btn { box-shadow: none !important; border-radius: 10px !important; }
-  .dashboard-preset-btn.active { background: #1d4ed8 !important; color: #fff !important; border-color: #1d4ed8 !important; }
+  .dashboard-presets { gap: 8px !important; flex-wrap: wrap; }
+  .dashboard-preset-btn {
+    box-shadow: inset 0 1px 0 var(--finance-rim-highlight) !important;
+    border-radius: 12px !important;
+    background: var(--dash-card) !important;
+    color: var(--finance-text-secondary, var(--finance-text)) !important;
+    border: 1px solid var(--dash-border) !important;
+    font-weight: 600 !important;
+
+    &:hover:not(.active) {
+      border-color: var(--finance-border-hover) !important;
+      background: var(--finance-surface-elevated) !important;
+      color: var(--finance-text) !important;
+    }
+  }
+  .dashboard-preset-btn.active {
+    background: var(--finance-action-gradient) !important;
+    color: var(--finance-action-ink) !important;
+    border-color: var(--finance-action-border) !important;
+    box-shadow: var(--finance-action-shadow) !important;
+    font-weight: 700 !important;
+  }
   .filter-select-wrap { min-width: 0; }
-  .filter-select { border-radius: 10px !important; }
+  .filter-select {
+    border-radius: 12px !important;
+    background: var(--dash-card) !important;
+    border: 1px solid var(--dash-border) !important;
+    color: var(--finance-text) !important;
+    box-shadow: inset 0 1px 0 var(--finance-rim-highlight) !important;
+
+    &:hover {
+      border-color: var(--finance-border-hover) !important;
+      background: var(--finance-surface-elevated) !important;
+    }
+  }
+  .filter-select-icon { color: var(--finance-retained) !important; }
+  .filter-select-arrow {
+    background: var(--finance-surface-elevated) !important;
+    color: var(--dash-muted) !important;
+  }
 
   .premium-dashboard-grid { grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr) !important; gap: 18px !important; }
   .dashboard-column-left, .dashboard-column-right { gap: 18px !important; }
@@ -94,12 +191,26 @@
   }
   .bento-tile:hover, .stat-card:hover, .premium-card:hover {
     background: var(--dash-card) !important;
-    border-color: #b8cbdc !important;
-    box-shadow: 0 10px 30px rgba(31, 52, 76, .09) !important;
+    border-color: var(--finance-border-hover) !important;
+    box-shadow: var(--finance-shadow-hover) !important;
     transform: none !important;
   }
   .bt-header { gap: 12px; flex-wrap: wrap; }
-  .heading-accent { font-family: var(--font-head); font-size: 1rem !important; letter-spacing: -.015em; line-height: 1.35; }
+  .bt-badge {
+    color: var(--dash-muted) !important;
+    background: var(--finance-surface-elevated) !important;
+    border: 1px solid var(--dash-border) !important;
+    font-weight: 700 !important;
+    letter-spacing: .04em;
+  }
+  .heading-accent {
+    font-family: var(--font-head);
+    font-size: 1.02rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -.018em;
+    line-height: 1.35;
+    color: var(--finance-text) !important;
+  }
   .heading-accent::before, .heading-accent::after { display: none !important; }
   .bento-hero .blob-glow, .bento-hero::before, .bento-hero::after { display: none !important; }
   .bento-hero { background: var(--dash-card) !important; }
@@ -110,28 +221,33 @@
      plotted series while leaving the legend visible. */
   .bt-item { border-color: var(--dash-border) !important; }
   .bt-item:focus-within { outline: 2px solid var(--dash-focus); outline-offset: 2px; }
+  .bt-cat { color: var(--finance-text) !important; font-weight: 650 !important; }
+  .bt-date, .bt-note { color: var(--dash-muted) !important; }
+  .bt-amt.income { color: var(--finance-positive) !important; }
+  .bt-amt.expense { color: var(--finance-expense) !important; }
+  .bt-link { color: var(--finance-nav-active) !important; font-weight: 650 !important; }
 }
 
 [data-theme='light'] .bento-dashboard {
   background: transparent !important;
-  --dash-card: #fff;
-  --dash-border: #dce5ed;
-  --dash-muted: #52647a;
 }
 
-[data-theme='amoled'] .bento-dashboard {
+[data-theme='amoled'] .bento-dashboard,
+[data-theme='dark'] .bento-dashboard {
   background: transparent !important;
-  --dash-card: #101923;
-  --dash-border: #2b3b4a;
-  --dash-muted: #b0c1d1;
-  --dash-positive-text: #34d399;
-  --dash-negative-text: #f87171;
-  --dash-shadow: 0 8px 28px rgba(0, 0, 0, .18);
-  --dash-focus: #60a5fa;
 
-  .bento-tile:hover, .stat-card:hover, .premium-card:hover { border-color: #57748b !important; }
-  .bento-balance-subcard { background: rgba(16, 185, 129, .09) !important; }
-  .bento-retention-meter { background: rgba(14, 165, 233, .09) !important; }
+  .bento-balance-primary {
+    background: var(--finance-hero-glow), var(--dash-card) !important;
+    border-color: rgba(0, 240, 160, 0.22) !important;
+  }
+  .bento-balance-subcard {
+    background: var(--dash-card) !important;
+    border-color: var(--dash-border) !important;
+  }
+  .bento-retention-meter {
+    background: var(--dash-card) !important;
+    border-color: var(--dash-border) !important;
+  }
 }
 
 @media (max-width: 1024px) {
@@ -214,10 +330,12 @@
   height: 17px !important;
   flex: none;
 }
-[data-theme='light'] .bento-dashboard .bento-actions .bbtn-refresh svg { color: #0369a1; }
-[data-theme='light'] .bento-dashboard .bento-actions .bbtn-share svg { color: #6d28d9; }
-[data-theme='amoled'] .bento-dashboard .bento-actions .bbtn-refresh svg { color: #7dd3fc; }
-[data-theme='amoled'] .bento-dashboard .bento-actions .bbtn-share svg { color: #c4b5fd; }
+[data-theme='light'] .bento-dashboard .bento-actions .bbtn-refresh svg { color: var(--finance-analytics); }
+[data-theme='light'] .bento-dashboard .bento-actions .bbtn-share svg { color: var(--finance-category); }
+[data-theme='amoled'] .bento-dashboard .bento-actions .bbtn-refresh svg,
+[data-theme='dark'] .bento-dashboard .bento-actions .bbtn-refresh svg { color: var(--finance-analytics); }
+[data-theme='amoled'] .bento-dashboard .bento-actions .bbtn-share svg,
+[data-theme='dark'] .bento-dashboard .bento-actions .bbtn-share svg { color: var(--finance-category); }
 /* Separate the overview into distinct, aligned bento cards. */
 .bento-dashboard .dashboard-balance-hero {
   overflow: visible !important;

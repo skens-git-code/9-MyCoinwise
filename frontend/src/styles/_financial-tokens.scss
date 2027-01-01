@@ -1,64 +1,192 @@
-/* Dashboard financial semantics. Presentation only; values come from Dashboard. */
-:root {
-  --finance-page: #f8fafc;
+/* ================================================================
+   MYCOINWISE — UNIFIED FINANCIAL DESIGN TOKENS
+   True AMOLED Black (#000000) & Crisp Vibrant Daylight
+   Normal text >= 4.5:1 WCAG AA; large display/icons >= 3.0:1 AA
+   ================================================================ */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Crisp Daylight Surfaces */
+  --finance-page: #f4f7fb;
   --finance-surface: #ffffff;
-  --finance-border: #e2e8f0;
-  --finance-text: #0f172a;
+  --finance-surface-elevated: #eef3fa;
+  --finance-border: #dbe4f0;
+  --finance-border-hover: #2563eb;
+  --finance-rim-highlight: rgba(255, 255, 255, 0.96);
+
+  /* Sharp High-Contrast Typography */
+  --finance-text: #090d16;
+  --finance-text-secondary: #1e293b;
   --finance-muted: #475569;
+  --finance-dim: #64748b;
+
+  /* Vibrant Accessible Semantics — Small Text (all >= 4.7:1 on #fff) */
   --finance-positive: #047857;
-  --finance-expense: #be123c;
-  --finance-retained: #0f766e;
+  --finance-expense: #e11d48;
+  --finance-retained: #0369a1;
   --finance-spending: #b45309;
   --finance-category: #7c3aed;
   --finance-analytics: #2563eb;
-  --finance-positive-tint: #e9f8f2;
-  --finance-expense-tint: #fff0f3;
-  --finance-retained-tint: #e6f6f3;
-  --finance-spending-tint: #fff5e3;
-  --finance-category-tint: #f2ecff;
-  --finance-track: #fae6e9;
-  --finance-action: #0f766e;
-  --finance-action-hover: #115e59;
+
+  /* Brighter Vivid Display Tokens — Large Bold Numerals & Icons (>= 3.1:1 on #fff) */
+  --finance-positive-display: #059669;
+  --finance-expense-display: #e11d48;
+  --finance-retained-display: #0284c7;
+  --finance-spending-display: #d97706;
+  --finance-category-display: #7c3aed;
+  --finance-analytics-display: #2563eb;
+
+  /* Clean Luminous Icon & Badge Tints */
+  --finance-positive-tint: #ecfdf5;
+  --finance-expense-tint: #fff1f2;
+  --finance-retained-tint: #e0f2fe;
+  --finance-spending-tint: #fef3c7;
+  --finance-category-tint: #f3e8ff;
+  --finance-analytics-tint: #eff6ff;
+  --finance-track: #ffe4e6;
+
+  /* Unified Electric Cobalt-Indigo Action & Active State (5.17:1 - 6.29:1 w/ #fff) */
+  --finance-action: #2563eb;
+  --finance-action-hover: #1d4ed8;
+  --finance-action-gradient: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  --finance-action-gradient-hover: linear-gradient(135deg, #1d4ed8 0%, #4338ca 100%);
+  --finance-action-ink: #ffffff;
+  --finance-action-border: rgba(37, 99, 235, 0.32);
+  --finance-action-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
+  --finance-action-shadow-hover: 0 10px 24px rgba(37, 99, 235, 0.36);
+  --finance-nav-active: #2563eb;
+  --finance-nav-active-tint: #eff6ff;
+
+  /* Subtle Surface Elevation */
+  --finance-shadow: 0 1px 3px rgba(9, 13, 22, 0.04), 0 8px 24px rgba(9, 13, 22, 0.05);
+  --finance-shadow-hover: 0 4px 12px rgba(9, 13, 22, 0.06), 0 14px 32px rgba(37, 99, 235, 0.09);
+  --finance-hero-glow: radial-gradient(ellipse 65% 80% at 100% 0%, rgba(37, 99, 235, 0.06) 0%, transparent 65%);
+  --finance-glow-positive: rgba(5, 150, 105, 0.16);
+  --finance-glow-expense: rgba(225, 29, 72, 0.16);
 }
 
 [data-theme='amoled'],
 [data-theme='dark'] {
-  --finance-page: #0b1017;
-  --finance-surface: #131c26;
-  --finance-border: #263342;
-  --finance-text: #f1f5f9;
-  --finance-muted: #a3b2c5;
-  --finance-positive: #34d399;
-  --finance-expense: #fb7185;
-  --finance-retained: #2dd4bf;
-  --finance-spending: #fbbf24;
-  --finance-category: #a78bfa;
+  color-scheme: dark;
+
+  /* True AMOLED Black Surfaces */
+  --finance-page: #000000;
+  --finance-surface: #050507;
+  --finance-surface-elevated: #0b0d10;
+  --finance-border: rgba(255, 255, 255, 0.15);
+  --finance-border-hover: rgba(0, 240, 160, 0.45);
+  --finance-rim-highlight: rgba(255, 255, 255, 0.09);
+
+  /* Crisp, Vibrant, High-Contrast Typography (AAA on #000/#050507) */
+  --finance-text: #f8fafc;
+  --finance-text-secondary: #e2e8f0;
+  --finance-muted: #b8c4d4;
+  --finance-dim: #8b9bb0;
+
+  /* Luminous Futuristic Accent Palette (all >= 6.3:1 on #050507) */
+  --finance-positive: #00f0a0;
+  --finance-expense: #ff4d79;
+  --finance-retained: #38bdf8;
+  --finance-spending: #ffc13b;
+  --finance-category: #b794ff;
   --finance-analytics: #60a5fa;
-  --finance-positive-tint: #113a34;
-  --finance-expense-tint: #3a2431;
-  --finance-retained-tint: #103a3b;
-  --finance-spending-tint: #3a321e;
-  --finance-category-tint: #302b43;
-  --finance-track: #452731;
-  --finance-action: #0f766e;
-  --finance-action-hover: #115e59;
+
+  /* Display Tokens (match luminous dark palette) */
+  --finance-positive-display: #00f0a0;
+  --finance-expense-display: #ff4d79;
+  --finance-retained-display: #38bdf8;
+  --finance-spending-display: #ffc13b;
+  --finance-category-display: #b794ff;
+  --finance-analytics-display: #60a5fa;
+
+  /* Deep Jewel Icon & Badge Tints */
+  --finance-positive-tint: rgba(0, 240, 160, 0.14);
+  --finance-expense-tint: rgba(255, 77, 121, 0.15);
+  --finance-retained-tint: rgba(56, 189, 248, 0.14);
+  --finance-spending-tint: rgba(255, 193, 59, 0.14);
+  --finance-category-tint: rgba(183, 148, 255, 0.16);
+  --finance-analytics-tint: rgba(96, 165, 250, 0.14);
+  --finance-track: rgba(255, 77, 121, 0.22);
+
+  /* Unified Primary Action & Active Selection */
+  --finance-action: #00e5a3;
+  --finance-action-hover: #25f5b8;
+  --finance-action-gradient: linear-gradient(135deg, #00e5a3 0%, #00c4d4 100%);
+  --finance-action-gradient-hover: linear-gradient(135deg, #2ef5bc 0%, #24d8e6 100%);
+  --finance-action-ink: #021814;
+  --finance-action-border: rgba(0, 229, 163, 0.45);
+  --finance-action-shadow: 0 0 22px rgba(0, 229, 163, 0.22), 0 4px 14px rgba(0, 0, 0, 0.65);
+  --finance-action-shadow-hover: 0 0 28px rgba(0, 229, 163, 0.36), 0 6px 20px rgba(0, 0, 0, 0.8);
+  --finance-nav-active: #00f0a0;
+  --finance-nav-active-tint: rgba(0, 240, 160, 0.14);
+
+  /* Controlled Obsidian Depth */
+  --finance-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.72);
+  --finance-shadow-hover: inset 0 1px 0 rgba(0, 240, 160, 0.2), 0 12px 32px rgba(0, 0, 0, 0.88), 0 0 20px rgba(0, 240, 160, 0.08);
+  --finance-hero-glow: radial-gradient(ellipse 68% 82% at 100% 0%, rgba(0, 240, 160, 0.11) 0%, transparent 62%);
+  --finance-glow-positive: rgba(0, 240, 160, 0.2);
+  --finance-glow-expense: rgba(255, 77, 121, 0.2);
+}
+
+/* Strengthen boundaries for users requesting higher contrast */
+@media (prefers-contrast: more) {
+  :root,
+  [data-theme='light'] {
+    --finance-border: #64748b;
+    --finance-muted: #1e293b;
+  }
+
+  [data-theme='amoled'],
+  [data-theme='dark'] {
+    --finance-border: rgba(255, 255, 255, 0.45);
+    --finance-muted: #e2e8f0;
+  }
+}
+
+/* Forced Colors / Windows High Contrast fallbacks */
+@media (forced-colors: active) {
+  :root,
+  [data-theme='light'],
+  [data-theme='amoled'],
+  [data-theme='dark'] {
+    --finance-page: Canvas;
+    --finance-surface: Canvas;
+    --finance-border: CanvasText;
+    --finance-text: CanvasText;
+    --finance-muted: CanvasText;
+    --finance-positive: Highlight;
+    --finance-positive-display: Highlight;
+    --finance-expense: Highlight;
+    --finance-expense-display: Highlight;
+    --finance-retained: Highlight;
+    --finance-retained-display: Highlight;
+    --finance-action: Highlight;
+    --finance-action-ink: HighlightText;
+    --finance-nav-active: Highlight;
+    --finance-shadow: none;
+  }
 }
 
 .bento-dashboard {
   --dash-card: var(--finance-surface);
   --dash-border: var(--finance-border);
   --dash-muted: var(--finance-muted);
-  --dash-positive-text: var(--finance-positive);
-  --dash-negative-text: var(--finance-expense);
-  .bento-balance-number.finance-positive { color: var(--finance-positive) !important; }
-  .bento-balance-number.finance-negative { color: var(--finance-expense) !important; }
+  --dash-positive-text: var(--finance-positive-display);
+  --dash-negative-text: var(--finance-expense-display);
+  --dash-focus: var(--finance-action);
+  --dash-shadow: var(--finance-shadow);
+
+  .bento-balance-number.finance-positive { color: var(--finance-positive-display) !important; }
+  .bento-balance-number.finance-negative { color: var(--finance-expense-display) !important; }
   .bento-balance-number.finance-neutral { color: var(--finance-text) !important; }
-  .bento-subcard-metric.pos { color: var(--finance-positive) !important; }
-  .bento-subcard-metric.neg { color: var(--finance-expense) !important; }
-  .bento-retention-meter .bento-subcard-metric.pos { color: var(--finance-retained) !important; }
-  .bento-retention-meter .bento-subcard-metric.neg { color: var(--finance-expense) !important; }
+  .bento-subcard-metric.pos { color: var(--finance-positive-display) !important; }
+  .bento-subcard-metric.neg { color: var(--finance-expense-display) !important; }
+  .bento-retention-meter .bento-subcard-metric.pos { color: var(--finance-retained-display) !important; }
+  .bento-retention-meter .bento-subcard-metric.neg { color: var(--finance-expense-display) !important; }
   .bento-dual-track { background: var(--finance-track) !important; }
-  .bento-track-retained { background: var(--finance-positive) !important; }
-  .dashboard-quick-stats-strip .dqs-pill:nth-of-type(3) .dqs-val { color: var(--finance-category) !important; }
-  .dashboard-quick-stats-strip .dqs-pill:nth-of-type(5) .dqs-val { color: var(--finance-spending) !important; }
+  .bento-track-retained { background: linear-gradient(90deg, var(--finance-positive-display), var(--finance-retained-display)) !important; }
+  .dashboard-quick-stats-strip .dqs-pill:nth-of-type(3) .dqs-val { color: var(--finance-category-display) !important; }
+  .dashboard-quick-stats-strip .dqs-pill:nth-of-type(5) .dqs-val { color: var(--finance-spending-display) !important; }
 }

@@ -70,7 +70,7 @@ button .spinner-dots,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
+  min-width: 48px;
   min-height: 44px;
   cursor: pointer;
   touch-action: manipulation;
@@ -91,40 +91,55 @@ button .spinner-dots,
   .slider {
     position: relative;
     cursor: pointer;
-    width: 44px;
-    height: 24px;
-    background-color: var(--border-color, #4b5563);
-    transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
-    border-radius: 24px;
+    width: 48px;
+    height: 26px;
+    background-color: var(--finance-border, #cbd5e1);
+    border: 1px solid color-mix(in srgb, var(--finance-text, #090d16) 10%, transparent);
+    transition: background-color 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+    border-radius: 999px;
     display: inline-block;
+    box-sizing: border-box;
 
     &:before {
       position: absolute;
       content: "";
-      height: 18px;
-      width: 18px;
-      left: 3px;
-      top: 3px;
+      height: 20px;
+      width: 20px;
+      left: 2px;
+      top: 2px;
       background-color: #ffffff;
-      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.22s ease, box-shadow 0.22s ease;
       border-radius: 50%;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.32);
     }
   }
 
   input:checked + .slider {
-    background-color: var(--brand-primary, #10b981);
-    box-shadow: 0 0 12px rgba(var(--brand-primary-rgb), 0.35);
+    background: var(--finance-action-gradient, var(--brand-primary, #2563eb));
+    border-color: var(--finance-action-border, transparent);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--finance-action, #2563eb) 36%, transparent);
 
     &:before {
-      transform: translateX(20px);
+      transform: translateX(22px);
+      background-color: #ffffff;
     }
   }
 
   input:focus-visible + .slider {
-    outline: 2px solid var(--brand-primary, #10b981);
+    outline: 2px solid var(--finance-action, var(--brand-primary, #2563eb));
     outline-offset: 3px;
   }
+}
+
+[data-theme="amoled"] .toggle-switch .slider,
+[data-theme="dark"] .toggle-switch .slider {
+  background-color: #181c22;
+  border-color: rgba(255, 255, 255, 0.20);
+}
+
+[data-theme="amoled"] .toggle-switch input:checked + .slider:before,
+[data-theme="dark"] .toggle-switch input:checked + .slider:before {
+  background-color: #021814;
 }
 
 // ── Sliders & Range Inputs (Touch-target compliant) ───────────────

@@ -143,18 +143,18 @@
   .stat-card,
   .chart-card {
     /* Fallback for browsers without backdrop-filter */
-    background: rgba(0, 0, 0, 0.8);
+    background: var(--surface-1);
     border-color: var(--glass-border);
-    box-shadow: var(--glass-shadow);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--glass-shadow);
     transition:
       transform var(--transition-fast, 0.2s ease),
       box-shadow var(--transition-fast, 0.2s ease),
       border-color var(--transition-fast, 0.2s ease);
 
     &:hover {
-      transform: translateY(-3px);
+      transform: translateY(-2px);
       border-color: var(--glass-border-hover);
-      box-shadow: var(--glass-shadow-hover);
+      box-shadow: inset 0 1px 0 rgba(0, 240, 160, 0.2), var(--glass-shadow-hover);
     }
   }
 
@@ -165,9 +165,9 @@
     .card,
     .stat-card,
     .chart-card {
-      background: linear-gradient(145deg, var(--glass-1), var(--glass-2));
-      backdrop-filter: blur(28px) saturate(130%);
-      -webkit-backdrop-filter: blur(28px) saturate(130%);
+      background: linear-gradient(160deg, rgba(10, 12, 16, 0.94), rgba(4, 4, 6, 0.98));
+      backdrop-filter: blur(20px) saturate(125%);
+      -webkit-backdrop-filter: blur(20px) saturate(125%);
     }
   }
 
@@ -445,42 +445,42 @@
   }
 
   .cal-weekday {
-    color: #94a3b8 !important;
+    color: var(--text-muted) !important;
     font-weight: 700;
 
     &.weekend {
-      color: #64748b !important;
+      color: var(--text-dim) !important;
     }
   }
 
   .cal-day {
     background: rgba(255, 255, 255, 0.02);
-    border: 1px solid rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.12);
 
     &:hover {
-      border-color: rgba(255, 255, 255, 0.25);
+      border-color: rgba(0, 240, 160, 0.35);
       background: rgba(255, 255, 255, 0.04);
     }
 
     &.empty-day {
       background: transparent !important;
-      border: 1px solid rgba(255, 255, 255, 0.07) !important;
+      border: 1px solid rgba(255, 255, 255, 0.08) !important;
       opacity: 0.6 !important;
     }
 
     &.net-pos {
-      background: rgba(16, 185, 129, 0.12) !important;
-      border-color: rgba(16, 185, 129, 0.35) !important;
+      background: rgba(0, 240, 160, 0.12) !important;
+      border-color: rgba(0, 240, 160, 0.38) !important;
     }
 
     &.net-neg {
-      background: rgba(239, 68, 68, 0.12) !important;
-      border-color: rgba(239, 68, 68, 0.35) !important;
+      background: rgba(255, 77, 121, 0.12) !important;
+      border-color: rgba(255, 77, 121, 0.38) !important;
     }
 
     &.today {
-      border: 2px solid #10b981 !important;
-      box-shadow: 0 0 16px rgba(16, 185, 129, 0.3) !important;
+      border: 2px solid #00f0a0 !important;
+      box-shadow: 0 0 16px rgba(0, 240, 160, 0.3) !important;
     }
   }
 
@@ -489,8 +489,8 @@
   }
 
   .cal-weekly-summary-strip {
-    background: #050505;
-    border-color: rgba(255, 255, 255, 0.10);
+    background: #050507;
+    border-color: rgba(255, 255, 255, 0.12);
   }
 
   /* ── Reduced motion ─────────────────────────────────── */
@@ -635,14 +635,14 @@
 /* ── Paytm Transaction Ticket (AMOLED) ── */
 [data-theme="amoled"] {
   .tx-ticket-card {
-    background: #0d0d0d !important;
-    border-color: rgba(255, 255, 255, 0.12) !important;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85) !important;
+    background: #060709 !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.9) !important;
   }
 
   .tx-ticket-notch {
     background: #000000 !important;
-    border-color: rgba(255, 255, 255, 0.12) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
   }
 
   .tx-ticket-line {
@@ -658,7 +658,7 @@
   .tx-ticket-row .ttr-copy-btn,
   .tx-ticket-row.note-row .ttr-note-box,
   .tx-ticket-row.tags-row .ttr-tag-chip {
-    background: #151515 !important;
-    border-color: rgba(255, 255, 255, 0.10) !important;
+    background: #0c0e12 !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
   }
 }

@@ -155,32 +155,32 @@ a,
   white-space: nowrap;
 }
 
-/* ── Light theme overrides (flattened) ────────────────────── */
+/* ── Light theme overrides (crisp, high-contrast) ────────── */
 [data-theme="light"] {
-  --text-primary: #111827;
-  --text-secondary: #4b5563;
-  --text-muted: #6b7280;
-  --text-dim: #9ca3af;
-  --nav-active-text: #111827;
-  --nav-active-bg: rgba(17, 24, 39, 0.06);
-  --nav-hover-bg: rgba(17, 24, 39, 0.045);
+  --text-primary: #090d16;
+  --text-secondary: #1e293b;
+  --text-muted: #475569;
+  --text-dim: #64748b;
+  --nav-active-text: #2563eb;
+  --nav-active-bg: rgba(37, 99, 235, 0.09);
+  --nav-hover-bg: rgba(9, 13, 22, 0.045);
 }
 
 [data-theme="light"] .island-brand .brand-name,
 [data-theme="light"] .mobile-drawer-header .brand-name,
 [data-theme="light"] .auth-logo-text {
-  color: #111827;
+  color: #090d16;
   background: none;
-  -webkit-text-fill-color: #111827;
+  -webkit-text-fill-color: #090d16;
   background-clip: border-box;
 }
 
 [data-theme="light"] .island-sidebar .user-info .u-name,
 [data-theme="light"] .drawer-user-card .user-info .u-name,
 [data-theme="light"] .mobile-drawer .u-name {
-  color: #111827;
+  color: #090d16;
   background: none;
-  -webkit-text-fill-color: #111827;
+  -webkit-text-fill-color: #090d16;
   background-clip: border-box;
   animation: none;
   white-space: normal;
@@ -193,19 +193,19 @@ a,
 [data-theme="light"] .island-sidebar .u-role,
 [data-theme="light"] .drawer-user-card .u-role,
 [data-theme="light"] .mobile-drawer .u-role {
-  color: #6b7280;
+  color: #334155;
 }
 
 [data-theme="light"] .island-sidebar .inav-item,
 [data-theme="light"] .mobile-drawer .drawer-nav-item,
 [data-theme="light"] .mobile-bottom-dock .dock-item {
-  color: #374151;
+  color: #1e293b;
 }
 
 [data-theme="light"] .island-sidebar .inav-item:hover:not(.active),
 [data-theme="light"] .mobile-drawer .drawer-nav-item:hover:not(.active),
 [data-theme="light"] .mobile-bottom-dock .dock-item:hover {
-  color: #111827;
+  color: #090d16;
 }
 
 [data-theme="light"] .island-sidebar .inav-item.active,
@@ -213,18 +213,18 @@ a,
 [data-theme="light"] .island-sidebar .inav-item.active .inav-icon,
 [data-theme="light"] .mobile-drawer .drawer-nav-item.active,
 [data-theme="light"] .mobile-drawer .drawer-nav-item.active .drawer-nav-label {
-  color: #111827 !important;
+  color: #2563eb !important;
 }
 
-/* ── AMOLED theme overrides (flattened) ──────────────────────── */
+/* ── AMOLED theme overrides (luminous crisp white on #000) ─── */
 [data-theme="amoled"] .island-brand .brand-name,
 [data-theme="amoled"] .mobile-drawer-header .brand-name,
 [data-theme="amoled"] .island-sidebar .user-info .u-name,
 [data-theme="amoled"] .drawer-user-card .user-info .u-name,
 [data-theme="amoled"] .mobile-drawer .u-name {
-  color: #f3f4f6 !important;
+  color: #f8fafc !important;
   background: none !important;
-  -webkit-text-fill-color: #f3f4f6 !important;
+  -webkit-text-fill-color: #f8fafc !important;
   background-clip: border-box !important;
   animation: none !important;
   white-space: normal;
@@ -237,7 +237,7 @@ a,
 [data-theme="amoled"] .island-sidebar .u-role,
 [data-theme="amoled"] .drawer-user-card .u-role,
 [data-theme="amoled"] .mobile-drawer .u-role {
-  color: #9ca3af !important;
+  color: #b8c4d4 !important;
 }
 
 /* ── Calendar day grid tweak ────────────────────────────────── */
@@ -715,19 +715,19 @@ a,
     max-width: 100%;
 
     &.income {
-      color: var(--success, #10b981);
+      color: var(--finance-positive, #00f0a0);
     }
 
     &.expense {
-      color: var(--danger, #ef4444);
+      color: var(--finance-expense, #ff4d79);
     }
 
     &.net.positive {
-      color: #0f172a;
+      color: var(--finance-text, #090d16);
     }
 
     &.net.negative {
-      color: var(--danger, #ef4444);
+      color: var(--finance-expense, #ff4d79);
     }
   }
 

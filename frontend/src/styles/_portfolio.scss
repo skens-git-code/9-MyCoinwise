@@ -364,18 +364,18 @@ h1, h2, h3, h4, h5, h6 {
 
 [data-theme="amoled"] .nav-container,
 [data-theme="dark"] .nav-container {
-  background: rgba(10, 11, 14, 0.94) !important;
-  border: 1px solid var(--nav-container-border) !important;
-  box-shadow: 0 0 0 1px var(--nav-container-ring), 0 14px 40px -10px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  background: rgba(5, 5, 7, 0.94) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 14px 40px -10px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.09) !important;
 
   &:hover {
-    border-color: var(--nav-container-hover-border) !important;
-    box-shadow: 0 0 0 1px var(--nav-container-hover-ring), 0 18px 48px -8px rgba(0, 0, 0, 0.98), 0 0 24px rgba(0, 212, 255, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+    border-color: rgba(0, 240, 160, 0.42) !important;
+    box-shadow: 0 0 0 1px rgba(0, 240, 160, 0.18), 0 18px 48px -8px rgba(0, 0, 0, 0.98), 0 0 24px rgba(0, 240, 160, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
   }
 
   &.is-scrolled {
-    border-color: rgba(0, 212, 255, 0.60) !important;
-    box-shadow: 0 0 0 1px rgba(0, 212, 255, 0.30), 0 16px 44px -8px rgba(0, 0, 0, 0.98), 0 0 28px rgba(0, 212, 255, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+    border-color: rgba(0, 240, 160, 0.55) !important;
+    box-shadow: 0 0 0 1px rgba(0, 240, 160, 0.24), 0 16px 44px -8px rgba(0, 0, 0, 0.98), 0 0 26px rgba(0, 240, 160, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
   }
 }
 

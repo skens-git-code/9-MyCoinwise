@@ -237,36 +237,35 @@
       font-weight: 700 !important;
       font-family: var(--font-body) !important;
       cursor: pointer !important;
-      background: #0f172a !important;
-      color: #ffffff !important;
-      border: 1px solid rgba(15, 23, 42, 0.2) !important;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22) !important;
+      background: var(--finance-action-gradient) !important;
+      color: var(--finance-action-ink) !important;
+      border: 1px solid var(--finance-action-border) !important;
+      box-shadow: var(--finance-action-shadow) !important;
       transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
       white-space: nowrap !important;
       text-decoration: none !important;
 
       &:hover {
-        background: #1e293b !important;
-        border-color: rgba(15, 23, 42, 0.35) !important;
-        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.32) !important;
+        background: var(--finance-action-gradient-hover) !important;
+        border-color: var(--finance-action-hover) !important;
+        box-shadow: var(--finance-action-shadow-hover) !important;
         transform: translateY(-1px) !important;
       }
 
       &:active {
-        background: #020617 !important;
         transform: translateY(0) scale(0.98) !important;
       }
 
       &.bbtn-primary-prominent {
-        background: #0f172a !important;
-        color: #ffffff !important;
-        border: 1px solid rgba(15, 23, 42, 0.2) !important;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22) !important;
+        background: var(--finance-action-gradient) !important;
+        color: var(--finance-action-ink) !important;
+        border: 1px solid var(--finance-action-border) !important;
+        box-shadow: var(--finance-action-shadow) !important;
 
         &:hover {
-          background: #1e293b !important;
-          border-color: rgba(15, 23, 42, 0.35) !important;
-          box-shadow: 0 6px 20px rgba(15, 23, 42, 0.32) !important;
+          background: var(--finance-action-gradient-hover) !important;
+          border-color: var(--finance-action-hover) !important;
+          box-shadow: var(--finance-action-shadow-hover) !important;
         }
       }
     }
@@ -513,10 +512,10 @@
       }
 
       &.active {
-        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important;
-        color: #ffffff !important;
-        border-color: #2563eb !important;
-        box-shadow: 0 4px 14px rgba(37, 99, 235, 0.38) !important;
+        background: var(--finance-action-gradient) !important;
+        color: var(--finance-action-ink) !important;
+        border-color: var(--finance-action-border) !important;
+        box-shadow: var(--finance-action-shadow) !important;
         font-weight: 700;
       }
     }
@@ -1481,13 +1480,13 @@
 
 :is([data-theme="dark"], [data-theme="amoled"], .dark) .bento-dashboard .bento-export-menu,
 :root:not([data-theme="light"]) .bento-dashboard .bento-export-menu {
-  background: rgba(15, 23, 42, 0.96) !important;
-  backdrop-filter: blur(12px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
+  background: var(--finance-surface-elevated, #0b0d10) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid var(--finance-border, rgba(255, 255, 255, 0.16)) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85) !important;
 
   button {
-    color: #f8fafc !important;
+    color: var(--finance-text, #f8fafc) !important;
 
     &:hover {
       background: rgba(255, 255, 255, 0.08) !important;
@@ -1602,20 +1601,20 @@
   }
 
   &.bento-income {
-    background: linear-gradient(145deg, rgba(16, 185, 129, 0.08) 0%, var(--surface-0, #0f172a) 100%) !important;
-    border-color: rgba(16, 185, 129, 0.22) !important;
+    background: linear-gradient(145deg, var(--finance-positive-tint) 0%, var(--finance-surface) 100%) !important;
+    border-color: color-mix(in srgb, var(--finance-positive) 28%, transparent) !important;
 
     .stat-value {
-      color: #059669 !important;
+      color: var(--finance-positive) !important;
     }
   }
 
   &.bento-expense {
-    background: linear-gradient(145deg, rgba(239, 68, 68, 0.08) 0%, var(--surface-0, #0f172a) 100%) !important;
-    border-color: rgba(239, 68, 68, 0.22) !important;
+    background: linear-gradient(145deg, var(--finance-expense-tint) 0%, var(--finance-surface) 100%) !important;
+    border-color: color-mix(in srgb, var(--finance-expense) 28%, transparent) !important;
 
     .stat-value {
-      color: #dc2626 !important;
+      color: var(--finance-expense) !important;
     }
   }
 
@@ -2012,9 +2011,9 @@
     .bg-fill {
       height: 100% !important;
       border-radius: 999px !important;
-      background: linear-gradient(90deg, #0ea5e9, #10b981) !important;
+      background: linear-gradient(90deg, var(--finance-positive), var(--finance-retained)) !important;
       position: relative !important;
-      box-shadow: 0 0 10px rgba(16, 185, 129, 0.4) !important;
+      box-shadow: 0 0 12px var(--finance-glow-positive) !important;
 
       .bg-glow-dot {
         position: absolute;
@@ -2646,142 +2645,130 @@
     .bbtn-pri,
     .bbtn-pri.bbtn-full,
     .bbtn-pri.bbtn-primary-prominent {
-      background: #1e293b !important;
-      color: #f8fafc !important;
-      border: 1px solid rgba(255, 255, 255, 0.16) !important;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+      background: var(--finance-action-gradient) !important;
+      color: var(--finance-action-ink) !important;
+      border: 1px solid var(--finance-action-border) !important;
+      box-shadow: var(--finance-action-shadow) !important;
 
       &:hover {
-        background: #334155 !important;
-        border-color: rgba(255, 255, 255, 0.25) !important;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45) !important;
+        background: var(--finance-action-gradient-hover) !important;
+        border-color: var(--finance-action-hover) !important;
+        box-shadow: var(--finance-action-shadow-hover) !important;
       }
     }
   }
   .dashboard-balance-hero {
     .bento-balance-number {
-      color: #34d399 !important;
-      text-shadow: 0 0 30px rgba(52, 211, 153, 0.25) !important;
+      color: var(--finance-positive) !important;
+      text-shadow: none !important;
     }
 
     .bento-balance-subcard {
       &.bento-net-cashflow {
-        background: linear-gradient(135deg, rgba(15, 23, 42, 0.88) 0%, rgba(6, 78, 59, 0.38) 100%) !important;
-        border: 1px solid rgba(52, 211, 153, 0.28) !important;
-        box-shadow: 0 4px 22px rgba(0, 0, 0, 0.45) !important;
+        background: linear-gradient(145deg, rgba(0, 240, 160, 0.08) 0%, #050507 100%) !important;
+        border: 1px solid rgba(0, 240, 160, 0.26) !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.72) !important;
 
         &:hover {
-          border-color: rgba(52, 211, 153, 0.5) !important;
+          border-color: rgba(0, 240, 160, 0.5) !important;
         }
       }
 
       &.bento-retention-meter {
-        background: linear-gradient(135deg, rgba(15, 23, 42, 0.88) 0%, rgba(12, 74, 110, 0.38) 100%) !important;
-        border: 1px solid rgba(56, 189, 248, 0.28) !important;
-        box-shadow: 0 4px 22px rgba(0, 0, 0, 0.45) !important;
+        background: linear-gradient(145deg, rgba(0, 229, 195, 0.08) 0%, #050507 100%) !important;
+        border: 1px solid rgba(0, 229, 195, 0.26) !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.72) !important;
 
         &:hover {
-          border-color: rgba(56, 189, 248, 0.5) !important;
+          border-color: rgba(0, 229, 195, 0.5) !important;
         }
       }
     }
 
     .bento-metric-caption {
-      color: #94a3b8 !important;
+      color: var(--finance-muted) !important;
     }
 
     .bento-subcard-pill {
       &.pos {
-        background: rgba(16, 185, 129, 0.2) !important;
-        color: #34d399 !important;
-        border-color: rgba(52, 211, 153, 0.35) !important;
+        background: var(--finance-positive-tint) !important;
+        color: var(--finance-positive) !important;
+        border-color: rgba(0, 240, 160, 0.35) !important;
       }
       &.neg {
-        background: rgba(239, 68, 68, 0.2) !important;
-        color: #f87171 !important;
-        border-color: rgba(239, 68, 68, 0.35) !important;
+        background: var(--finance-expense-tint) !important;
+        color: var(--finance-expense) !important;
+        border-color: rgba(255, 77, 121, 0.35) !important;
       }
     }
 
     .bento-metric-hint {
       &.spent {
-        background: rgba(239, 68, 68, 0.2) !important;
-        color: #fca5a5 !important;
+        background: var(--finance-expense-tint) !important;
+        color: var(--finance-expense) !important;
       }
       &.saved {
-        background: rgba(16, 185, 129, 0.2) !important;
-        color: #6ee7b7 !important;
+        background: var(--finance-positive-tint) !important;
+        color: var(--finance-positive) !important;
       }
     }
 
     .bento-subcard-title {
-      color: #f8fafc !important;
+      color: var(--finance-text) !important;
     }
 
     .bento-subcard-metric {
       &.pos {
-        color: #34d399 !important;
+        color: var(--finance-positive) !important;
       }
       &.neg {
-        color: #f87171 !important;
+        color: var(--finance-expense) !important;
       }
     }
 
     .bento-status-chip {
       &.pos {
-        background: rgba(16, 185, 129, 0.2) !important;
-        color: #34d399 !important;
+        background: var(--finance-positive-tint) !important;
+        color: var(--finance-positive) !important;
       }
       &.neg {
-        background: rgba(239, 68, 68, 0.2) !important;
-        color: #f87171 !important;
+        background: var(--finance-expense-tint) !important;
+        color: var(--finance-expense) !important;
       }
     }
 
     .bento-metric-hint.saved {
-      color: #34d399 !important;
+      color: var(--finance-positive) !important;
     }
 
     .badge-surplus {
-      background-color: rgba(16, 185, 129, 0.25) !important;
-      color: #34d399 !important;
-      border-color: rgba(52, 211, 153, 0.35) !important;
+      background-color: var(--finance-positive-tint) !important;
+      color: var(--finance-positive) !important;
+      border: 1px solid rgba(0, 240, 160, 0.32) !important;
     }
 
     .badge-deficit {
-      background-color: rgba(239, 68, 68, 0.25) !important;
-      color: #f87171 !important;
-      border: none !important;
+      background-color: var(--finance-expense-tint) !important;
+      color: var(--finance-expense) !important;
+      border: 1px solid rgba(255, 77, 121, 0.32) !important;
     }
 
     .badge-in {
-      background-color: rgba(16, 185, 129, 0.2) !important;
-      color: #34d399 !important;
-      border: none !important;
+      background-color: var(--finance-positive-tint) !important;
+      color: var(--finance-positive) !important;
+      border-color: rgba(0, 240, 160, 0.3) !important;
     }
 
     .badge-out {
-      background-color: rgba(239, 68, 68, 0.2) !important;
-      color: #f87171 !important;
-      border: none !important;
-    }
-
-    .badge-in {
-      background-color: rgba(16, 185, 129, 0.22) !important;
-      color: #34d399 !important;
-      border-color: rgba(52, 211, 153, 0.3) !important;
-    }
-
-    .badge-out {
-      background-color: rgba(239, 68, 68, 0.22) !important;
-      color: #f87171 !important;
-      border-color: rgba(239, 68, 68, 0.3) !important;
+      background-color: var(--finance-expense-tint) !important;
+      color: var(--finance-expense) !important;
+      border-color: rgba(255, 77, 121, 0.3) !important;
     }
 
     .bento-subcard-pill.pos {
-      background: rgba(16, 185, 129, 0.25) !important;
-      color: #34d399 !important;
-      border-color: rgba(52, 211, 153, 0.38) !important;
+      background: var(--finance-positive-tint) !important;
+      color: var(--finance-positive) !important;
+      border-color: rgba(0, 240, 160, 0.38) !important;
     }
   }
 }
