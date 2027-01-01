@@ -38,7 +38,7 @@ import {
   Layers, Undo2, AlertTriangle, Loader2, Tag,
   Calendar, DollarSign, Keyboard, Receipt, Share2, Landmark, User, Lock, Target, ShieldCheck,
   CreditCard, Repeat, ShoppingBag, Utensils, Car, Zap, TrendingUp, Briefcase, Heart, Home, Smartphone,
-  MoreHorizontal, ArrowDownLeft,
+  MoreHorizontal, ArrowDownLeft, Image as ImageIcon, Printer, ChevronRight,
 } from 'lucide-react';
 import { CoinwiseMark } from '../components/CoinwiseBrand';
 import { useAppState, useAppActions } from '../contexts/AppContext';
@@ -50,6 +50,7 @@ import { useToast } from '../components/ToastProvider';
 import { api } from '../services/api';
 import { resolveReceiptUrl } from '../utils/receiptUrl';
 import { getAppDate } from '../utils/dateUtils';
+import { isTransferTransaction } from '../utils/transactionIntegrity';
 
 const getSafeReceiptUrl = (url) => resolveReceiptUrl(url);
 
@@ -110,13 +111,45 @@ export function formatPaymentMethod(method) {
 }
 
 /**
- * Robust receipt attachment viewer that hides gracefully if the image fails to load or 404s.
+ * Robust receipt attachment viewer that fetches internal receipt files with
+ * Bearer authentication into a revocable Blob URL, and hides gracefully on error.
  */
 function ReceiptAttachment({ receiptUrl, tr }) {
   const [hasError, setHasError] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [blobUrl, setBlobUrl] = useState(null);
   const receiptSrc = getSafeReceiptUrl(receiptUrl);
+  const isInternalReceipt = Boolean(receiptSrc && /\/(?:api\/)?uploads\/receipts\//.test(receiptSrc));
 
+  useEffect(() => {
+    if (!isInternalReceipt || typeof fetch !== 'function') return undefined;
+    let active = true;
+    let objectUrl = null;
+    const token = (() => {
+      try { return localStorage.getItem('mcw-token') || sessionStorage.getItem('mcw-token'); } catch { return null; }
+    })();
+    if (!token) return undefined;
+
+    fetch(receiptSrc, { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((blob) => {
+        if (!active || typeof URL === 'undefined' || !URL.createObjectURL) return;
+        objectUrl = URL.createObjectURL(blob);
+        setBlobUrl(objectUrl);
+      })
+      .catch(() => {
+        // In test environments where fetch is unmocked, allow direct <img> src fallback to drive onError
+      });
+
+    return () => {
+      active = false;
+      if (objectUrl && typeof URL !== 'undefined' && URL.revokeObjectURL) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [receiptSrc, isInternalReceipt]);
+
+  const effectiveSrc = isInternalReceipt ? (blobUrl || receiptSrc) : receiptSrc;
   if (!receiptSrc || hasError) return null;
 
   return (
@@ -124,9 +157,9 @@ function ReceiptAttachment({ receiptUrl, tr }) {
       <span className="ttr-label" style={{ display: 'block', marginBottom: 8 }}>
         <ShieldCheck size={12} aria-hidden /> {tr('attachment', 'Receipt Attachment')}
       </span>
-      <a href={receiptSrc} target="_blank" rel="noopener noreferrer" style={{ display: 'block' }}>
+      <a href={effectiveSrc} target="_blank" rel="noopener noreferrer" style={{ display: 'block' }}>
         <img
-          src={receiptSrc}
+          src={effectiveSrc}
           alt={tr('transaction_receipt', 'Transaction receipt')}
           onLoad={() => setIsLoaded(true)}
           onError={() => setHasError(true)}
@@ -447,6 +480,9 @@ export default function Transactions() {
   const [selectedTxId, setSelectedTxId] = useState(null);
   const [bulkMode, setBulkMode] = useState(false);
   const [showReceiptMenu, setShowReceiptMenu] = useState(false);
+  const [showReceiptExportMenu, setShowReceiptExportMenu] = useState(false);
+  const [activeReceiptAction, setActiveReceiptAction] = useState(null);
+  const receiptActionBusyRef = useRef(false);
   const showCheckboxes = bulkMode || selectedIds.size > 0;
 
   /* ---------------- Bulk Action State ---------------- */
@@ -466,6 +502,11 @@ export default function Transactions() {
   // ── Single transaction operations ──
   const [deletingTx, setDeletingTx] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [reversingTx, setReversingTx] = useState(null);
+  const [isReversing, setIsReversing] = useState(false);
+  const [refundingTx, setRefundingTx] = useState(null);
+  const [refundAmountInput, setRefundAmountInput] = useState('');
+  const [isRefunding, setIsRefunding] = useState(false);
   const [editingTx, setEditingTx] = useState(null);
   const [isAdding, setIsAdding] = useState(false);
   const [duplicateTxData, setDuplicateTxData] = useState(null);
@@ -510,8 +551,6 @@ export default function Transactions() {
   const searchInputRef = useRef(null);
   const detailPaneRef = useRef(null);
   const ticketCardRef = useRef(null);
-  const [isSharingTicket, setIsSharingTicket] = useState(false);
-  const [isDownloadingReceiptPDF, setIsDownloadingReceiptPDF] = useState(false);
   const isMobile = useMediaQuery('(max-width: 768px)');
   const mobileReceiptModalRef = useRef(null);
 
@@ -973,24 +1012,77 @@ export default function Transactions() {
       return;
     }
     const snapshot = { ...deletingTx };
+    const isTransferLeg = snapshot.entry_kind === 'transfer' && Boolean(snapshot.transfer_group_id);
     setIsDeleting(true);
     try {
-      await deleteTransaction(id);
-      showToast('success', tr('tx_deleted', 'Transaction deleted'));
+      if (isTransferLeg) {
+        await api.deleteTransferGroup(snapshot.transfer_group_id);
+        showToast('success', tr('transfer_deleted', 'Transfer pair deleted'));
+      } else {
+        await deleteTransaction(id);
+        showToast('success', tr('tx_deleted', 'Transaction deleted'));
+      }
       if (String(selectedTxId) === id) setSelectedTxId(null);
       setDeletingTx(null);
       await refetch();
 
-      const restoreFn = async () => {
-        await addTransaction(sanitizeTransactionForRestore(snapshot));
-      };
-      armUndo(tr('tx_deleted', 'Transaction deleted'), restoreFn);
+      if (!isTransferLeg) {
+        const restoreFn = async () => {
+          await addTransaction(sanitizeTransactionForRestore(snapshot));
+        };
+        armUndo(tr('tx_deleted', 'Transaction deleted'), restoreFn);
+      }
     } catch (err) {
-      showToast('error', err?.message || tr('tx_delete_failed', 'Failed to delete transaction'));
+      showToast('error', err?.response?.data?.error || err?.message || tr('tx_delete_failed', 'Failed to delete transaction'));
     } finally {
       setIsDeleting(false);
     }
   }, [deletingTx, isDeleting, deleteTransaction, refetch, showToast, tr, selectedTxId, addTransaction, armUndo]);
+
+  const confirmReverse = useCallback(async () => {
+    if (!reversingTx || isReversing) return;
+    const id = getTransactionId(reversingTx);
+    if (!id) return;
+    setIsReversing(true);
+    try {
+      const idempotencyKey = `rev-${id}-${crypto?.randomUUID ? crypto.randomUUID() : Date.now()}`;
+      await api.reverseTransaction(id, null, { idempotencyKey });
+      showToast('success', tr('tx_reversed', 'Reversal entry recorded'));
+      setReversingTx(null);
+      setSelectedTxId(null);
+      await refetch();
+    } catch (err) {
+      showToast('error', err?.response?.data?.error || err?.message || tr('tx_reverse_failed', 'Could not reverse transaction'));
+    } finally {
+      setIsReversing(false);
+    }
+  }, [reversingTx, isReversing, refetch, showToast, tr]);
+
+  const confirmRefund = useCallback(async () => {
+    if (!refundingTx || isRefunding) return;
+    const id = getTransactionId(refundingTx);
+    if (!id) return;
+    const rawVal = String(refundAmountInput || '').trim();
+    const numericVal = rawVal === '' ? undefined : Number(rawVal);
+    if (numericVal !== undefined && (!Number.isFinite(numericVal) || numericVal <= 0)) {
+      showToast('error', tr('invalid_refund_amount', 'Enter a valid positive refund amount.'));
+      return;
+    }
+    setIsRefunding(true);
+    try {
+      const idempotencyKey = `rfd-${id}-${crypto?.randomUUID ? crypto.randomUUID() : Date.now()}`;
+      await api.refundTransaction(id, numericVal !== undefined ? { amount: numericVal } : {}, { idempotencyKey });
+      showToast('success', tr('tx_refunded', 'Refund entry recorded'));
+      setRefundingTx(null);
+      setRefundAmountInput('');
+      setSelectedTxId(null);
+      await refetch();
+    } catch (err) {
+      showToast('error', err?.response?.data?.error || err?.message || tr('tx_refund_failed', 'Could not refund transaction'));
+    } finally {
+      setIsRefunding(false);
+    }
+  }, [refundingTx, isRefunding, refundAmountInput, refetch, showToast, tr]);
 
   /* ============================================================
    * Add / Edit / Duplicate Submits — with error toasts
@@ -1425,103 +1517,235 @@ export default function Transactions() {
   }, [statementRows, isImporting, showToast, tr, refetch, walletUsage]);
 
   /* ============================================================
-   * Share Ticket Picture
+   * Unified Signature Receipt Actions (Single Source of Truth + Mutex)
+   * Every button shares one descriptor and one synchronous in-flight guard
+   * so one click produces EXACTLY one operation and one toast notification.
    * ============================================================ */
-  const handleShareTicketPic = useCallback(async () => {
-    if (!selectedTx || !ticketCardRef.current || isSharingTicket) return;
-    setIsSharingTicket(true);
-    const cardEl = ticketCardRef.current;
-    cardEl.classList.add('is-capturing-ticket');
+  const buildReceiptDescriptor = useCallback((tx) => {
+    const isIncome = tx.type === 'income';
+    const entryKind = String(tx.entry_kind || '').toLowerCase();
+    const isTransfer = entryKind === 'transfer' || (!entryKind && String(tx.category || '').toLowerCase().includes('transfer'));
+    const isRefund = entryKind === 'refund' || (!entryKind && String(tx.category || '').toLowerCase().includes('refund'));
+    const isReversal = entryKind === 'reversal';
+    const tone = isTransfer ? 'lavender' : isRefund ? 'teal' : isReversal ? 'amber' : 'lime';
+    const flowLabel = isTransfer
+      ? 'Internal / Transfer'
+      : isRefund
+        ? 'Refund / Credit'
+        : isReversal
+          ? 'Reversal / Entry'
+          : isIncome
+            ? 'Incoming / Income'
+            : 'Outgoing / Expense';
+
+    const k = toLocalDateKey(tx.date);
+    const txDateObj = k
+      ? (() => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); })()
+      : new Date(tx.date);
+    const validDate = !Number.isNaN(txDateObj.getTime());
+    const dayNum = validDate ? String(txDateObj.getDate()).padStart(2, '0') : '--';
+    const monthName = validDate ? txDateObj.toLocaleDateString(locale, { month: 'long' }) : '';
+    const yearWeekday = validDate
+      ? `${txDateObj.getFullYear()} / ${txDateObj.toLocaleDateString(locale, { weekday: 'long' })}`
+      : '';
+    const payMethod = formatPaymentMethod(tx.payment_method);
+    const refId = tx.transaction_number || (tx._id ? `REF-${String(tx._id).slice(-10).toUpperCase()}` : (tx.id ? `REF-${String(tx.id).slice(-10).toUpperCase()}` : 'RECORD'));
+    const recordIdx = String(Math.max(1, filtered.findIndex((item) => getTransactionId(item) === getTransactionId(tx)) + 1)).padStart(2, '0');
+    const noteToShow = cleanNoteText(tx.note);
+    const signedAmount = `${isIncome ? '+' : '-'}${fmt(getTxAmount(tx))}`;
+    const payee = tx.merchant || tx.receiver_name || tx.sender_name || tx.category || tr('uncategorized', 'Uncategorized');
+    const sourceLabel = isIncome ? tr('source_or_sender', 'Source / From') : tr('source_account', 'Source Account');
+    const budgetLink = !isTransfer && tx.type === 'expense'
+      ? (tx.budget_category === 'none'
+        ? tr('unlinked', 'None (Unlinked)')
+        : (tx.budget_category && tx.budget_category !== 'auto'
+          ? tx.budget_category
+          : `${tx.category || 'General'} / Auto`))
+      : '';
+
+    return {
+      flowLabel,
+      tone,
+      isIncome,
+      formattedSignedAmount: signedAmount,
+      payee,
+      category: tx.category || tr('uncategorized', 'Uncategorized'),
+      payMethod,
+      dayNum,
+      monthName,
+      yearWeekday,
+      dateLabel: k || '',
+      sourceAccount: tx.bank_name || tx.sender_name || tx.receiver_name || '',
+      sourceLabel,
+      budgetLink,
+      note: noteToShow,
+      tags: Array.isArray(tx.tags) ? tx.tags : [],
+      refId,
+      recordIdx,
+      darkMode: resolveEffectiveTheme(theme) === 'amoled',
+    };
+  }, [locale, filtered, fmt, tr, theme]);
+
+  const handleDownloadReceiptPNG = useCallback(async (txArg) => {
+    const tx = txArg && typeof txArg === 'object' && ('amount' in txArg || '_id' in txArg || 'id' in txArg)
+      ? txArg
+      : selectedTx;
+    if (!tx || receiptActionBusyRef.current) return;
+    receiptActionBusyRef.current = true;
+    setShowReceiptExportMenu(false);
+    setActiveReceiptAction('png');
 
     try {
-      const { default: html2canvas } = await import('html2canvas');
-      const isDarkTheme = resolveEffectiveTheme(theme) === 'amoled';
-      const bgColor = isDarkTheme ? '#000000' : '#ffffff';
+      const { generateReceiptAsset, sanitizeReceiptFileName, downloadBlobFile } = await import('../utils/receiptImage');
+      const descriptor = buildReceiptDescriptor(tx);
+      const { blob } = await generateReceiptAsset(descriptor);
+      downloadBlobFile(blob, sanitizeReceiptFileName(descriptor.refId, 'png'));
+      showToast('success', tr('receipt_downloaded', 'Receipt PNG downloaded!'));
+    } catch (err) {
+      console.error('Failed to download PNG receipt:', err);
+      showToast('error', tr('receipt_share_failed', 'Failed to generate receipt image'));
+    } finally {
+      receiptActionBusyRef.current = false;
+      setActiveReceiptAction(null);
+    }
+  }, [selectedTx, buildReceiptDescriptor, showToast, tr]);
 
-      const canvas = await html2canvas(cardEl, {
-        scale: 2,
-        backgroundColor: bgColor,
-        useCORS: true,
-        logging: false,
-      });
+  const handleCopyReceiptImage = useCallback(async (txArg) => {
+    const tx = txArg && typeof txArg === 'object' && ('amount' in txArg || '_id' in txArg || 'id' in txArg)
+      ? txArg
+      : selectedTx;
+    if (!tx || receiptActionBusyRef.current) return;
+    receiptActionBusyRef.current = true;
+    setShowReceiptExportMenu(false);
+    setActiveReceiptAction('copy');
 
-      const txNum = selectedTx.transaction_number || getTransactionId(selectedTx) || 'receipt';
-      const fileName = `coinwise_receipt_${txNum}.png`;
+    try {
+      const { copyReceiptImageToClipboard } = await import('../utils/receiptImage');
+      const result = await copyReceiptImageToClipboard(buildReceiptDescriptor(tx));
+      if (!result.supported) {
+        showToast('info', tr('copy_image_unsupported', 'Image copy is unsupported in this browser. Use Download PNG instead.'));
+        return;
+      }
+      showToast('success', tr('receipt_image_copied', 'Receipt image copied to clipboard!'));
+    } catch (err) {
+      console.error('Failed to copy receipt image:', err);
+      showToast('error', tr('copy_image_failed', 'Could not copy receipt image. Try Download PNG instead.'));
+    } finally {
+      receiptActionBusyRef.current = false;
+      setActiveReceiptAction(null);
+    }
+  }, [selectedTx, buildReceiptDescriptor, showToast, tr]);
 
-      const blob = await new Promise((resolve) => {
-        if (typeof canvas.toBlob === 'function') {
-          canvas.toBlob(resolve, 'image/png');
-        } else {
-          // Fallback if toBlob is not available
+  const handlePrintReceipt = useCallback(() => {
+    if (receiptActionBusyRef.current) return;
+    receiptActionBusyRef.current = true;
+    setShowReceiptExportMenu(false);
+    setShowReceiptMenu(false);
+    setActiveReceiptAction('print');
+    try {
+      document.body.classList.add('is-printing-receipt');
+      const cleanup = () => {
+        document.body.classList.remove('is-printing-receipt');
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      setTimeout(() => {
+        try { window.print(); } finally {
+          setTimeout(cleanup, 1500);
+        }
+      }, 60);
+    } finally {
+      receiptActionBusyRef.current = false;
+      setActiveReceiptAction(null);
+    }
+  }, []);
+
+  const handleShareTicketPic = useCallback(async (txArg) => {
+    const tx = txArg && typeof txArg === 'object' && ('amount' in txArg || '_id' in txArg || 'id' in txArg)
+      ? txArg
+      : selectedTx;
+    if (!tx || receiptActionBusyRef.current) return;
+    receiptActionBusyRef.current = true;
+    setShowReceiptExportMenu(false);
+    setActiveReceiptAction('share');
+
+    try {
+      const {
+        generateReceiptAsset,
+        buildReceiptShareText,
+        sanitizeReceiptFileName,
+        downloadBlobFile,
+      } = await import('../utils/receiptImage');
+      const descriptor = buildReceiptDescriptor(tx);
+      const shareText = buildReceiptShareText(descriptor);
+      const fileName = sanitizeReceiptFileName(descriptor.refId, 'png');
+      const { blob } = await generateReceiptAsset(descriptor);
+
+      // 1. Native Web Share API with PNG file (iOS Safari, Android Chrome, supported desktop)
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        let canShareFiles = false;
+        let file = null;
+        try {
+          file = new File([blob], fileName, { type: 'image/png' });
+          canShareFiles = typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
+        } catch {
+          canShareFiles = false;
+        }
+
+        if (canShareFiles && file) {
           try {
-            const dataUrl = canvas.toDataURL('image/png');
-            const arr = dataUrl.split(',');
-            const mime = arr[0].match(/:(.*?);/)[1];
-            const bstr = atob(arr[1]);
-            let n = bstr.length;
-            const u8arr = new Uint8Array(n);
-            while (n--) u8arr[n] = bstr.charCodeAt(n);
-            resolve(new Blob([u8arr], { type: mime }));
-          } catch {
-            resolve(null);
+            await navigator.share({
+              files: [file],
+              title: `${tr('payment_receipt', 'Payment Receipt')} - ${descriptor.formattedSignedAmount}`,
+              text: shareText,
+            });
+            showToast('success', tr('receipt_shared', 'Receipt picture shared!'));
+            return;
+          } catch (shareErr) {
+            if (shareErr?.name === 'AbortError') return;
           }
         }
-      });
+      }
 
-      if (!blob) {
-        showToast('error', tr('receipt_share_failed', 'Failed to capture receipt picture'));
+      // 2. Download fallback when native file sharing is unavailable
+      if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+        downloadBlobFile(blob, fileName);
+        showToast('success', tr('receipt_downloaded', 'Receipt picture downloaded!'));
         return;
       }
 
-      const file = new File([blob], fileName, { type: 'image/png' });
-      const canWebShare = typeof navigator !== 'undefined' &&
-        typeof navigator.canShare === 'function' &&
-        navigator.canShare({ files: [file] });
-
-      if (canWebShare) {
+      // 3. Last-resort text share fallback
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
         try {
-          await navigator.share({
-            files: [file],
-            title: `${tr('payment_receipt', 'Payment Receipt')} - ${fmt(getTxAmount(selectedTx))}`,
-            text: `${selectedTx.type === 'income' ? '+' : '-'}${fmt(getTxAmount(selectedTx))} · ${selectedTx.category || 'Transaction'} (${toLocalDateKey(selectedTx.date)})`,
-          });
-          showToast('success', tr('receipt_shared', 'Receipt picture shared!'));
+          await navigator.share({ title: 'MyCoinwise Receipt', text: shareText });
+          showToast('success', tr('receipt_shared', 'Receipt shared!'));
           return;
-        } catch (shareErr) {
-          if (shareErr.name === 'AbortError') {
-            // User dismissed the native share sheet
-            return;
-          }
+        } catch (err) {
+          if (err?.name === 'AbortError') return;
         }
       }
-
-      // Direct download fallback
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('success', tr('receipt_downloaded', 'Receipt picture downloaded!'));
+      showToast('error', tr('receipt_share_failed', 'Failed to share receipt image'));
     } catch (err) {
-      console.error('Failed to capture ticket picture:', err);
-      showToast('error', tr('receipt_share_failed', 'Failed to capture receipt picture'));
+      console.error('Failed to generate receipt picture:', err);
+      showToast('error', tr('receipt_share_failed', 'Failed to share receipt image'));
     } finally {
-      cardEl.classList.remove('is-capturing-ticket');
-      setIsSharingTicket(false);
+      receiptActionBusyRef.current = false;
+      setActiveReceiptAction(null);
     }
-  }, [selectedTx, isSharingTicket, theme, tr, fmt, showToast]);
+  }, [selectedTx, buildReceiptDescriptor, tr, showToast]);
 
-  /* ---------------- Download PDF Receipt ---------------- */
-  const handleDownloadReceiptPDF = useCallback(async (tx) => {
-    const targetTx = tx || selectedTx;
-    if (!targetTx || isDownloadingReceiptPDF) return;
-    setIsDownloadingReceiptPDF(true);
+  /* ---------------- Download Signature PDF Receipt ---------------- */
+  const handleDownloadReceiptPDF = useCallback(async (txArg) => {
+    const targetTx = txArg && typeof txArg === 'object' && ('amount' in txArg || '_id' in txArg || 'id' in txArg)
+      ? txArg
+      : selectedTx;
+    if (!targetTx || receiptActionBusyRef.current) return;
+    receiptActionBusyRef.current = true;
+    setShowReceiptExportMenu(false);
+    setActiveReceiptAction('pdf');
     try {
-      const { exportReceiptPDF } = await import('../services/pdfExport');
-      const res = await exportReceiptPDF(user, targetTx, currencyInfo, locale);
+      const { exportSignatureReceiptPDF } = await import('../utils/receiptImage');
+      const res = await exportSignatureReceiptPDF(buildReceiptDescriptor(targetTx));
       if (res?.success) {
         showToast('success', tr('receipt_pdf_downloaded', 'PDF receipt downloaded!'));
       } else {
@@ -1531,9 +1755,10 @@ export default function Transactions() {
       console.error('Failed to export receipt PDF:', err);
       showToast('error', tr('pdf_failed', 'Failed to generate PDF'));
     } finally {
-      setIsDownloadingReceiptPDF(false);
+      receiptActionBusyRef.current = false;
+      setActiveReceiptAction(null);
     }
-  }, [user, selectedTx, currencyInfo, locale, isDownloadingReceiptPDF, showToast, tr]);
+  }, [selectedTx, buildReceiptDescriptor, showToast, tr]);
 
   /* ============================================================
    * Keyboard Shortcuts
@@ -1577,11 +1802,12 @@ export default function Transactions() {
    * Memoized Totals & Selection Stats
    * ============================================================ */
 
-  // ── Income / expense / net across all live transactions ──
+  // ── Income / expense / net across all live non-transfer transactions ──
   const totals = useMemo(() => {
     let income = 0;
     let expense = 0;
     for (const tx of transactions) {
+      if (isTransferTransaction(tx)) continue;
       const amt = getTxAmount(tx);
       if (tx.type === 'income') income += amt;
       else if (tx.type === 'expense') expense += amt;
@@ -2226,20 +2452,26 @@ export default function Transactions() {
             const renderTicketCard = (tx, isMobileModal = false) => {
               if (!tx) return null;
               const isIncome = tx.type === 'income';
-              const isTransfer = String(tx.category || '').toLowerCase().includes('transfer');
-              const isRefund = String(tx.category || '').toLowerCase().includes('refund');
+              const entryKind = String(tx.entry_kind || '').toLowerCase();
+              const isTransfer = entryKind === 'transfer' || (!entryKind && String(tx.category || '').toLowerCase().includes('transfer'));
+              const isRefund = entryKind === 'refund' || (!entryKind && String(tx.category || '').toLowerCase().includes('refund'));
+              const isReversal = entryKind === 'reversal';
               const heroTone = isTransfer
                 ? 'tone-lavender'
                 : isRefund
                   ? 'tone-teal'
-                  : 'tone-lime';
+                  : isReversal
+                    ? 'tone-amber'
+                    : 'tone-lime';
               const flowLabel = isTransfer
                 ? 'Internal / Transfer'
                 : isRefund
                   ? 'Refund / Credit'
-                  : isIncome
-                    ? 'Incoming / Income'
-                    : 'Outgoing / Expense';
+                  : isReversal
+                    ? 'Reversal / Entry'
+                    : isIncome
+                      ? 'Incoming / Income'
+                      : 'Outgoing / Expense';
               const k = toLocalDateKey(tx.date);
               const txDateObj = k
                 ? (() => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); })()
@@ -2267,6 +2499,7 @@ export default function Transactions() {
                   onClick={(e) => {
                     e.stopPropagation();
                     if (showReceiptMenu) setShowReceiptMenu(false);
+                    if (showReceiptExportMenu) setShowReceiptExportMenu(false);
                   }}
                 >
                   {/* ── Sculptural Signature Hero ── */}
@@ -2342,7 +2575,7 @@ export default function Transactions() {
                       </div>
                     )}
 
-                    {tx.type === 'expense' && (
+                    {!isTransfer && tx.type === 'expense' && (
                       <div className="sig-detail-row inline">
                         <span className="sig-eyebrow">{tr('budget_link', 'Budget Link')}</span>
                         <span className="sig-detail-val accent-text">
@@ -2388,7 +2621,19 @@ export default function Transactions() {
                           className="sig-copy-btn"
                           onClick={async () => {
                             try {
-                              await navigator.clipboard.writeText(refId);
+                              if (navigator?.clipboard?.writeText) {
+                                await navigator.clipboard.writeText(refId);
+                              } else {
+                                const el = document.createElement('textarea');
+                                el.value = refId;
+                                el.setAttribute('readonly', '');
+                                el.style.position = 'fixed';
+                                el.style.opacity = '0';
+                                document.body.appendChild(el);
+                                el.select();
+                                document.execCommand('copy');
+                                el.remove();
+                              }
                               showToast('success', tr('copied', 'Copied'));
                             } catch {
                               showToast('error', tr('copy_failed', 'Failed to copy'));
@@ -2413,23 +2658,32 @@ export default function Transactions() {
                     <button
                       type="button"
                       className="sig-dock-btn primary tx-ticket-pdf-btn"
-                      onClick={() => handleDownloadReceiptPDF(tx)}
-                      disabled={isDownloadingReceiptPDF}
-                      title={tr('download_receipt_pdf', 'Export receipt')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowReceiptMenu(false);
+                        setShowReceiptExportMenu((v) => !v);
+                      }}
+                      disabled={Boolean(activeReceiptAction)}
+                      aria-expanded={showReceiptExportMenu}
+                      aria-haspopup="menu"
+                      title={tr('export_receipt', 'Export receipt')}
                     >
-                      {isDownloadingReceiptPDF ? <Loader2 size={15} className="spin" aria-hidden /> : <Download size={15} aria-hidden />}
+                      {activeReceiptAction === 'png' || activeReceiptAction === 'pdf' || activeReceiptAction === 'copy'
+                        ? <Loader2 size={15} className="spin" aria-hidden />
+                        : <Download size={15} aria-hidden />}
                       <span>{tr('export_receipt', 'Export receipt')}</span>
+                      <ChevronDown size={14} className={showReceiptExportMenu ? 'sig-chev open' : 'sig-chev'} aria-hidden />
                     </button>
 
                     <button
                       type="button"
                       className="sig-dock-btn secondary tx-ticket-btn share"
-                      onClick={handleShareTicketPic}
-                      disabled={isSharingTicket}
+                      onClick={() => handleShareTicketPic(tx)}
+                      disabled={Boolean(activeReceiptAction)}
                       title={tr('share_ticket_pic', 'Share receipt')}
                     >
-                      {isSharingTicket ? <Loader2 size={15} className="spin" aria-hidden /> : <Share2 size={15} aria-hidden />}
-                      <span>{isSharingTicket ? tr('analyzing', 'Sharing…') : tr('share', 'Share')}</span>
+                      {activeReceiptAction === 'share' ? <Loader2 size={15} className="spin" aria-hidden /> : <Share2 size={15} aria-hidden />}
+                      <span>{activeReceiptAction === 'share' ? tr('analyzing', 'Sharing…') : tr('share', 'Share')}</span>
                     </button>
 
                     <button
@@ -2440,11 +2694,91 @@ export default function Transactions() {
                       aria-haspopup="menu"
                       onClick={(e) => {
                         e.stopPropagation();
+                        setShowReceiptExportMenu(false);
                         setShowReceiptMenu((v) => !v);
                       }}
                     >
                       <MoreHorizontal size={18} aria-hidden />
                     </button>
+
+                    <AnimatePresence>
+                      {showReceiptExportMenu && (
+                        <motion.div
+                          className="sig-export-menu"
+                          role="menu"
+                          aria-label={tr('export_receipt', 'Export receipt')}
+                          initial={{ opacity: 0, y: 8, scale: 0.97 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 8, scale: 0.97 }}
+                          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="sig-export-menu-header">
+                            {tr('export_receipt_upper', 'EXPORT RECEIPT')}
+                          </div>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="sig-export-menu-item"
+                            onClick={() => handleDownloadReceiptPNG(tx)}
+                            disabled={Boolean(activeReceiptAction)}
+                          >
+                            <span className="sig-export-icon" aria-hidden><ImageIcon size={17} /></span>
+                            <span className="sig-export-copy">
+                              <span className="sig-export-title">{tr('download_png', 'Download PNG')}</span>
+                              <span className="sig-export-sub">{tr('download_png_sub', 'High-resolution signature receipt')}</span>
+                            </span>
+                            <ChevronRight size={16} className="sig-export-arrow" aria-hidden />
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="sig-export-menu-item"
+                            onClick={() => handleDownloadReceiptPDF(tx)}
+                            disabled={Boolean(activeReceiptAction)}
+                          >
+                            <span className="sig-export-icon" aria-hidden><FileText size={17} /></span>
+                            <span className="sig-export-copy">
+                              <span className="sig-export-title">{tr('export_receipt_pdf', 'Export PDF')}</span>
+                              <span className="sig-export-sub">{tr('export_pdf_sub', 'Original receipt design in PDF format')}</span>
+                            </span>
+                            <ChevronRight size={16} className="sig-export-arrow" aria-hidden />
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="sig-export-menu-item"
+                            onClick={() => handleCopyReceiptImage(tx)}
+                            disabled={Boolean(activeReceiptAction)}
+                          >
+                            <span className="sig-export-icon" aria-hidden><Copy size={17} /></span>
+                            <span className="sig-export-copy">
+                              <span className="sig-export-title">{tr('copy_receipt_image', 'Copy receipt image')}</span>
+                              <span className="sig-export-sub">{tr('copy_receipt_image_sub', 'Copy directly to clipboard')}</span>
+                            </span>
+                            <ChevronRight size={16} className="sig-export-arrow" aria-hidden />
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="sig-export-menu-item"
+                            onClick={handlePrintReceipt}
+                            disabled={Boolean(activeReceiptAction)}
+                          >
+                            <span className="sig-export-icon" aria-hidden><Printer size={17} /></span>
+                            <span className="sig-export-copy">
+                              <span className="sig-export-title">{tr('print_receipt', 'Print receipt')}</span>
+                              <span className="sig-export-sub">{tr('print_receipt_sub', 'Print the complete receipt')}</span>
+                            </span>
+                            <ChevronRight size={16} className="sig-export-arrow" aria-hidden />
+                          </button>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
 
                     <AnimatePresence>
                       {showReceiptMenu && (
@@ -2486,6 +2820,37 @@ export default function Transactions() {
                             <span>{tr('duplicate', 'Duplicate')}</span>
                           </button>
 
+                          {(!tx.entry_kind || tx.entry_kind === 'standard') && (
+                            <>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="sig-overflow-item tx-ticket-btn refund"
+                                onClick={() => {
+                                  setShowReceiptMenu(false);
+                                  setRefundAmountInput(String(tx.amount || ''));
+                                  setRefundingTx(tx);
+                                }}
+                              >
+                                <Undo2 size={15} aria-hidden />
+                                <span>{tr('refund', 'Refund')}</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="sig-overflow-item tx-ticket-btn reverse"
+                                onClick={() => {
+                                  setShowReceiptMenu(false);
+                                  setReversingTx(tx);
+                                }}
+                              >
+                                <Repeat size={15} aria-hidden />
+                                <span>{tr('reverse', 'Reverse')}</span>
+                              </button>
+                            </>
+                          )}
+
                           <button
                             type="button"
                             role="menuitem"
@@ -2496,7 +2861,7 @@ export default function Transactions() {
                             }}
                           >
                             <Trash2 size={15} aria-hidden />
-                            <span>{tr('delete', 'Delete')}</span>
+                            <span>{tx.entry_kind === 'transfer' ? tr('delete_transfer', 'Delete transfer') : tr('delete', 'Delete')}</span>
                           </button>
                         </motion.div>
                       )}
@@ -2599,6 +2964,55 @@ export default function Transactions() {
           }
         />
       )}
+
+      {/* ===================== Reverse Modal ===================== */}
+      <Modal
+        isOpen={reversingTx !== null}
+        onClose={() => (isReversing ? null : setReversingTx(null))}
+        title={tr('reverse_transaction_title', 'Reverse Transaction?')}
+        confirmText={tr('reverse', 'Reverse')}
+        onConfirm={confirmReverse}
+        isLoading={isReversing}
+      >
+        {reversingTx && (
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: 20 }}>
+            {tr('reverse_transaction_body', 'This creates a linked offsetting reversal entry for')}{' '}
+            <strong>{fmt(getTxAmount(reversingTx))}</strong> ({reversingTx.category || 'Transaction'}).
+          </p>
+        )}
+      </Modal>
+
+      {/* ===================== Refund Modal ===================== */}
+      <Modal
+        isOpen={refundingTx !== null}
+        onClose={() => (isRefunding ? null : setRefundingTx(null))}
+        title={tr('refund_transaction_title', 'Issue Refund')}
+        confirmText={tr('record_refund', 'Record Refund')}
+        onConfirm={confirmRefund}
+        isLoading={isRefunding}
+      >
+        {refundingTx && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 16 }}>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>
+              {tr('refund_transaction_body', 'Record a full or partial linked refund for')}{' '}
+              <strong>{refundingTx.category || 'Transaction'}</strong> ({fmt(getTxAmount(refundingTx))}).
+            </p>
+            <label htmlFor="refund-amount-input" style={{ fontSize: '0.82rem', fontWeight: 600 }}>
+              {tr('refund_amount', 'Refund amount')}
+            </label>
+            <input
+              id="refund-amount-input"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={refundAmountInput}
+              onChange={(e) => setRefundAmountInput(e.target.value)}
+              placeholder={String(refundingTx.amount || '')}
+              style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-subtle)' }}
+            />
+          </div>
+        )}
+      </Modal>
 
       {/* ===================== Delete Modal ===================== */}
       <Modal

@@ -65,6 +65,7 @@ const TEST_FILES = [
   'test/pagination.test.js',
   'test/auth-middleware.test.js',
   'test/security-integration.test.js',
+  'test/transfer-reversal-reconcile.test.js',
 ];
 
 /**

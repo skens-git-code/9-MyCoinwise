@@ -645,6 +645,10 @@ export async function exportToPDF(user, transactions = [], currencyInfo, localeO
     const catMap = new Map();
 
     for (const t of sortedTx) {
+      // Consolidated statements exclude internal transfers from income/expense totals
+      if (!isFiltered && String(t?.entry_kind || '').toLowerCase() === 'transfer') {
+        continue;
+      }
       const c = Math.abs(toCents(t.amount));
       const sign = resolveSign(t);
       if (sign > 0) {
@@ -1306,8 +1310,16 @@ export async function exportReceiptPDF(user, transaction, currencyInfo, localeOp
     const C = THEME;
 
     const currency =
-      options.displayCurrency || options.currency || user?.currency || 'USD';
-    const symbol = getSafePdfSymbol(currencyInfo?.symbol, currency);
+      transaction.currency || options.currency || options.displayCurrency || user?.currency || 'USD';
+    const upperCurrency = String(currency).toUpperCase();
+    const isZeroDecimal = ['JPY', 'KRW', 'VND', 'CLP', 'ISK'].includes(upperCurrency);
+    const isThreeDecimal = ['BHD', 'KWD', 'OMR', 'JOD', 'TND'].includes(upperCurrency);
+    const txDecimals = isZeroDecimal ? 0 : isThreeDecimal ? 3 : 2;
+    const txCurrencySymbol =
+      transaction.currency && options.currency && String(transaction.currency).toUpperCase() !== String(options.currency).toUpperCase()
+        ? null
+        : currencyInfo?.symbol;
+    const symbol = getSafePdfSymbol(txCurrencySymbol, currency);
     const rawLocale =
       localeOpt ||
       user?.locale ||
@@ -1328,17 +1340,32 @@ export async function exportReceiptPDF(user, transaction, currencyInfo, localeOp
       hour12: false,
     })}`;
 
+    const entryKind = String(transaction.entry_kind || 'standard').toLowerCase();
+    const isTransfer = entryKind === 'transfer';
+    const isRefund = entryKind === 'refund';
+    const isReversal = entryKind === 'reversal';
     const sign = resolveSign(transaction);
     const isIncome = sign > 0;
-    const cents = Math.abs(toCents(transaction.amount));
-    const formattedAmount = `${isIncome ? '+' : '-'}${formatMoney(cents, symbol, locale)}`;
+    const rawAmount = Math.abs(Number(transaction.amount) || 0);
+    const cents = isZeroDecimal
+      ? Math.round(rawAmount)
+      : isThreeDecimal
+        ? Math.round(rawAmount * 1000)
+        : Math.abs(toCents(transaction.amount));
+    const formattedAmount = txDecimals === 0
+      ? `${isIncome ? '+' : '-'}${symbol}${cents.toLocaleString(locale, { maximumFractionDigits: 0 })}`
+      : txDecimals === 3
+        ? `${isIncome ? '+' : '-'}${symbol}${(cents / 1000).toLocaleString(locale, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`
+        : `${isIncome ? '+' : '-'}${formatMoney(cents, symbol, locale)}`;
 
-    // Compute the cryptographic SHA-256 checksum of the transaction record.
-    // If unavailable (insecure context), the receipt renders an explicit
-    // "Unavailable" notice rather than fabricating a digest.
+    // Compute a SHA-256 integrity fingerprint of the transaction snapshot.
+    // This is NOT a third-party digital signature; if WebCrypto is unavailable
+    // (e.g. insecure HTTP context), render an explicit "Unavailable" notice.
     const payload = {
       ref: refNum,
       amount: cents,
+      currency: String(currency).toUpperCase(),
+      entry_kind: entryKind,
       type: transaction.type,
       date: transaction.date,
       category: transaction.category,
@@ -1359,12 +1386,14 @@ export async function exportReceiptPDF(user, transaction, currencyInfo, localeOp
       );
     }
 
-    // 1. Crimson signature bar
-    doc.setFillColor(...C.crimson);
+    // 1. Clean top accent bar (print-safe regardless of app theme)
+    doc.setFillColor(...C.navy);
     doc.rect(0, 0, pageWidth, 3.5, 'F');
+    doc.setFillColor(218, 252, 136); // MyCoinwise lime highlight strip
+    doc.rect(0, 3.5, pageWidth, 1.5, 'F');
 
     // 2. Brand header
-    const headerY = 11;
+    const headerY = 12;
     const logoHeight = 10;
     const logoWidth = logoHeight * (984 / 349); // ~28.19mm
     const logoDataUrl = options.logoDataUrl || (await getLogoDataUrl());
@@ -1377,75 +1406,102 @@ export async function exportReceiptPDF(user, transaction, currencyInfo, localeOp
         doc.setTextColor(...C.navy);
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(16);
-        doc.text(BRAND.name, marginX + 14, headerY + 6);
+        doc.text('MYCOINWISE', marginX + 14, headerY + 6);
       }
     } else {
       drawCoinwiseMark(doc, marginX, headerY, 0.022, C.crimson);
       doc.setTextColor(...C.navy);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(16);
-      doc.text(BRAND.name, marginX + 14, headerY + 6);
+      doc.text('MYCOINWISE', marginX + 14, headerY + 6);
     }
 
-    const certX = logoDataUrl
+    const badgeX = logoDataUrl
       ? marginX + logoWidth + 4
-      : marginX + 14 + doc.getTextWidth(BRAND.name) + 3;
-    doc.setFillColor(...C.crimson);
-    doc.roundedRect(certX, headerY + 2.5, 20, 5, 1.2, 1.2, 'F');
+      : marginX + 14 + doc.getTextWidth('MYCOINWISE') + 3;
+    doc.setFillColor(218, 252, 136);
+    doc.roundedRect(badgeX, headerY + 2.5, 29, 5.2, 1.2, 1.2, 'F');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.5);
-    doc.setTextColor(...C.white);
-    doc.text('CERTIFIED', certX + 10, headerY + 6, { align: 'center' });
+    doc.setFontSize(6.2);
+    doc.setTextColor(16, 16, 16);
+    doc.text('PERSONAL RECORD', badgeX + 14.5, headerY + 6.1, { align: 'center' });
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7);
+    doc.setFontSize(6.8);
     doc.setTextColor(100, 116, 139);
-    doc.text(BRAND.tagline, marginX, headerY + 15);
+    doc.text('PERSONAL FINANCE & EXPENSE TRACKING', marginX, headerY + 15);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(14);
     doc.setTextColor(...C.navy);
-    doc.text(COPY.receiptTitle, marginX, headerY + 22);
+    doc.text('TRANSACTION RECEIPT', marginX, headerY + 22);
 
-    // Right-aligned voucher metadata
+    // Right-aligned receipt metadata
     const rightX = pageWidth - marginX;
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(71, 85, 105);
-    doc.text(`${COPY.receiptReceiptNoLabel} ${refNum}`, rightX, headerY + 4, {
+    doc.text(`Reference: ${String(refNum).slice(0, 32)}`, rightX, headerY + 4, {
       align: 'right',
     });
-    doc.text(
-      `${COPY.receiptIssueLabel} ${issueDateStr}`,
-      rightX,
-      headerY + 8.5,
-      { align: 'right' }
-    );
-    doc.text(COPY.receiptIntegrityStatus, rightX, headerY + 13, {
+    doc.text(`Issued: ${issueDateStr}`, rightX, headerY + 8.5, {
+      align: 'right',
+    });
+    doc.text(`Currency: ${String(currency).toUpperCase()}`, rightX, headerY + 13, {
       align: 'right',
     });
 
     // Header divider
-    const dividerY = headerY + 25;
+    const dividerY = headerY + 25.5;
     doc.setDrawColor(...C.navy);
     doc.setLineWidth(0.5);
     doc.line(marginX, dividerY, rightX, dividerY);
 
-    // 3. Hero voucher card
+    // 3. Hero summary card
     const heroY = dividerY + 5;
-    const heroH = 46;
+    const cleanCat = cleanCategory(transaction.category);
+    const catMerchantStr = transaction.merchant
+      ? `${cleanCat} · ${String(transaction.merchant).trim()}`
+      : cleanCat;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    const catLines = doc.splitTextToSize(catMerchantStr, contentWidth - 20).slice(0, 2);
+    const heroH = 46 + Math.max(0, catLines.length - 1) * 5;
+
     doc.setFillColor(248, 250, 252);
     doc.setDrawColor(...C.border);
     doc.setLineWidth(0.3);
     doc.roundedRect(marginX, heroY, contentWidth, heroH, 3, 3, 'FD');
 
-    // Status pill
-    const statusText = isIncome
-      ? COPY.receiptStatusCredit
-      : COPY.receiptStatusDebit;
-    const statusBg = isIncome ? [209, 250, 229] : [255, 228, 230];
-    const statusColor = isIncome ? C.emerald : C.red;
-    const pillW = 44;
+    // Status pill honoring entry_kind
+    const statusText = isTransfer
+      ? 'INTERNAL TRANSFER'
+      : isRefund
+        ? 'REFUND CREDIT'
+        : isReversal
+          ? 'REVERSAL ENTRY'
+          : isIncome
+            ? 'INCOME RECEIVED'
+            : 'EXPENSE RECORDED';
+    const statusBg = isTransfer
+      ? [237, 233, 254]
+      : isRefund
+        ? [204, 251, 241]
+        : isReversal
+          ? [254, 243, 199]
+          : isIncome
+            ? [209, 250, 229]
+            : [255, 228, 230];
+    const statusColor = isTransfer
+      ? [91, 33, 182]
+      : isRefund
+        ? [15, 118, 110]
+        : isReversal
+          ? [146, 64, 14]
+          : isIncome
+            ? C.emerald
+            : C.red;
+    const pillW = 46;
     const pillH = 6;
     const pillX = marginX + (contentWidth - pillW) / 2;
     const pillY = heroY + 6;
@@ -1453,9 +1509,9 @@ export async function exportReceiptPDF(user, transaction, currencyInfo, localeOp
     doc.setFillColor(...statusBg);
     doc.roundedRect(pillX, pillY, pillW, pillH, 3, 3, 'F');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
+    doc.setFontSize(7.2);
     doc.setTextColor(...statusColor);
-    doc.text(statusText, pillX + pillW / 2, pillY + 4.2, { align: 'center' });
+    doc.text(statusText, pillX + pillW / 2, pillY + 4.1, { align: 'center' });
 
     // Large amount
     doc.setFont('helvetica', 'bold');
@@ -1469,15 +1525,11 @@ export async function exportReceiptPDF(user, transaction, currencyInfo, localeOp
       align: 'center',
     });
 
-    // Category and counterparty
+    // Wrapped category and counterparty
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10.5);
     doc.setTextColor(...C.navy);
-    const cleanCat = cleanCategory(transaction.category);
-    const catMerchantStr = transaction.merchant
-      ? `${cleanCat} · ${transaction.merchant}`
-      : cleanCat;
-    doc.text(catMerchantStr, marginX + contentWidth / 2, heroY + 30, {
+    doc.text(catLines, marginX + contentWidth / 2, heroY + 30, {
       align: 'center',
     });
 
@@ -1485,7 +1537,7 @@ export async function exportReceiptPDF(user, transaction, currencyInfo, localeOp
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     doc.setTextColor(100, 116, 139);
-    doc.text(formatDateLatin(txDate), marginX + contentWidth / 2, heroY + 37, {
+    doc.text(formatDateLatin(txDate), marginX + contentWidth / 2, heroY + heroH - 7, {
       align: 'center',
     });
 
@@ -1496,22 +1548,33 @@ export async function exportReceiptPDF(user, transaction, currencyInfo, localeOp
       user?.username || COPY.valueAccountHolder
     ).replace(/_/g, ' ');
 
+    const typeDisplay = isTransfer
+      ? `Internal Transfer (${isIncome ? 'Incoming Leg' : 'Outgoing Leg'})`
+      : isRefund
+        ? 'Refund Credit'
+        : isReversal
+          ? 'Reversal Entry'
+          : isIncome
+            ? 'Income / Inflow (Credit)'
+            : 'Expense / Outflow (Debit)';
+
     const particulars = [
       [COPY.receiptLabelRef, refNum],
-      [
-        COPY.receiptLabelType,
-        isIncome ? 'Income / Inflow (Credit)' : 'Expense / Outflow (Debit)',
-      ],
+      [COPY.receiptLabelType, typeDisplay],
       [COPY.receiptLabelDate, formatDateLatin(txDate)],
-      [COPY.receiptLabelCategory, cleanCategory(transaction.category)],
+      [COPY.receiptLabelCategory, cleanCat],
       [COPY.receiptLabelMerchant, transaction.merchant || COPY.defaultMerchant],
       [COPY.receiptLabelSource, transaction.bank_name || COPY.defaultBank],
       [COPY.receiptLabelPayment, transaction.payment_method || COPY.defaultPaymentMethod],
       [
         COPY.receiptLabelBudget,
-        transaction.budget_category && transaction.budget_category !== 'auto'
-          ? cleanCategory(transaction.budget_category)
-          : `${cleanCategory(transaction.category)} ${COPY.autoAllocatedSuffix}`,
+        isTransfer
+          ? 'Excluded (Internal Transfer)'
+          : transaction.budget_category === 'none'
+            ? 'None (Unlinked)'
+            : transaction.budget_category && transaction.budget_category !== 'auto'
+              ? cleanCategory(transaction.budget_category)
+              : `${cleanCat} ${COPY.autoAllocatedSuffix}`,
       ],
       [
         COPY.receiptLabelSender,
@@ -1527,7 +1590,7 @@ export async function exportReceiptPDF(user, transaction, currencyInfo, localeOp
       ],
       [
         COPY.receiptLabelDescription,
-        sanitizeDescription(transaction.note || COPY.defaultNote, 120),
+        sanitizeDescription(transaction.note || COPY.defaultNote, 240),
       ],
       [
         COPY.receiptLabelTags,
@@ -1539,7 +1602,7 @@ export async function exportReceiptPDF(user, transaction, currencyInfo, localeOp
 
     autoTable(doc, {
       startY: tableY,
-      margin: { left: marginX, right: marginX },
+      margin: { left: marginX, right: marginX, bottom: 20 },
       theme: 'plain',
       styles: {
         fontSize: 8.5,
@@ -1553,52 +1616,61 @@ export async function exportReceiptPDF(user, transaction, currencyInfo, localeOp
         fontStyle: 'bold',
         fontSize: 8,
       },
-      head: [[COPY.receiptColSpec, COPY.receiptColDetail]],
+      head: [['FIELD', 'DETAIL']],
       body: particulars,
       columnStyles: {
-        0: { cellWidth: 60, fontStyle: 'bold', textColor: [71, 85, 105] },
-        1: { cellWidth: contentWidth - 60, fontStyle: 'normal', textColor: C.navy },
+        0: { cellWidth: 58, fontStyle: 'bold', textColor: [71, 85, 105] },
+        1: { cellWidth: contentWidth - 58, fontStyle: 'normal', textColor: C.navy },
       },
       alternateRowStyles: {
         fillColor: [248, 250, 252],
       },
     });
 
-    const finalY = doc.lastAutoTable.finalY + 6;
+    // 5. Integrity fingerprint panel with overflow guard
+    let sealY = (doc.lastAutoTable?.finalY || tableY) + 6;
+    const sealH = 29;
+    if (sealY + sealH > pageHeight - 18) {
+      doc.addPage();
+      sealY = 18;
+    }
 
-    // 5. Verification seal and barcode panel
-    const sealH = 26;
     doc.setFillColor(248, 250, 252);
     doc.setDrawColor(...C.border);
     doc.setLineWidth(0.3);
-    doc.roundedRect(marginX, finalY, contentWidth, sealH, 2, 2, 'FD');
+    doc.roundedRect(marginX, sealY, contentWidth, sealH, 2, 2, 'FD');
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
+    doc.setFontSize(7.8);
     doc.setTextColor(...C.navy);
-    doc.text(COPY.receiptSealHeading, marginX + 4, finalY + 6);
+    doc.text('RECORD INTEGRITY FINGERPRINT', marginX + 4, sealY + 6);
 
+    const maxShaWidth = contentWidth - 54;
     doc.setFont('courier', 'normal');
-    doc.setFontSize(7.2);
+    doc.setFontSize(6.8);
     doc.setTextColor(71, 85, 105);
-    const shaDisplay = checksum
-      ? `SHA-256: ${checksum}`
-      : `SHA-256: ${COPY.sealChecksumUnavailable}`;
-    doc.text(shaDisplay, marginX + 4, finalY + 11.5);
+    const shaLines = checksum
+      ? doc.splitTextToSize(`SHA-256: ${checksum}`, maxShaWidth)
+      : doc.splitTextToSize(`SHA-256: ${COPY.sealChecksumUnavailable}`, maxShaWidth);
+    doc.text(shaLines.slice(0, 2), marginX + 4, sealY + 11.5);
 
     const integrityRefLine = checksum
-      ? `${COPY.receiptIntegrityRef} ${refNum} · Fingerprint: ${shortChecksum}`
-      : `${COPY.receiptIntegrityRef} ${refNum}`;
-    doc.text(integrityRefLine, marginX + 4, finalY + 16.5);
+      ? `Ref: ${String(refNum).slice(0, 28)} · ID: ${shortChecksum}`
+      : `Ref: ${String(refNum).slice(0, 32)}`;
+    doc.text(integrityRefLine, marginX + 4, sealY + 20.5);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6.8);
+    doc.setFontSize(6.3);
     doc.setTextColor(100, 116, 139);
-    doc.text(COPY.receiptImmutability, marginX + 4, finalY + 21.5);
+    doc.text(
+      'Generated locally from your MyCoinwise transaction record. Not a bank-issued tax invoice or legal signature.',
+      marginX + 4,
+      sealY + 25.5
+    );
 
-    // Stylized barcode
+    // Stylized visual bar code (strictly separated from text column)
     const barX = rightX - 42;
-    const barY = finalY + 5;
+    const barY = sealY + 6;
     const barH = 11;
     const barWidths = [
       1.2, 0.6, 1.8, 0.6, 1.2, 2.4, 0.6, 1.2, 1.8, 0.6, 1.2, 2.4, 1.2, 0.6,
@@ -1611,33 +1683,41 @@ export async function exportReceiptPDF(user, transaction, currencyInfo, localeOp
       curBx += bw + 0.8;
     });
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6);
+    doc.setFontSize(5.8);
     doc.setTextColor(100, 116, 139);
-    doc.text(COPY.receiptSealBarcodeLabel, barX + 17, finalY + 20, {
+    doc.text('RECORD SNAPSHOT', barX + 17, sealY + 21, {
       align: 'center',
     });
 
-    // 6. Attestation footer
-    const botY = pageHeight - 12;
-    doc.setDrawColor(...C.border);
-    doc.setLineWidth(0.3);
-    doc.line(marginX, botY, rightX, botY);
+    // 6. Footer across all pages
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let p = 1; p <= pageCount; p += 1) {
+      doc.setPage(p);
+      const botY = pageHeight - 12;
+      doc.setDrawColor(...C.border);
+      doc.setLineWidth(0.3);
+      doc.line(marginX, botY, rightX, botY);
 
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.5);
-    doc.setTextColor(100, 116, 139);
-    doc.text(BRAND.product, marginX, botY + 4.5);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text('MyCoinwise Personal Finance Platform', marginX, botY + 4.5);
 
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6);
-    doc.text(COPY.receiptFooterLine, marginX, botY + 8);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6);
+      doc.text(
+        'Personal Transaction Record · Generated from saved ledger data.',
+        marginX,
+        botY + 8
+      );
 
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.5);
-    doc.text('Page 1 of 1', rightX, botY + 4.5, { align: 'right' });
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.5);
+      doc.text(`Page ${p} of ${pageCount}`, rightX, botY + 4.5, { align: 'right' });
+    }
 
-    // Download
-    const safeTxNum = String(refNum).replace(/[^\w.-]+/g, '_');
+    // Download (longer revoke delay for iOS Safari / mobile browsers)
+    const safeTxNum = String(refNum).replace(/[^\w.-]+/g, '_').slice(0, 64);
     const fileName = `Coinwise_Receipt_${safeTxNum}_${dateStamp}.pdf`;
 
     if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
@@ -1647,12 +1727,16 @@ export async function exportReceiptPDF(user, transaction, currencyInfo, localeOp
         const a = document.createElement('a');
         a.href = url;
         a.download = fileName;
+        a.rel = 'noopener';
+        a.style.display = 'none';
         document.body.appendChild(a);
         a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setTimeout(() => {
+          a.remove();
+          URL.revokeObjectURL(url);
+        }, 10000);
       } catch {
-        // No-op in test environment
+        // No-op in headless/jsdom test environments without Blob URL download
       }
     }
 

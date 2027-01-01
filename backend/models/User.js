@@ -346,6 +346,38 @@ const userSchema = new mongoose.Schema({
     }
   },
 
+  // ── MongoDB-persisted workspace state (Task 5: replaces browser-only storage) ──
+  wealth_target_allocation: {
+    type: Object,
+    default: {},
+  },
+  notification_state: {
+    type: Object,
+    default: {
+      read_ids: [],
+      pinned_ids: [],
+      archived_ids: [],
+      updated_at: null,
+    },
+  },
+  anomaly_reviews: {
+    type: Object,
+    default: {},
+  },
+  forecasting_prefs: {
+    type: Object,
+    default: {},
+  },
+  // ── Persistent multi-instance lease for recurring transaction worker ──
+  recurring_processing_until: {
+    type: Date,
+    default: null,
+  },
+  recurring_last_run_at: {
+    type: Date,
+    default: null,
+  },
+
   // ── Linked bank accounts (masked account numbers only) ──
   bank_accounts: {
     type: [
@@ -471,20 +503,85 @@ userSchema.methods.isLocked = function() {
   return true;
 };
 
-// ── Increment failed logins and lock if the threshold is reached within the window ──
+// ── Atomically increment failed logins and lock if the threshold is reached within the window ──
 userSchema.methods.incrementFailedLogin = async function() {
-  const now = Date.now();
+  const now = new Date();
   const windowMs = LOCK_DURATION_MINUTES * 60 * 1000;
-  if (!this.failed_login_window_start || now - this.failed_login_window_start.getTime() > windowMs) {
-    this.failed_login_count = 0;
-    this.failed_login_window_start = new Date();
+  const windowCutoff = new Date(now.getTime() - windowMs);
+  const UserModel = this.constructor;
+
+  // Offline/unit-test fallback when Mongoose is not connected (e.g. stubbed save()).
+  if (!UserModel?.db || UserModel.db.readyState !== 1) {
+    if (!this.failed_login_window_start || now.getTime() - this.failed_login_window_start.getTime() > windowMs) {
+      this.failed_login_count = 0;
+      this.failed_login_window_start = now;
+    }
+    this.failed_login_count += 1;
+    if (this.failed_login_count >= MAX_FAILED_LOGINS) {
+      this.account_locked = true;
+      this.locked_until = new Date(now.getTime() + windowMs);
+    }
+    return this.save({ validateBeforeSave: false });
   }
-  this.failed_login_count += 1;
-  if (this.failed_login_count >= MAX_FAILED_LOGINS) {
-    this.account_locked = true;
-    this.locked_until = new Date(now + windowMs);
+
+  // Atomic pipeline prevents concurrent login attempts from overwriting each other's counter.
+  const updated = await UserModel.findOneAndUpdate(
+    { _id: this._id },
+    [
+      {
+        $set: {
+          _inWindow: {
+            $and: [
+              { $ne: ['$failed_login_window_start', null] },
+              { $gte: ['$failed_login_window_start', windowCutoff] },
+            ],
+          },
+        },
+      },
+      {
+        $set: {
+          failed_login_window_start: {
+            $cond: ['$_inWindow', '$failed_login_window_start', now],
+          },
+          failed_login_count: {
+            $cond: [
+              '$_inWindow',
+              { $add: [{ $ifNull: ['$failed_login_count', 0] }, 1] },
+              1,
+            ],
+          },
+        },
+      },
+      {
+        $set: {
+          account_locked: {
+            $cond: [
+              { $gte: ['$failed_login_count', MAX_FAILED_LOGINS] },
+              true,
+              { $ifNull: ['$account_locked', false] },
+            ],
+          },
+          locked_until: {
+            $cond: [
+              { $gte: ['$failed_login_count', MAX_FAILED_LOGINS] },
+              new Date(now.getTime() + windowMs),
+              '$locked_until',
+            ],
+          },
+        },
+      },
+      { $unset: '_inWindow' },
+    ],
+    { returnDocument: 'after', updatePipeline: true }
+  );
+
+  if (updated) {
+    this.failed_login_count = updated.failed_login_count;
+    this.failed_login_window_start = updated.failed_login_window_start;
+    this.account_locked = updated.account_locked;
+    this.locked_until = updated.locked_until;
   }
-  return this.save({ validateBeforeSave: false });
+  return updated || this;
 };
 
 // ── Clear lock state and record a successful login ──

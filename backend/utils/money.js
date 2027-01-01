@@ -10,8 +10,9 @@
 
 'use strict';
 
-// Currencies with 0 minor-unit decimal places (ISO 4217).
+// Currencies with 0 or 3 minor-unit decimal places (ISO 4217).
 const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW', 'VND', 'CLP', 'ISK']);
+const THREE_DECIMAL_CURRENCIES = new Set(['BHD', 'KWD', 'OMR', 'JOD', 'TND']);
 
 /**
  * Returns the number of decimal digits for a currency code.
@@ -20,7 +21,9 @@ const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW', 'VND', 'CLP', 'ISK']);
  */
 function currencyDecimals(currency = 'INR') {
   const code = String(currency || 'INR').trim().toUpperCase();
-  return ZERO_DECIMAL_CURRENCIES.has(code) ? 0 : 2;
+  if (ZERO_DECIMAL_CURRENCIES.has(code)) return 0;
+  if (THREE_DECIMAL_CURRENCIES.has(code)) return 3;
+  return 2;
 }
 
 /**

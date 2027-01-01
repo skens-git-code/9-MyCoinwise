@@ -402,9 +402,12 @@ export default function Wealth() {
       } catch {
         // ignore storage error
       }
+      if (user?.id && typeof api?.saveWorkspaceState === 'function') {
+        api.saveWorkspaceState(user.id, { wealth_target_allocation: updated }).catch(() => {});
+      }
       return updated;
     });
-  }, []);
+  }, [user]);
 
   const handleResetTargets = useCallback(() => {
     const defaults = { liquid_asset: 40, illiquid_asset: 30, business_equity: 15, retirement: 15 };
@@ -414,7 +417,40 @@ export default function Wealth() {
     } catch {
       // ignore storage error
     }
-  }, []);
+    if (user?.id && typeof api?.saveWorkspaceState === 'function') {
+      api.saveWorkspaceState(user.id, { wealth_target_allocation: defaults }).catch(() => {});
+    }
+  }, [user]);
+
+  // Hydrate target allocations from MongoDB workspace-state & migrate local-only cache once
+  useEffect(() => {
+    if (!user?.id || typeof api?.getWorkspaceState !== 'function') return;
+    let active = true;
+    api.getWorkspaceState(user.id)
+      .then((ws) => {
+        if (!active || !ws) return;
+        const remote = ws.wealth_target_allocation;
+        if (remote && typeof remote === 'object' && Object.keys(remote).length > 0) {
+          setTargetAllocation(remote);
+          try {
+            localStorage.setItem('mycoinwise_target_allocation', JSON.stringify(remote));
+          } catch { /* ignore */ }
+        } else {
+          // One-time migration of existing local allocation to MongoDB
+          try {
+            const rawLocal = localStorage.getItem('mycoinwise_target_allocation');
+            if (rawLocal) {
+              const parsed = JSON.parse(rawLocal);
+              if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+                api.saveWorkspaceState(user.id, { wealth_target_allocation: parsed }).catch(() => {});
+              }
+            }
+          } catch { /* ignore */ }
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [user?.id]);
 
   /* ---------------- Undo State ---------------- */
 

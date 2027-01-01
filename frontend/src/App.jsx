@@ -16,6 +16,13 @@ import { initClarityOnAppStart } from './services/clarity';
 import { AppStateContext, AppActionsContext } from './contexts/AppContext';
 import { dedupeTransactions } from './utils/transactionIntegrity';
 import { clearFinancialCache, readFinancialCache, writeFinancialCache } from './utils/financialCache';
+import { clearReceiptImageCache } from './utils/receiptImage';
+import { notificationManager } from './utils/notificationManager';
+import {
+  savePendingOperation,
+  clearPendingOperation,
+  reconcilePendingOperation,
+} from './utils/pendingOperation';
 import {
   AVAILABLE_THEMES,
   normalizeTheme,
@@ -70,6 +77,31 @@ import {
   CalendarSkeleton,
   PageSkeleton,
 } from './components/skeletons';
+
+const INDEXABLE_PUBLIC_PATHS = new Set(['/', '/privacy', '/terms', '/about']);
+
+function RouteMetaSync({ isAuthenticated }) {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const isIndexable = !isAuthenticated && INDEXABLE_PUBLIC_PATHS.has(pathname);
+    let robotsMeta = document.querySelector('meta[name="robots"]');
+    if (!robotsMeta) {
+      robotsMeta = document.createElement('meta');
+      robotsMeta.setAttribute('name', 'robots');
+      document.head.appendChild(robotsMeta);
+    }
+    robotsMeta.setAttribute('content', isIndexable ? 'index, follow' : 'noindex, nofollow');
+
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', `https://mycoinwise.com${pathname === '/' ? '' : pathname}`);
+  }, [pathname, isAuthenticated]);
+  return null;
+}
 
 function AppRoutes() {
   const location = useLocation();
@@ -508,7 +540,18 @@ export default function App() {
     localStorage.removeItem('mcw-user');
     sessionStorage.removeItem('mcw-user');
     sessionStorage.removeItem('mcw-previous-session');
+    clearPendingOperation();
     clearStoredCollections();
+    clearReceiptImageCache();
+    // Clear unscoped user-sensitive drafts/auto-backup flags and notification scope on logout
+    try {
+      ['mycoinwise_target_allocation', 'mcw-tax-profile-draft', 'auto-backup-enabled', 'last-auto-backup'].forEach((k) => localStorage.removeItem(k));
+      Object.keys(localStorage).forEach((k) => {
+        if (k.startsWith('budgeta_dash_') || k.startsWith('mcw-cf-')) localStorage.removeItem(k);
+      });
+    } catch { /* ignore storage errors */ }
+    notificationManager.setUserScope('anonymous');
+    notificationManager.setRemoteSyncHandler(null);
     setPreviousSession(null);
     setToken(null);
     setUser(null);
@@ -531,13 +574,65 @@ export default function App() {
   const inFlightFetchRef = useRef(null);
   const lastFetchedTokenRef = useRef(null);
 
+  // Hydrate & sync notification read/pinned/archived state with MongoDB workspace-state
+  useEffect(() => {
+    const uid = user?.id || user?._id;
+    if (!uid || typeof api?.getWorkspaceState !== 'function') return;
+    let active = true;
+    let syncTimer = null;
+    notificationManager.setUserScope(String(uid));
+    api.getWorkspaceState(uid)
+      .then((ws) => {
+        if (!active || !ws) return;
+        const remote = ws.notification_state;
+        const hasRemote = remote && (
+          (Array.isArray(remote.read_ids) && remote.read_ids.length > 0) ||
+          (Array.isArray(remote.pinned_ids) && remote.pinned_ids.length > 0) ||
+          (Array.isArray(remote.archived_ids) && remote.archived_ids.length > 0)
+        );
+        if (hasRemote) {
+          notificationManager.hydrateFromRemote(remote);
+        } else {
+          // One-time migration of existing local notification state to MongoDB
+          const localState = notificationManager.exportState();
+          if (localState.read_ids.length || localState.pinned_ids.length || localState.archived_ids.length) {
+            api.saveWorkspaceState(uid, { notification_state: localState }).catch(() => {});
+          }
+        }
+      })
+      .catch(() => {});
+    notificationManager.setRemoteSyncHandler((state) => {
+      if (syncTimer) clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        if (typeof api?.saveWorkspaceState === 'function') {
+          api.saveWorkspaceState(uid, { notification_state: state }).catch(() => {});
+        }
+      }, 600);
+    });
+    return () => {
+      active = false;
+      if (syncTimer) clearTimeout(syncTimer);
+      notificationManager.setRemoteSyncHandler(null);
+    };
+  }, [user?.id, user?._id]);
+
   useEffect(() => {
     const handleAuthExpired = () => {
       localStorage.removeItem('mcw-token');
       sessionStorage.removeItem('mcw-token');
       localStorage.removeItem('mcw-user');
       sessionStorage.removeItem('mcw-user');
+      clearPendingOperation();
       clearStoredCollections();
+      clearReceiptImageCache();
+      try {
+        ['mycoinwise_target_allocation', 'mcw-tax-profile-draft', 'auto-backup-enabled', 'last-auto-backup'].forEach((k) => localStorage.removeItem(k));
+        Object.keys(localStorage).forEach((k) => {
+          if (k.startsWith('budgeta_dash_') || k.startsWith('mcw-cf-')) localStorage.removeItem(k);
+        });
+      } catch { /* ignore storage errors */ }
+      notificationManager.setUserScope('anonymous');
+      notificationManager.setRemoteSyncHandler(null);
       userRef.current = null;
       setToken(null);
       setUser(null);
@@ -555,7 +650,17 @@ export default function App() {
       setGlobalError(null);
     };
     window.addEventListener('mcw:auth-expired', handleAuthExpired);
-    return () => window.removeEventListener('mcw:auth-expired', handleAuthExpired);
+    // Cross-tab logout sync: if another tab removes mcw-token, clear this tab's session too
+    const handleCrossTabStorage = (e) => {
+      if (e.key === 'mcw-token' && !e.newValue && !sessionStorage.getItem('mcw-token')) {
+        handleAuthExpired();
+      }
+    };
+    window.addEventListener('storage', handleCrossTabStorage);
+    return () => {
+      window.removeEventListener('mcw:auth-expired', handleAuthExpired);
+      window.removeEventListener('storage', handleCrossTabStorage);
+    };
   }, []);
 
   const fetchData = useCallback((overrideToken, overrideUser) => {
@@ -585,13 +690,12 @@ export default function App() {
       let txResult, goalsResult, subsResult, eventsResult, budgetsResult, accountsResult, usersResult;
 
       if (knownUserId) {
-        // Fast-path: Execute profile verification and all resource requests concurrently in parallel
+        // Fast-path: Execute profile verification and active resource requests concurrently in parallel
         const [meRes, ...resourceResults] = await Promise.allSettled([
           api.getMe(),
           api.getTransactions(knownUserId),
           api.getGoals(knownUserId),
           api.getSubscriptions(knownUserId),
-          api.getEvents(knownUserId),
           api.getBudgets(knownUserId),
           api.getAccounts(knownUserId),
           api.getAllUsers()
@@ -608,7 +712,8 @@ export default function App() {
           me = activeUser;
         }
 
-        [txResult, goalsResult, subsResult, eventsResult, budgetsResult, accountsResult, usersResult] = resourceResults;
+        [txResult, goalsResult, subsResult, budgetsResult, accountsResult, usersResult] = resourceResults;
+        eventsResult = { status: 'fulfilled', value: [] };
       } else {
         me = await api.getMe();
         if (getStoredToken() !== activeToken) return;
@@ -621,13 +726,13 @@ export default function App() {
           api.getTransactions(activeId),
           api.getGoals(activeId),
           api.getSubscriptions(activeId),
-          api.getEvents(activeId),
           api.getBudgets(activeId),
           api.getAccounts(activeId),
           api.getAllUsers()
         ]);
         if (getStoredToken() !== activeToken) return;
-        [txResult, goalsResult, subsResult, eventsResult, budgetsResult, accountsResult, usersResult] = results;
+        [txResult, goalsResult, subsResult, budgetsResult, accountsResult, usersResult] = results;
+        eventsResult = { status: 'fulfilled', value: [] };
       }
 
       const activeId = me._id || me.id;
@@ -801,6 +906,33 @@ export default function App() {
     } catch { /* best effort */ }
   }, []);
 
+  useEffect(() => {
+    const activeToken = getStoredToken();
+    const activeUserId = user?.id || user?._id;
+    if (!activeToken || !activeUserId) return undefined;
+    let alive = true;
+    reconcilePendingOperation(api, activeUserId).then((outcome) => {
+      if (!alive) return;
+      if (outcome.state === 'completed' && outcome.result) {
+        if (outcome.result.transaction) {
+          const addedId = String(outcome.result.transaction.id || outcome.result.transaction._id || '');
+          setTransactions((prev) => {
+            if (getStoredToken() !== activeToken) return prev;
+            if (addedId && prev.some((existing) => String(existing.id || existing._id || '') === addedId)) {
+              return prev;
+            }
+            const next = [outcome.result.transaction, ...prev];
+            writeFinancialCache('mcw-transactions', activeUserId, next);
+            return next;
+          });
+        }
+        applyBalance(outcome.result.balance);
+        syncAccountsSilently();
+      }
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [token, user?.id, user?._id]);
+
   const addTransaction = useCallback(async (tx, options = {}) => {
     const originalToken = getStoredToken();
     const originalUserId = userRef.current?.id || userRef.current?._id;
@@ -810,9 +942,22 @@ export default function App() {
       (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
         ? crypto.randomUUID()
         : `tx-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
-    const payload = { ...tx, user_id: userRef.current?.id || userRef.current?._id };
+    const payload = { ...tx, user_id: originalUserId };
     delete payload.idempotencyKey;
-    const result = await api.addTransaction(payload, { idempotencyKey });
+    savePendingOperation({ key: idempotencyKey, userId: originalUserId, scope: 'POST:/api/transactions' });
+    let result;
+    try {
+      result = await api.addTransaction(payload, { idempotencyKey });
+      clearPendingOperation(idempotencyKey);
+    } catch (err) {
+      // Clear only on definite 4xx validation/client rejections; preserve the key
+      // on network/timeout/5xx/unknown outcomes so refresh recovery can reconcile.
+      const status = err?.response?.status;
+      if (status && status >= 400 && status < 500 && status !== 409) {
+        clearPendingOperation(idempotencyKey);
+      }
+      throw err;
+    }
     if (getStoredToken() !== originalToken) return result;
     if (result?.transaction) {
       const addedId = String(result.transaction.id || result.transaction._id || '');
@@ -1068,6 +1213,7 @@ export default function App() {
               ) : (
                 <Router>
                   <ScrollToTop />
+                  <RouteMetaSync isAuthenticated={Boolean(user)} />
                   <CookieBanner />
                   <Suspense fallback={<Loader />}>
                     <Routes>

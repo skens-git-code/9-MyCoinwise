@@ -1,4 +1,8 @@
 /**
+ * @deprecated LEGACY Schema v2 migration — DO NOT RUN against minor-unit / transfer-enabled ledgers.
+ * Use `backend/scripts/backfill-minor-units.js` and `backend/services/ledgerReconciliation.js` instead.
+ * This legacy script predates `entry_kind: 'transfer'` and `amount_minor` / `balance_minor`.
+ *
  * Schema v2 — repair persisted user balances.
  *
  * WHY THIS EXISTS

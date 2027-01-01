@@ -46,6 +46,7 @@ import {
   resolveCurrency,
 } from '../utils/currencyRates';
 import { parseLocalDate, parseSafeDate } from '../utils/dateUtils';
+import { isTransferTransaction } from '../utils/transactionIntegrity';
 
 /* ============================================================
  * Constants
@@ -387,6 +388,52 @@ export default function Cashflow() {
   const [safetyThreshold, setSafetyThreshold] = useState(() =>
     readStoredNumber('safety', DEFAULT_STATE.safety, { min: 0, max: 10_000_000 })
   );
+
+  // Hydrate forecasting preferences from MongoDB workspace-state & migrate local cache once
+  const wsHydratedRef = useRef(false);
+  useEffect(() => {
+    const uid = user?.id || user?._id;
+    if (!uid || typeof api?.getWorkspaceState !== 'function') return;
+    let active = true;
+    api.getWorkspaceState(uid)
+      .then((ws) => {
+        if (!active || !ws) return;
+        const fp = ws.forecasting_prefs;
+        if (fp && typeof fp === 'object' && Object.keys(fp).length > 0) {
+          if (Number.isFinite(Number(fp.horizon))) setForecastHorizon(Math.max(7, Math.min(1095, Number(fp.horizon))));
+          if (typeof fp.showBaseline === 'boolean') setShowScenarioComparison(fp.showBaseline);
+          if (Number.isFinite(Number(fp.safety))) setSafetyThreshold(Math.max(0, Math.min(10_000_000, Number(fp.safety))));
+        } else {
+          api.saveWorkspaceState(uid, {
+            forecasting_prefs: {
+              horizon: forecastHorizon,
+              showBaseline: showScenarioComparison,
+              safety: safetyThreshold,
+            },
+          }).catch(() => {});
+        }
+        wsHydratedRef.current = true;
+      })
+      .catch(() => { wsHydratedRef.current = true; });
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?._id]);
+
+  // Persist forecasting preference changes to MongoDB (debounced)
+  useEffect(() => {
+    const uid = user?.id || user?._id;
+    if (!uid || !wsHydratedRef.current || typeof api?.saveWorkspaceState !== 'function') return;
+    const t = setTimeout(() => {
+      api.saveWorkspaceState(uid, {
+        forecasting_prefs: {
+          horizon: forecastHorizon,
+          showBaseline: showScenarioComparison,
+          safety: safetyThreshold,
+        },
+      }).catch(() => {});
+    }, 600);
+    return () => clearTimeout(t);
+  }, [user?.id, user?._id, forecastHorizon, showScenarioComparison, safetyThreshold]);
   const [criticalThreshold, setCriticalThreshold] = useState(() =>
     readStoredNumber('critical', DEFAULT_STATE.critical, { min: 0, max: 10_000_000 })
   );
@@ -482,10 +529,11 @@ export default function Cashflow() {
     return base;
   }, [accounts, user, displayCurrency, fxRatesToInr]);
 
-  // ── Net of live transactions (income − expense) ──
+  // ── Net of live non-transfer transactions (income − expense) ──
   const transactionNet = useMemo(() => {
     let net = 0;
     for (const tx of liveTransactions) {
+      if (isTransferTransaction(tx)) continue;
       const amt = safeNumber(tx.displayAmount, 0);
       if (tx.type === 'income') net += amt;
       else if (tx.type === 'expense') net -= amt;

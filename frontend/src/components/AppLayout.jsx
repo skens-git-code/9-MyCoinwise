@@ -17,6 +17,7 @@
  *   - Optimistic balance = starting balance + net of live transactions.
  * ————————————————————————————————————— */
 
+import { isTransferTransaction } from '../utils/transactionIntegrity';
 import React, { useState, useMemo, useCallback, useEffect, useRef, Suspense, lazy } from 'react';
 import '../styles/authenticated.scss';
 import { NavLink, useLocation, useNavigate, Outlet } from 'react-router-dom';
@@ -651,7 +652,7 @@ export default function AppLayout({ children }) {
   // ── Income / expense / net / savings-rate summary ──
   const financialSummary = useMemo(() => {
     const safeTxs = Array.isArray(transactions) ? transactions : [];
-    const liveTxs = safeTxs.filter(t => t && t.is_deleted !== true);
+    const liveTxs = safeTxs.filter(t => t && t.is_deleted !== true && !isTransferTransaction(t));
     const income = liveTxs
       .filter(t => t.type === 'income')
       .reduce((sum, t) => {
@@ -681,14 +682,14 @@ export default function AppLayout({ children }) {
       }, 0);
   }, [accounts]);
 
-  // ── Effective balance = base + net of live transactions (matches Dashboard canonical rawBalance) ──
+  // ── Effective balance = base + net of live transactions (preserve negative opening balances) ──
   const totalBalance = useMemo(() => {
     const net = financialSummary?.net ?? 0;
-    const base = Number(user?.startingBalance ?? (startingBalance > 0 ? startingBalance : 0));
+    const base = Number(user?.startingBalance ?? startingBalance);
     if ((financialSummary?.count ?? 0) > 0 || net !== 0) {
       return base + net;
     }
-    return base || Number(user?.balance ?? 0);
+    return base !== 0 ? base : Number(user?.balance ?? 0);
   }, [user, startingBalance, financialSummary?.net, financialSummary?.count]);
 
   // ── Format the balance for display ──

@@ -28,7 +28,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus, Edit3, Trash2, Wallet, CreditCard, Landmark, Coins,
   Archive, ArchiveRestore, Eye, EyeOff, Info, Search, X,
-  LayoutGrid, List, ArrowUpDown, TrendingUp, TrendingDown,
+  LayoutGrid, List, ArrowUpDown, ArrowLeftRight, TrendingUp, TrendingDown,
   AlertTriangle, RefreshCw, DollarSign, Hash, Loader2,
 } from 'lucide-react';
 import { useAppState, useAppActions } from '../contexts/AppContext';
@@ -244,6 +244,13 @@ export default function Accounts() {
 
   // ── Modal visibility ──
   const [showAdd, setShowAdd] = useState(false);
+  const [showTransfer, setShowTransfer] = useState(false);
+  const [transferForm, setTransferForm] = useState({ fromId: '', toId: '', amount: '', note: '' });
+  const [isTransferring, setIsTransferring] = useState(false);
+  const activeAccounts = useMemo(
+    () => (Array.isArray(accounts) ? accounts.filter((a) => a && a.is_active !== false) : []),
+    [accounts]
+  );
 
   // ── Currently-edited / target-for-action account ──
   const [editingAccount, setEditingAccount] = useState(null);
@@ -930,6 +937,25 @@ export default function Accounts() {
             )}
             <span>Refresh</span>
           </button>
+          {activeAccounts.length >= 2 && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                setTransferForm({
+                  fromId: String(activeAccounts[0]?._id || activeAccounts[0]?.id || ''),
+                  toId: String(activeAccounts[1]?._id || activeAccounts[1]?.id || ''),
+                  amount: '',
+                  note: '',
+                });
+                setShowTransfer(true);
+              }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.84rem', padding: '8px 14px' }}
+            >
+              <ArrowLeftRight size={15} aria-hidden />
+              <span>{tr('transfer', 'Transfer')}</span>
+            </button>
+          )}
           <button
             type="button"
             className="btn-primary"
@@ -2033,6 +2059,123 @@ export default function Accounts() {
           </Modal>
         )}
       </AnimatePresence>
+
+      {/* ===================== Transfer Funds Modal ===================== */}
+      <Modal
+        isOpen={showTransfer}
+        onClose={() => (isTransferring ? null : setShowTransfer(false))}
+        title={tr('transfer_funds', 'Transfer Between Accounts')}
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (isTransferring) return;
+            const amountNum = Number(transferForm.amount);
+            if (!transferForm.fromId || !transferForm.toId) {
+              showToast('error', tr('select_both_accounts', 'Select both source and destination accounts.'));
+              return;
+            }
+            if (transferForm.fromId === transferForm.toId) {
+              showToast('error', tr('different_accounts_required', 'Choose two different accounts.'));
+              return;
+            }
+            if (!Number.isFinite(amountNum) || amountNum <= 0) {
+              showToast('error', tr('invalid_transfer_amount', 'Enter a valid positive amount.'));
+              return;
+            }
+            setIsTransferring(true);
+            try {
+              const idempotencyKey = `trf-${transferForm.fromId}-${transferForm.toId}-${crypto?.randomUUID ? crypto.randomUUID() : Date.now()}`;
+              await api.transferFunds(
+                {
+                  from_account_id: transferForm.fromId,
+                  to_account_id: transferForm.toId,
+                  amount: amountNum,
+                  note: transferForm.note.trim() || undefined,
+                },
+                { idempotencyKey }
+              );
+              showToast('success', tr('transfer_completed', 'Transfer completed'));
+              setShowTransfer(false);
+              setTransferForm({ fromId: '', toId: '', amount: '', note: '' });
+              await refetch();
+            } catch (err) {
+              showToast('error', err?.response?.data?.error || err?.message || tr('transfer_failed', 'Transfer failed.'));
+            } finally {
+              setIsTransferring(false);
+            }
+          }}
+          style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
+        >
+          <div className="form-group">
+            <label htmlFor="transfer-from">{tr('from_account', 'From Account')}</label>
+            <select
+              id="transfer-from"
+              value={transferForm.fromId}
+              onChange={(e) => setTransferForm((p) => ({ ...p, fromId: e.target.value }))}
+              required
+              style={{ width: '100%' }}
+            >
+              {activeAccounts.map((acc) => (
+                <option key={acc._id || acc.id} value={String(acc._id || acc.id)}>
+                  {acc.name} ({acc.currency || 'INR'})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="form-group">
+            <label htmlFor="transfer-to">{tr('to_account', 'To Account')}</label>
+            <select
+              id="transfer-to"
+              value={transferForm.toId}
+              onChange={(e) => setTransferForm((p) => ({ ...p, toId: e.target.value }))}
+              required
+              style={{ width: '100%' }}
+            >
+              {activeAccounts.map((acc) => (
+                <option key={acc._id || acc.id} value={String(acc._id || acc.id)}>
+                  {acc.name} ({acc.currency || 'INR'})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="form-group">
+            <label htmlFor="transfer-amount">{tr('amount', 'Amount')}</label>
+            <input
+              id="transfer-amount"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={transferForm.amount}
+              onChange={(e) => setTransferForm((p) => ({ ...p, amount: e.target.value }))}
+              placeholder="0.00"
+              required
+              style={{ width: '100%' }}
+            />
+          </div>
+          <div className="form-group">
+            <label htmlFor="transfer-note">{tr('note_optional', 'Note (optional)')}</label>
+            <input
+              id="transfer-note"
+              type="text"
+              maxLength={500}
+              value={transferForm.note}
+              onChange={(e) => setTransferForm((p) => ({ ...p, note: e.target.value }))}
+              placeholder={tr('transfer_note_placeholder', 'Internal transfer')}
+              style={{ width: '100%' }}
+            />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
+            <button type="button" className="btn-secondary" onClick={() => setShowTransfer(false)} disabled={isTransferring}>
+              {tr('cancel', 'Cancel')}
+            </button>
+            <button type="submit" className="btn-primary" disabled={isTransferring} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              {isTransferring && <Loader2 size={15} className="spin" aria-hidden />}
+              <span>{isTransferring ? tr('transferring', 'Transferring…') : tr('confirm_transfer', 'Transfer Funds')}</span>
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

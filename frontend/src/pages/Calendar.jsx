@@ -39,6 +39,7 @@ import { useAppState, useAppActions } from '../contexts/AppContext';
 import TransactionForm from '../components/TransactionForm';
 import { useToast } from '../components/ToastProvider';
 import { getAppDate } from '../utils/dateUtils';
+import { isTransferTransaction } from '../utils/transactionIntegrity';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 
 /* --------------------------------------------------------------------------
@@ -424,7 +425,7 @@ export default function Calendar() {
   const totalMonthlyIncome = useMemo(
     () =>
       currentMonthTransactions
-        .filter((tx) => String(tx.type || '').toLowerCase() === 'income')
+        .filter((tx) => !isTransferTransaction(tx) && String(tx.type || '').toLowerCase() === 'income')
         .reduce((sum, item) => sum + Math.abs(parseSafeNumber(item.amount)), 0),
     [currentMonthTransactions]
   );
@@ -432,7 +433,7 @@ export default function Calendar() {
   const totalMonthlyExpense = useMemo(
     () =>
       currentMonthTransactions
-        .filter((tx) => String(tx.type || '').toLowerCase() === 'expense')
+        .filter((tx) => !isTransferTransaction(tx) && String(tx.type || '').toLowerCase() === 'expense')
         .reduce((sum, item) => sum + Math.abs(parseSafeNumber(item.amount)), 0),
     [currentMonthTransactions]
   );
@@ -448,11 +449,13 @@ export default function Calendar() {
         dateMap[dateKey] = { items: [], income: 0, expense: 0, net: 0 };
       }
       dateMap[dateKey].items.push(tx);
-      const amount = Math.abs(parseSafeNumber(tx.amount));
-      const normalizedType = String(tx.type || '').toLowerCase();
-      if (normalizedType === 'income') dateMap[dateKey].income += amount;
-      else if (normalizedType === 'expense') dateMap[dateKey].expense += amount;
-      dateMap[dateKey].net = dateMap[dateKey].income - dateMap[dateKey].expense;
+      if (!isTransferTransaction(tx)) {
+        const amount = Math.abs(parseSafeNumber(tx.amount));
+        const normalizedType = String(tx.type || '').toLowerCase();
+        if (normalizedType === 'income') dateMap[dateKey].income += amount;
+        else if (normalizedType === 'expense') dateMap[dateKey].expense += amount;
+        dateMap[dateKey].net = dateMap[dateKey].income - dateMap[dateKey].expense;
+      }
     }
     return dateMap;
   }, [activeLiveTransactions]);

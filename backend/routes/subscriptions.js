@@ -209,7 +209,7 @@ router.post(
     body('start_date').optional({ nullable: true, checkFalsy: true }).isISO8601().toDate(),
     body('next_billing_date').optional({ nullable: true, checkFalsy: true }).isISO8601().toDate(),
     body('trial_ends').optional({ nullable: true, checkFalsy: true }).isISO8601().toDate(),
-    body('currency').optional().isString().trim().toUpperCase().isIn(Array.from(CURRENCIES)).withMessage('Invalid currency code.'),
+    body('currency').optional().isString().trim().toUpperCase().isIn(Object.keys(CURRENCIES)).withMessage('Invalid currency code.'),
   ],
   async (req, res) => {
     // ── Reject validation errors ──
@@ -323,7 +323,7 @@ router.put(
     body('start_date').optional({ nullable: true, checkFalsy: true }).isISO8601().toDate(),
     body('next_billing_date').optional({ nullable: true, checkFalsy: true }).isISO8601().toDate(),
     body('trial_ends').optional({ nullable: true, checkFalsy: true }).isISO8601().toDate(),
-    body('currency').optional().isString().trim().toUpperCase().isIn(Array.from(CURRENCIES)).withMessage('Invalid currency code.'),
+    body('currency').optional().isString().trim().toUpperCase().isIn(Object.keys(CURRENCIES)).withMessage('Invalid currency code.'),
     body('is_active').optional().isBoolean().toBoolean(),
     body('is_paused').optional().isBoolean().toBoolean(),
     body('cancelled_at').optional({ nullable: true, checkFalsy: true }).isISO8601().toDate(),

@@ -325,6 +325,24 @@
   box-shadow: 0 24px 56px -18px rgba(0, 0, 0, 0.45) !important;
   display: flex !important;
   flex-direction: column !important;
+  max-height: min(88dvh, 760px);
+
+  /* Remove legacy red accent bar from _components.scss */
+  &::before {
+    display: none !important;
+    content: none !important;
+  }
+}
+
+.tx-ticket-card.sig-receipt.tx-ticket-card-mobile {
+  width: 100% !important;
+  max-width: 440px !important;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 26px !important;
+  overflow: hidden !important;
+  animation: none !important; /* Framer Motion handles enter/exit cleanly */
 }
 
 [data-theme='amoled'] .tx-ticket-card.sig-receipt,
@@ -333,13 +351,14 @@
   border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
-/* Sculptural Diagonal-Cut Hero */
+/* Sculptural Diagonal-Cut Hero — never squash vertically */
 .sig-hero {
   position: relative;
-  padding: 20px 22px 28px;
+  flex-shrink: 0;
+  padding: 18px 20px 26px;
   color: #101010 !important;
   overflow: hidden;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 34px), calc(100% - 38px) 100%, 0 100%);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 30px), calc(100% - 34px) 100%, 0 100%);
   isolation: isolate;
 
   &.tone-lime { background: #d8ff78; }
@@ -478,17 +497,41 @@
   flex-shrink: 0;
 }
 
-/* Transaction Anatomy Architectural Grid */
+/* Transaction Anatomy Architectural Grid — independently scrollable middle */
 .sig-anatomy {
   position: relative;
-  padding: 20px 22px 18px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 20px 16px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--finance-text) 5%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--finance-text) 5%, transparent) 1px, transparent 1px);
+    linear-gradient(to right, rgba(128, 128, 128, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(128, 128, 128, 0.08) 1px, transparent 1px);
   background-size: 24px 24px;
+
+  .ttr-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .ttr-tag-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    background: var(--finance-surface-elevated);
+    border: 1px solid var(--finance-border);
+    color: var(--finance-text);
+  }
 }
 
 .sig-eyebrow {
@@ -664,86 +707,323 @@
   background: #dafc88;
 }
 
-/* Integrated Signature Action Dock */
-.sig-action-dock {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr) auto;
-  gap: 8px;
-  padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
-  background: var(--finance-surface);
-  border-top: 1px solid var(--finance-border);
-  position: relative;
+/* Integrated Signature Action Dock — override legacy .tx-ticket-actions / .tx-ticket-btn */
+.tx-ticket-card.sig-receipt .sig-action-dock.tx-ticket-actions {
+  flex-shrink: 0 !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr) 46px !important;
+  gap: 8px !important;
+  margin-top: 0 !important;
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  background: var(--finance-surface) !important;
+  border-top: 1px solid var(--finance-border) !important;
+  position: relative !important;
+  z-index: 10 !important;
 }
 
-.sig-dock-btn {
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 14px;
-  border: 1px solid transparent;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  font-family: var(--font-body, 'Inter', sans-serif);
-  font-size: 0.84rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 140ms ease, filter 140ms ease;
+.tx-ticket-card.sig-receipt .sig-dock-btn,
+.tx-ticket-card.sig-receipt .sig-action-dock.tx-ticket-actions .tx-ticket-btn.sig-dock-btn {
+  min-height: 44px !important;
+  height: 44px !important;
+  padding: 0 12px !important;
+  border-radius: 14px !important;
+  border: 1px solid transparent !important;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  font-family: var(--font-body, 'Inter', sans-serif) !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transition: transform 140ms ease, filter 140ms ease !important;
 
-  &:active { transform: scale(0.96); }
+  span {
+    font-size: 0.82rem !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+  }
+
+  &:active { transform: scale(0.96) !important; }
+  &:disabled { opacity: 0.65 !important; cursor: not-allowed !important; }
 
   &.primary {
-    background: #dafc88;
-    color: #101010;
+    background: #dafc88 !important;
+    color: #101010 !important;
+    border-color: transparent !important;
+
+    &:hover {
+      background: #cef574 !important;
+      transform: none !important;
+    }
   }
 
   &.secondary {
-    background: #a99af5;
-    color: #101010;
+    background: #a99af5 !important;
+    color: #101010 !important;
+    border-color: transparent !important;
+
+    &:hover {
+      background: #9886f0 !important;
+      color: #101010 !important;
+      transform: none !important;
+    }
   }
 
   &.more {
-    width: 46px;
-    padding: 0;
-    background: var(--finance-surface-elevated);
-    color: var(--finance-text);
-    border-color: var(--finance-border);
+    width: 46px !important;
+    padding: 0 !important;
+    background: var(--finance-surface-elevated) !important;
+    color: var(--finance-text) !important;
+    border-color: var(--finance-border) !important;
+
+    &:hover {
+      background: var(--finance-surface-elevated) !important;
+      filter: brightness(1.08);
+    }
   }
 }
 
-.sig-overflow-menu {
-  position: absolute;
-  right: 14px;
-  bottom: calc(100% + 8px);
-  min-width: 185px;
-  padding: 6px;
-  border-radius: 16px;
-  background: var(--finance-surface);
-  border: 1px solid var(--finance-border);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+.tx-ticket-card.sig-receipt .sig-overflow-menu {
+  position: absolute !important;
+  right: 14px !important;
+  bottom: calc(100% + 8px) !important;
+  min-width: 185px !important;
+  padding: 6px !important;
+  border-radius: 16px !important;
+  background: var(--finance-surface) !important;
+  border: 1px solid var(--finance-border) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  z-index: 60 !important;
+}
+
+.tx-ticket-card.sig-receipt .sig-action-dock.tx-ticket-actions .sig-overflow-item.tx-ticket-btn {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-height: 42px !important;
+  height: 42px !important;
+  padding: 0 12px !important;
+  border-radius: 11px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--finance-text) !important;
+  font-size: 0.85rem !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  text-align: left !important;
+
+  span {
+    font-size: 0.85rem !important;
+    line-height: 1.2 !important;
+  }
+
+  &:hover {
+    background: var(--finance-surface-elevated) !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  &.danger {
+    color: var(--finance-expense, #fb7185) !important;
+
+    &:hover {
+      background: rgba(251, 113, 133, 0.14) !important;
+      color: var(--finance-expense, #fb7185) !important;
+    }
+  }
+}
+
+@media (max-width: 360px) {
+  .tx-ticket-card.sig-receipt .sig-action-dock.tx-ticket-actions {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr) 44px !important;
+    gap: 6px !important;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .tx-ticket-card.sig-receipt .sig-dock-btn,
+  .tx-ticket-card.sig-receipt .sig-action-dock.tx-ticket-actions .tx-ticket-btn.sig-dock-btn {
+    padding: 0 8px !important;
+    font-size: 0.76rem !important;
+
+    span { font-size: 0.76rem !important; }
+    &.more { width: 44px !important; }
+  }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  .tx-ticket-card.sig-receipt .sig-hero {
+    padding: 10px 16px 14px;
+  }
+  .sig-hero .tx-ticket-amount.sig-amount {
+    font-size: 1.85rem !important;
+  }
+  .tx-ticket-card.sig-receipt .sig-payee {
+    font-size: 1.05rem !important;
+  }
+}
+
+/* ── Signature Export Receipt Menu (matches reference design) ── */
+.sig-chev {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  flex-shrink: 0;
+  &.open { transform: rotate(180deg); }
+}
+
+.tx-ticket-card.sig-receipt .sig-export-menu {
+  position: absolute !important;
+  left: 14px !important;
+  right: 14px !important;
+  bottom: calc(100% + 10px) !important;
+  padding: 14px !important;
+  border-radius: 22px !important;
+  background: var(--finance-surface, #141414) !important;
+  border: 1px solid var(--finance-border, rgba(255, 255, 255, 0.12)) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  z-index: 70 !important;
+}
+
+[data-theme='amoled'] .tx-ticket-card.sig-receipt .sig-export-menu,
+[data-theme='dark'] .tx-ticket-card.sig-receipt .sig-export-menu {
+  background: #141414 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+[data-theme='light'] .tx-ticket-card.sig-receipt .sig-export-menu {
+  background: #ffffff !important;
+  border-color: rgba(16, 16, 16, 0.12) !important;
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.18) !important;
+}
+
+.sig-export-menu-header {
+  font-family: var(--font-head, 'Space Grotesk', 'Inter', sans-serif);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--finance-muted, #a1a1aa);
+  padding: 0 4px 6px;
+}
+
+.sig-export-menu-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--finance-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 120ms ease;
+
+  &:hover {
+    background: var(--finance-surface-elevated, rgba(255, 255, 255, 0.06));
+  }
+  &:active {
+    transform: scale(0.99);
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.sig-export-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #23251f;
+  color: #dafc88;
+  flex-shrink: 0;
+}
+
+[data-theme='light'] .sig-export-icon {
+  background: #eef5dd;
+  color: #101010;
+}
+
+.sig-export-copy {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  z-index: 50;
+  min-width: 0;
 }
 
-.sig-overflow-item {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 40px;
-  padding: 0 12px;
-  border-radius: 11px;
-  border: 0;
-  background: transparent;
+.sig-export-title {
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 0.92rem;
+  font-weight: 700;
   color: var(--finance-text);
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: left;
+  line-height: 1.2;
+}
 
-  &:hover { background: var(--finance-surface-elevated); }
-  &.danger { color: var(--finance-expense); }
+.sig-export-sub {
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--finance-muted, #a1a1aa);
+  line-height: 1.25;
+}
+
+.sig-export-arrow {
+  color: var(--finance-muted, #a1a1aa);
+  flex-shrink: 0;
+}
+
+/* ── Scoped Print Mode: print ONLY the complete Signature Receipt ── */
+@media print {
+  body.is-printing-receipt {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    background: #ffffff !important;
+
+    .tx-page .inbox-header,
+    .tx-page .inbox-list-pane,
+    .tx-page .tx-summary-bar,
+    .tx-page .tx-preset-strip,
+    .sig-action-dock,
+    .sig-export-menu,
+    .sig-overflow-menu,
+    .sig-copy-btn,
+    .tx-ticket-close-btn {
+      display: none !important;
+    }
+
+    .tx-ticket-card.sig-receipt {
+      max-height: none !important;
+      overflow: visible !important;
+      box-shadow: none !important;
+      border-radius: 20px !important;
+      margin: 0 auto !important;
+      width: 420px !important;
+    }
+
+    .sig-anatomy {
+      overflow: visible !important;
+      max-height: none !important;
+    }
+  }
 }
 
 /* ════════════════════════════════════════════════════════════════

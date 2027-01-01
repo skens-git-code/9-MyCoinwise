@@ -232,8 +232,9 @@ router.post('/change-email', auth, sensitiveLimiter, async (req, res) => {
       });
     }
 
-    // ── Persist the new email and bump session_version ──
+    // ── Persist the new email, require re-verification, and bump session_version ──
     user.email = normalizedEmail;
+    user.email_verified = false;
     user.session_version = (user.session_version || 0) + 1;
     await user.save();
 

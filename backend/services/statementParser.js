@@ -213,6 +213,7 @@ const parseStatement = async ({
   ocrRunner = null,
   bypassCache = false,
   saveReceipts = true,
+  userId = null,
 }) => {
   const startedAt = Date.now();
   let buffer = null;
@@ -291,7 +292,8 @@ const parseStatement = async ({
     ? crypto.createHash('sha256').update(String(password)).digest('hex').slice(0, 16)
     : 'none';
   const docHash = crypto.createHash('sha256').update(buffer).digest('hex');
-  const cacheKey = `${docHash}:${preferredFormat}:${accountId || 'none'}:${passwordDigest}`;
+  const cacheScope = userId ? String(userId) : 'anon';
+  const cacheKey = `${cacheScope}:${docHash}:${preferredFormat}:${accountId || 'none'}:${passwordDigest}`;
 
   let parsedList = [];
   let defaultBank = detectBankName(filename, null);

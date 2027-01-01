@@ -28,6 +28,7 @@
  *   - Blob URL revocation deferred.
  * ————————————————————————————————————————————————————————————— */
 
+import { isTransferTransaction } from '../utils/transactionIntegrity';
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 
 import { motion } from 'framer-motion';
@@ -342,20 +343,23 @@ export default function Reports() {
     });
   }, [scopedTransactions, dateRangeBounds]);
 
-  /* ── Post-period net (for opening balance math) ── */
+  /* ── Post-period net (consolidated scope excludes internal transfers) ── */
   const postPeriodNetCents = useMemo(() => {
     return scopedTransactions
       .filter((tx) => {
+        if (selectedAccountId === 'all' && isTransferTransaction(tx)) return false;
         const d = tx.date ? new Date(tx.date) : null;
         return d && !isNaN(d.getTime()) && d > dateRangeBounds.end;
       })
       .reduce((sum, tx) => sum + resolveSign(tx) * Math.abs(toCents(tx.amount)), 0);
-  }, [scopedTransactions, dateRangeBounds]);
+  }, [scopedTransactions, dateRangeBounds, selectedAccountId]);
 
-  /* ── In-period net (before type filter) ── */
+  /* ── In-period net (consolidated scope excludes internal transfers) ── */
   const inPeriodNetCents = useMemo(
-    () => inRangeTxs.reduce((sum, tx) => sum + resolveSign(tx) * Math.abs(toCents(tx.amount)), 0),
-    [inRangeTxs]
+    () => inRangeTxs
+      .filter((tx) => selectedAccountId !== 'all' || !isTransferTransaction(tx))
+      .reduce((sum, tx) => sum + resolveSign(tx) * Math.abs(toCents(tx.amount)), 0),
+    [inRangeTxs, selectedAccountId]
   );
 
   /* ── Filtered dataset (respects type filter) ── */

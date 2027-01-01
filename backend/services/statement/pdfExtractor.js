@@ -248,7 +248,14 @@ const reconstructCoordinateTable = async (buffer, { password = null, preferredFo
       verbosity: 0,
     });
     doc = await loadingTask.promise;
-    const pageCount = doc.numPages || 0;
+    const rawPages = Number(doc.numPages || 0);
+    if (rawPages > 250) {
+      const limitErr = new Error(`PDF has ${rawPages} pages, exceeding the 250-page import limit. Please split the statement into smaller files.`);
+      limitErr.code = 'PDF_TOO_LARGE';
+      limitErr.statusCode = 413;
+      throw limitErr;
+    }
+    const pageCount = rawPages;
     if (pageCount === 0) return null;
 
     // Process pages in bounded parallel batches
@@ -404,6 +411,7 @@ const reconstructCoordinateTable = async (buffer, { password = null, preferredFo
     if (matrix.length < 2) return null;
     return { rows: matrix, pageCount, headerText };
   } catch (err) {
+    if (err?.code === 'PDF_TOO_LARGE') throw err;
     if (isPasswordError(err)) {
       throw createPasswordRequiredError(password);
     }
@@ -427,7 +435,14 @@ const extractRawTextWithPdfJs = async (buffer, password = null) => {
       verbosity: 0,
     });
     doc = await loadingTask.promise;
-    const pageCount = doc.numPages || 0;
+    const rawPages = Number(doc.numPages || 0);
+    if (rawPages > 250) {
+      const limitErr = new Error(`PDF has ${rawPages} pages, exceeding the 250-page import limit. Please split the statement into smaller files.`);
+      limitErr.code = 'PDF_TOO_LARGE';
+      limitErr.statusCode = 413;
+      throw limitErr;
+    }
+    const pageCount = rawPages;
     const pageTexts = new Array(pageCount);
 
     for (let start = 1; start <= pageCount; start += PAGE_CONCURRENCY) {
@@ -450,6 +465,7 @@ const extractRawTextWithPdfJs = async (buffer, password = null) => {
       pageCount,
     };
   } catch (err) {
+    if (err?.code === 'PDF_TOO_LARGE') throw err;
     if (isPasswordError(err)) {
       throw createPasswordRequiredError(password);
     }

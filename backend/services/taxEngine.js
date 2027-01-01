@@ -236,22 +236,29 @@ const calculateSalesTaxSummary = ({ transactions, defaultRate = 0 }) => {
   let totalTaxPaid = 0;
 
   for (const transaction of Array.isArray(transactions) ? transactions : []) {
-    // Sales tax applies to expenditures only — income must not be taxed here.
-    if (String(transaction?.type).toLowerCase() !== 'expense') continue;
-    const amount = Math.max(0, finite(transaction?.amount));
+    const kind = String(transaction?.entry_kind || '').toLowerCase();
+    // Sales tax applies to ordinary expenditures only — exclude transfers and reversals.
+    if (kind === 'transfer' || kind === 'reversal') continue;
+    if (transaction?.is_deleted || transaction?.reversed_at) continue;
+    const type = String(transaction?.type).toLowerCase();
+    if (type !== 'expense' && kind !== 'refund') continue;
+    const rawAmount = Math.max(0, finite(transaction?.amount));
+    const amount = kind === 'refund' ? -rawAmount : rawAmount;
     const explicitTax = transaction?.tax_amount ?? transaction?.sales_tax;
-    const tax = explicitTax == null
-      ? amount * Math.max(0, finite(defaultRate))
+    const taxMagnitude = explicitTax == null
+      ? rawAmount * Math.max(0, finite(defaultRate))
       : Math.max(0, finite(explicitTax));
+    const tax = kind === 'refund' ? -taxMagnitude : taxMagnitude;
     const category = transaction?.category || 'Other';
     const current = byCategory.get(category) || 0;
     byCategory.set(category, current + tax);
     totalTaxPaid += tax;
+    void amount;
   }
 
   return {
-    totalTaxPaid: roundMoney(totalTaxPaid),
-    byCategory: Array.from(byCategory, ([category, tax]) => ({ category, tax: roundMoney(tax) })),
+    totalTaxPaid: roundMoney(Math.max(0, totalTaxPaid)),
+    byCategory: Array.from(byCategory, ([category, tax]) => ({ category, tax: roundMoney(Math.max(0, tax)) })),
   };
 };
 
@@ -323,9 +330,14 @@ const calculateCredits = ({ profile, grossIncome, ruleSet }) => {
 const estimateAnnualTax = ({ profile, ruleSet, transactions, payments = [], taggedTransactions = [], holdings = [] }) => {
   if (!profile || !ruleSet) return null;
 
-  // ── Sum income transactions ──
+  // ── Sum ordinary income transactions (exclude internal transfers, expense refunds, and reversals) ──
   const income = (Array.isArray(transactions) ? transactions : [])
-    .filter((transaction) => String(transaction?.type).toLowerCase() === 'income')
+    .filter((transaction) => {
+      if (transaction?.is_deleted || transaction?.reversed_at) return false;
+      const kind = String(transaction?.entry_kind || '').toLowerCase();
+      if (kind === 'transfer' || kind === 'reversal' || kind === 'refund') return false;
+      return String(transaction?.type).toLowerCase() === 'income';
+    })
     .reduce((sum, transaction) => sum + Math.max(0, finite(transaction.amount)), 0);
 
   // ── Compute tagged deductions and fold them into the profile ──

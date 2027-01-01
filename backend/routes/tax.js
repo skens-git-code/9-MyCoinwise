@@ -346,7 +346,25 @@ router.use((req, res, next) => {
   return next();
 });
 
-// ── Auth + general rate limit for all tax routes ──
+// ── Admin route mounted BEFORE user JWT auth so x-admin-token works directly ──
+router.post('/admin/seed-rules', generalLimiter, admin, asyncHandler(async (req, res) => {
+  const indiaRules = require('../services/taxRules/india-2024');
+  const usRules = require('../services/taxRules/us-federal-2024');
+  const rules = [...indiaRules, ...usRules];
+
+  for (const rule of rules) {
+    await TaxRuleSet.updateOne(
+      { rule_key: rule.rule_key },
+      { $set: rule },
+      { upsert: true, runValidators: true },
+    );
+  }
+
+  audit(req, 'admin_seed');
+  return res.json({ seeded: rules.length, message: 'Tax rules seeded idempotently.' });
+}));
+
+// ── Auth + general rate limit for all user tax routes ──
 router.use(auth);
 router.use(generalLimiter);
 
@@ -393,16 +411,24 @@ router.post('/profiles', [
     fiscal_year: Number(req.body.fiscal_year),
   });
 
-  // ── Create the profile ──
+  // ── Create the profile (explicit field allowlist — prevent mass assignment) ──
   const profile = await TaxProfile.create({
-    ...req.body,
     user_id: userIdOf(req),
     household_id: req.user.household_id || null,
+    name: req.body.name,
+    jurisdiction: req.body.jurisdiction,
+    fiscal_year: Number(req.body.fiscal_year),
+    filing_status: req.body.filing_status || 'single',
     currency: String(req.body.currency).toUpperCase(),
     tax_id_last4: req.body.tax_id_last4
       ? String(req.body.tax_id_last4).toUpperCase()
       : null,
     tax_regime: req.body.tax_regime || (req.body.jurisdiction === 'US' ? 'federal' : 'new'),
+    standard_deduction_override: req.body.standard_deduction_override ?? null,
+    itemized_deductions: Array.isArray(req.body.itemized_deductions) ? req.body.itemized_deductions.slice(0, 50) : [],
+    tax_credits: Array.isArray(req.body.tax_credits) ? req.body.tax_credits.slice(0, 50) : [],
+    capital_loss_carryforward: Number.isFinite(Number(req.body.capital_loss_carryforward)) ? Math.max(0, Number(req.body.capital_loss_carryforward)) : 0,
+    is_active: true,
   });
 
   audit(req, 'create', profile._id);
@@ -831,15 +857,17 @@ router.post('/payments', [
     });
   }
 
-  // ── Create the payment record ──
-  // NOTE: the client sends `profile_id`; the schema requires `tax_profile_id`,
-  // so it MUST be mapped explicitly — otherwise every insert fails validation.
+  // ── Create the payment record (explicit field allowlist) ──
   const payment = await TaxPayment.create({
-    ...req.body,
     user_id: userIdOf(req),
     tax_profile_id: profile._id,
-    currency: String(req.body.currency).toUpperCase(),
+    payment_type: req.body.payment_type,
     amount: Number(req.body.amount),
+    currency: String(req.body.currency).toUpperCase(),
+    payment_date: req.body.payment_date,
+    quarter: req.body.quarter ?? null,
+    reference: req.body.reference ? String(req.body.reference).trim().slice(0, 120) : null,
+    notes: req.body.notes ? String(req.body.notes).trim().slice(0, 500) : null,
   });
 
   audit(req, 'payment_create', profile._id);
@@ -887,7 +915,7 @@ router.post('/documents', [
   profileIdBody,
   body('document_type').isIn(['w2', '1099', 'form16', 't4', 't5', 'receipt', 'invoice', 'other']),
   body('label').trim().isLength({ min: 1, max: 200 }),
-  body('file_url').isURL({ require_protocol: true }).isLength({ max: 4096 }),
+  body('file_url').isURL({ protocols: ['http', 'https'], require_protocol: true }).isLength({ max: 4096 }),
   body('file_size').isInt({ min: 0, max: 10 * 1024 * 1024 }),
   body('mime_type').trim().isLength({ min: 1, max: 120 }),
 ], asyncHandler(async (req, res) => {
@@ -902,14 +930,17 @@ router.post('/documents', [
     });
   }
 
-  // ── Create the document with an encrypted file_url ──
-  // NOTE: the client sends `profile_id`; the schema requires `tax_profile_id`,
-  // so it MUST be mapped explicitly — otherwise every insert fails validation.
+  // ── Create the document with an encrypted file_url (explicit field allowlist) ──
   const document = await TaxDocument.create({
-    ...req.body,
     user_id: userIdOf(req),
     tax_profile_id: profile._id,
+    document_type: req.body.document_type,
+    label: req.body.label,
     file_url: encrypt(req.body.file_url),
+    file_size: Number(req.body.file_size),
+    mime_type: req.body.mime_type,
+    issue_date: req.body.issue_date || undefined,
+    notes: req.body.notes ? String(req.body.notes).trim().slice(0, 500) : null,
   });
 
   audit(req, 'document_create', profile._id);
@@ -1041,29 +1072,6 @@ router.get('/report/:profile_id', reportLimiter, [
 
   // ── Default JSON output ──
   return res.json({ report });
-}));
-
-/* —————————————————————————————————————
- * Admin
- * ————————————————————————————————————— */
-
-// ── POST /admin/seed-rules
-// Idempotently seed tax rule sets for supported jurisdictions.
-router.post('/admin/seed-rules', admin, asyncHandler(async (req, res) => {
-  const indiaRules = require('../services/taxRules/india-2024');
-  const usRules = require('../services/taxRules/us-federal-2024');
-  const rules = [...indiaRules, ...usRules];
-
-  for (const rule of rules) {
-    await TaxRuleSet.updateOne(
-      { rule_key: rule.rule_key },
-      { $set: rule },
-      { upsert: true, runValidators: true },
-    );
-  }
-
-  audit(req, 'admin_seed');
-  return res.json({ seeded: rules.length, message: 'Tax rules seeded idempotently.' });
 }));
 
 /* —————————————————————————————————————

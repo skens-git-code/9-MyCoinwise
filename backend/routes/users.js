@@ -276,11 +276,9 @@ const buildSettingsUpdate = (payload = {}) => {
     updates.profession = payload.profession.trim() || 'Trader';
   }
 
-  // ── Email ──
+  // ── Email changes require password re-authentication via /api/security/change-email ──
   if (payload.email !== undefined) {
-    const email = String(payload.email).trim().toLowerCase();
-    if (!email || !/^\S+@\S+\.\S+$/.test(email)) return { error: 'A valid email is required.' };
-    updates.email = email;
+    return { error: 'Email changes require password confirmation via Security settings.' };
   }
 
   // ── Theme ──
@@ -315,7 +313,15 @@ const buildSettingsUpdate = (payload = {}) => {
   // ── Avatar (emoji or small URL) ──
   if (payload.profile_avatar !== undefined) {
     const avatar = typeof payload.profile_avatar === 'string' ? payload.profile_avatar.trim() : '';
-    if (avatar.length > 8_000_000) return { error: 'Profile avatar is too large.' };
+    if (avatar.length > 2_000_000) return { error: 'Profile avatar is too large (max ~1.5 MB).' };
+    if (avatar) {
+      const isSafeDataImage = /^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(avatar);
+      const isSafeHttpUrl = /^https?:\/\/[^\s<>"']+$/i.test(avatar) && avatar.length <= 2048;
+      const isShortEmoji = avatar.length <= 16 && !/[<>:"'/\\]/.test(avatar);
+      if (!isSafeDataImage && !isSafeHttpUrl && !isShortEmoji) {
+        return { error: 'Profile avatar must be an emoji, an http(s) URL, or a PNG/JPEG/WEBP/GIF data image.' };
+      }
+    }
     updates.profile_avatar = avatar || '😊';
   }
 
@@ -707,7 +713,9 @@ router.post(
         type: 'wallet',
         currency: normalizedCurrency,
         initial_balance: 0,
+        initial_balance_minor: 0,
         current_balance: 0,
+        current_balance_minor: 0,
         color: user.profile_color,
         icon: 'Wallet',
       }).catch((accErr) => {
@@ -1199,11 +1207,20 @@ router.post(
         }
 
         const targetWithSecret = await User.findById(target._id).select('+password');
+        if (targetWithSecret?.isLocked && targetWithSecret.isLocked()) {
+          return res.status(423).json({
+            error: 'This profile is temporarily locked due to repeated failed attempts. Please try again later.',
+            code: 'ACCOUNT_LOCKED',
+          });
+        }
         const passwordMatches = targetWithSecret?.password
           ? await targetWithSecret.comparePassword(suppliedPassword)
           : false;
 
         if (!passwordMatches) {
+          if (targetWithSecret?.incrementFailedLogin) {
+            await targetWithSecret.incrementFailedLogin();
+          }
           auditLogger.warn('Failed household profile switch (bad password)', {
             fromUserId: String(req.userId),
             toUserId: String(target._id),
@@ -1213,6 +1230,9 @@ router.post(
             error: 'Incorrect password for that profile.',
             code: 'INVALID_PASSWORD',
           });
+        }
+        if (targetWithSecret?.resetLoginAttempts) {
+          await targetWithSecret.resetLoginAttempts();
         }
       }
 
@@ -1305,10 +1325,14 @@ router.post(
       ['taxDocuments', TaxDocument],
     ];
 
-    // ── Reject non-array payloads early ──
+    // ── Reject non-array or oversized payloads early ──
+    const MAX_IMPORT_DOCS = 25000;
     for (const [key] of collections) {
       if (backup[key] !== undefined && !Array.isArray(backup[key])) {
         return res.status(400).json({ message: `Malformed backup: "${key}" must be an array.` });
+      }
+      if (Array.isArray(backup[key]) && backup[key].length > MAX_IMPORT_DOCS) {
+        return res.status(413).json({ message: `Backup collection "${key}" exceeds maximum limit (${MAX_IMPORT_DOCS}).` });
       }
     }
 
@@ -1326,7 +1350,11 @@ router.post(
         // breaking referential integrity (e.g. Transaction.account_id
         // pointed to an Account._id that no longer existed). Now the
         // original _id (or `id`) is preserved when it is a valid ObjectId.
-        const documents = backup[key].map(({ _id, id, user_id, __v, ...document }) => {
+        const documents = backup[key].map((rawDoc) => {
+          if (!rawDoc || typeof rawDoc !== 'object' || Array.isArray(rawDoc)) {
+            throw new Error(`Malformed document inside "${key}".`);
+          }
+          const { _id, id, user_id: _ignoredOwner, __v, __proto__, constructor: _ctor, prototype: _proto, ...document } = rawDoc;
           const doc = { ...document, user_id: userObjectId };
           const candidateId = _id || id;
           if (candidateId && mongoose.isValidObjectId(candidateId)) {
@@ -1376,6 +1404,130 @@ router.post(
         .json({ message: error.message || 'Backup could not be restored.' });
     } finally {
       if (session) await session.endSession();
+    }
+  }
+);
+
+/* —————————————————————————————————————
+ * GET / PUT /:userId/workspace-state
+ * MongoDB-backed persistence for browser-only state (Task 5):
+ * wealth_target_allocation, notification_state, anomaly_reviews, forecasting_prefs.
+ * ————————————————————————————————————— */
+const sanitizePlainMap = (raw, maxKeys = 100) => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = {};
+  const entries = Object.entries(raw).slice(0, maxKeys);
+  for (const [k, v] of entries) {
+    if (['__proto__', 'constructor', 'prototype'].includes(k)) continue;
+    const key = String(k).trim().slice(0, 80);
+    if (!key) continue;
+    if (typeof v === 'number' && Number.isFinite(v)) out[key] = v;
+    else if (typeof v === 'boolean') out[key] = v;
+    else if (typeof v === 'string') out[key] = v.trim().slice(0, 200);
+    else if (v && typeof v === 'object' && !Array.isArray(v)) {
+      const nested = {};
+      for (const [nk, nv] of Object.entries(v).slice(0, 12)) {
+        if (['__proto__', 'constructor', 'prototype'].includes(nk)) continue;
+        if (typeof nv === 'string' || typeof nv === 'number' || typeof nv === 'boolean') {
+          nested[String(nk).slice(0, 40)] = typeof nv === 'string' ? nv.slice(0, 200) : nv;
+        }
+      }
+      out[key] = nested;
+    }
+  }
+  return out;
+};
+
+const sanitizeIdList = (arr, max = 500) =>
+  Array.isArray(arr)
+    ? Array.from(new Set(arr.map((x) => String(x || '').trim().slice(0, 120)).filter(Boolean))).slice(-max)
+    : [];
+
+router.get(
+  '/:userId/workspace-state',
+  [param('userId').isMongoId().withMessage('Invalid user ID.')],
+  checkOwnership('userId'),
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+    try {
+      const user = await User.findById(req.params.userId)
+        .select('wealth_target_allocation notification_state anomaly_reviews forecasting_prefs')
+        .lean();
+      if (!user) return res.status(404).json({ error: 'User not found' });
+      return res.json({
+        wealth_target_allocation: user.wealth_target_allocation || {},
+        notification_state: user.notification_state || { read_ids: [], pinned_ids: [], archived_ids: [], updated_at: null },
+        anomaly_reviews: user.anomaly_reviews || {},
+        forecasting_prefs: user.forecasting_prefs || {},
+      });
+    } catch (error) {
+      logger.error('[Users] get workspace-state error:', error);
+      return res.status(500).json({ error: 'Failed to load workspace state.' });
+    }
+  }
+);
+
+router.put(
+  '/:userId/workspace-state',
+  [param('userId').isMongoId().withMessage('Invalid user ID.')],
+  checkOwnership('userId'),
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const updates = {};
+
+    if (body.wealth_target_allocation !== undefined) {
+      const clean = sanitizePlainMap(body.wealth_target_allocation, 40);
+      if (!clean) return res.status(400).json({ error: 'Invalid wealth_target_allocation object.' });
+      updates.wealth_target_allocation = clean;
+    }
+    if (body.notification_state !== undefined) {
+      const ns = body.notification_state;
+      if (!ns || typeof ns !== 'object' || Array.isArray(ns)) {
+        return res.status(400).json({ error: 'Invalid notification_state object.' });
+      }
+      updates.notification_state = {
+        read_ids: sanitizeIdList(ns.read_ids, 500),
+        pinned_ids: sanitizeIdList(ns.pinned_ids, 100),
+        archived_ids: sanitizeIdList(ns.archived_ids, 500),
+        updated_at: new Date(),
+      };
+    }
+    if (body.anomaly_reviews !== undefined) {
+      const clean = sanitizePlainMap(body.anomaly_reviews, 200);
+      if (!clean) return res.status(400).json({ error: 'Invalid anomaly_reviews object.' });
+      updates.anomaly_reviews = clean;
+    }
+    if (body.forecasting_prefs !== undefined) {
+      const clean = sanitizePlainMap(body.forecasting_prefs, 50);
+      if (!clean) return res.status(400).json({ error: 'Invalid forecasting_prefs object.' });
+      updates.forecasting_prefs = clean;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ error: 'No valid workspace state fields provided.' });
+    }
+
+    try {
+      const user = await User.findByIdAndUpdate(
+        req.params.userId,
+        { $set: updates },
+        { returnDocument: 'after', runValidators: true }
+      )
+        .select('wealth_target_allocation notification_state anomaly_reviews forecasting_prefs')
+        .lean();
+      if (!user) return res.status(404).json({ error: 'User not found' });
+      return res.json({
+        wealth_target_allocation: user.wealth_target_allocation || {},
+        notification_state: user.notification_state || { read_ids: [], pinned_ids: [], archived_ids: [], updated_at: null },
+        anomaly_reviews: user.anomaly_reviews || {},
+        forecasting_prefs: user.forecasting_prefs || {},
+      });
+    } catch (error) {
+      logger.error('[Users] save workspace-state error:', error);
+      return res.status(500).json({ error: 'Failed to save workspace state.' });
     }
   }
 );

@@ -428,22 +428,66 @@ const calcLimiter = makeLimiter({
 });
 
 // ─── 11. Routes ─────────────────────────────────────────────────────────────
-// Serve extracted/compressed statement receipt attachments with CORP cross-origin
-// so frontend origins can render <img> previews cleanly while blocking MIME sniffing.
+// Serve extracted/compressed statement receipt attachments strictly behind
+// authentication + per-user ownership verification (never public static access).
+const fs = require('fs');
 const { RECEIPTS_PUBLIC_DIR, RECEIPTS_TMP_DIR } = require('./services/statement/receiptStorage');
+const Transaction = require('./models/Transaction');
 
-const receiptsStaticOptions = {
-  maxAge: '7d',
-  fallthrough: true,
-  setHeaders: (res) => {
-    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+const SAFE_RECEIPT_FILE_RE = /^[a-zA-Z0-9._-]+\.(?:jpe?g|png|webp)$/i;
+const serveAuthenticatedReceipt = async (req, res) => {
+  try {
+    const rawName = String(req.params.filename || '');
+    if (!SAFE_RECEIPT_FILE_RE.test(rawName) || rawName.includes('..')) {
+      return res.status(400).json({ error: 'Invalid receipt filename.' });
+    }
+    const safeName = path.basename(rawName);
+    const owned = await Transaction.exists({
+      user_id: req.userId || req.user?.id || req.user?._id,
+      receipt_url: {
+        $in: [
+          `/uploads/receipts/${safeName}`,
+          `/api/uploads/receipts/${safeName}`,
+        ],
+      },
+      is_deleted: { $ne: true },
+    });
+    if (!owned) {
+      return res.status(404).json({ error: 'Receipt not found.' });
+    }
+
+    const candidates = [
+      path.join(RECEIPTS_PUBLIC_DIR, safeName),
+      path.join(RECEIPTS_TMP_DIR, safeName),
+    ];
+    let targetPath = null;
+    for (const candidate of candidates) {
+      const resolved = path.resolve(candidate);
+      const baseDir = resolved.startsWith(path.resolve(RECEIPTS_PUBLIC_DIR) + path.sep)
+        ? path.resolve(RECEIPTS_PUBLIC_DIR)
+        : resolved.startsWith(path.resolve(RECEIPTS_TMP_DIR) + path.sep)
+          ? path.resolve(RECEIPTS_TMP_DIR)
+          : null;
+      if (baseDir && fs.existsSync(resolved)) {
+        targetPath = resolved;
+        break;
+      }
+    }
+    if (!targetPath) {
+      return res.status(404).json({ error: 'Receipt file not found.' });
+    }
+
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-  },
+    return res.sendFile(targetPath);
+  } catch (err) {
+    logger.error('Authenticated receipt fetch failed:', err);
+    return res.status(500).json({ error: 'Unable to retrieve receipt.' });
+  }
 };
-const serveReceiptsPublic = express.static(RECEIPTS_PUBLIC_DIR, receiptsStaticOptions);
-const serveReceiptsTmp = express.static(RECEIPTS_TMP_DIR, receiptsStaticOptions);
-app.use('/uploads/receipts', serveReceiptsPublic, serveReceiptsTmp);
-app.use('/api/uploads/receipts', serveReceiptsPublic, serveReceiptsTmp);
+app.get('/uploads/receipts/:filename', apiLimiter, auth, serveAuthenticatedReceipt);
+app.get('/api/uploads/receipts/:filename', apiLimiter, auth, serveAuthenticatedReceipt);
 
 // IP-level limiting is applied BEFORE authentication so that unauthenticated
 // floods are cheap to reject and never reach JWT verification or the database.
@@ -473,7 +517,11 @@ app.use('/api/accounts', apiLimiter, auth, writeLimiter, require('./routes/accou
 app.use('/api/calculations', apiLimiter, calcLimiter, auth, writeLimiter, require('./routes/calculations'));
 
 // Sensitive / expensive surfaces get their own budget as well as the baseline.
-app.use('/api/tax', apiLimiter, taxLimiter, auth, writeLimiter, taxRoutes);
+// POST /api/tax/admin/seed-rules authenticates via x-admin-token inside taxRoutes; all other tax routes require JWT auth.
+app.use('/api/tax', apiLimiter, taxLimiter, (req, res, next) => {
+  if (req.method === 'POST' && req.path === '/admin/seed-rules') return next();
+  return auth(req, res, next);
+}, writeLimiter, taxRoutes);
 app.use('/api/wealth', apiLimiter, auth, writeLimiter, wealthRoutes);
 app.use('/api/cashflow', apiLimiter, auth, writeLimiter, cashflowRoutes);
 app.use('/api/ai', apiLimiter, aiLimiter, auth, aiRoutes);
@@ -627,15 +675,21 @@ connectToMongo()
       logger.info('Tax rule sets are available.');
     };
 
-    const startupTasks = await Promise.allSettled([
-      reconcileTaxIndexes(),
-      reconcileUserIndexes(),
-      seedTaxRules(),
-    ]);
-    const taskNames = ['reconcileTaxIndexes', 'reconcileUserIndexes', 'seedTaxRules'];
+    const shouldSyncIndexes = !isProduction || process.env.SYNC_INDEXES_ON_BOOT === 'true';
+    const startupJobs = shouldSyncIndexes
+      ? [
+          ['reconcileTaxIndexes', reconcileTaxIndexes()],
+          ['reconcileUserIndexes', reconcileUserIndexes()],
+          ['seedTaxRules', seedTaxRules()],
+        ]
+      : [['seedTaxRules', seedTaxRules()]];
+    if (!shouldSyncIndexes) {
+      logger.info('Skipping index reconciliation on production boot (set SYNC_INDEXES_ON_BOOT=true to run).');
+    }
+    const startupTasks = await Promise.allSettled(startupJobs.map(([, p]) => p));
     startupTasks.forEach((result, i) => {
       if (result.status === 'rejected') {
-        logger.warn(`Startup task ${taskNames[i]} failed: ${result.reason?.message || result.reason}`);
+        logger.warn(`Startup task ${startupJobs[i][0]} failed: ${result.reason?.message || result.reason}`);
       }
     });
 

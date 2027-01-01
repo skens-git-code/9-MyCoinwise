@@ -648,15 +648,15 @@
   }
 }
 
-/* ── Responsive Desktop Overflow (1025px–1380px) ── */
-@media (min-width: 1025px) and (max-width: 1380px) {
+/* ── Responsive Desktop Overflow (accounts for ~260px desktop sidebar) ── */
+@media (min-width: 1025px) and (max-width: 1580px) {
   .portfolio-header.segmented-header .nav-container.segmented-islands {
     gap: 8px !important;
   }
 
   .nav-island-brand .port.island-brand-link {
-    padding: 0 14px 0 13px !important;
-    gap: 8px !important;
+    padding: 0 13px 0 12px !important;
+    gap: 7px !important;
   }
 
   .brand-wordmark {
@@ -664,16 +664,18 @@
   }
 
   .nav-island-links .nav-link {
-    padding: 0 11px !important;
+    padding: 0 10px !important;
     font-size: 13px !important;
   }
 
-  .nav-island-links .nav-link.active {
-    padding: 0 13px !important;
+  .nav-island-links .nav-link.active,
+  .nav-island-links .nav-link.active:hover,
+  .nav-island-links .nav-link.active:focus-visible {
+    padding: 0 12px !important;
   }
 }
 
-@media (min-width: 1025px) and (max-width: 1260px) {
+@media (min-width: 1025px) and (max-width: 1480px) {
   .nav-island-links .nav-link-tertiary,
   .nav-island-utilities .nav-btn-converter,
   .nav-island-utilities .nav-btn-ai {
@@ -685,13 +687,23 @@
   }
 }
 
-@media (min-width: 1025px) and (max-width: 1120px) {
+@media (min-width: 1025px) and (max-width: 1320px) {
   .nav-island-links .nav-link-secondary {
     display: none !important;
   }
 
   .nav-overflow-secondary {
     display: flex;
+  }
+}
+
+@media (min-width: 1025px) and (max-width: 1140px) {
+  .brand-wordmark {
+    display: none !important;
+  }
+
+  .nav-island-brand .port.island-brand-link {
+    padding: 0 14px !important;
   }
 }
 

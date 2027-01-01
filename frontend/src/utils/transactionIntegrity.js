@@ -123,3 +123,10 @@ export const dedupeTransactions = (transactions = [], { excludeFuture = false } 
     return true;
   });
 };
+
+// ── Return true when a transaction is an internal account-transfer leg ──
+export const isTransferTransaction = (transaction) => transaction?.entry_kind === 'transfer';
+
+// ── Exclude internal transfers from income/expense/cashflow aggregations ──
+export const excludeTransfers = (transactions = []) =>
+  transactions.filter((transaction) => !isTransferTransaction(transaction));

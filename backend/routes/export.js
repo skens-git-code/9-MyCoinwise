@@ -372,6 +372,7 @@ router.get(
         { header: 'Currency', key: 'origCurrency', width: 12 },
         { header: 'Note', key: 'note', width: 36, style: { alignment: { wrapText: true } } },
         { header: `Amount (${displayCurrency})`, key: 'amount', width: 18 },
+        { header: 'Entry Kind', key: 'entryKind', width: 14 },
       ];
 
       const headerRow = ws.getRow(1);
@@ -412,14 +413,18 @@ router.get(
         const convertedAmount = convertToCurrency(rawAmount, txCurrency, displayCurrency);
 
         const tType = String(t.type || '').trim().toLowerCase();
-        if (tType === 'income') totalIncome += convertedAmount;
-        else if (tType === 'expense') totalExpense += convertedAmount;
+        const entryKind = String(t.entry_kind || 'standard').trim().toLowerCase();
+        if (entryKind !== 'transfer') {
+          if (tType === 'income') totalIncome += convertedAmount;
+          else if (tType === 'expense') totalExpense += convertedAmount;
+        }
         exportedCount += 1;
 
         const row = ws.addRow({
           id: t._id.toString(),
           date: localDateStamp(dateObj),
           type: String(t.type || '').toUpperCase(),
+          entryKind: entryKind.toUpperCase(),
           category: sanitizeExcelCell(t.category || 'Uncategorized', 80),
           origCurrency: txCurrency,
           note: sanitizeExcelCell(t.note || '', 500),

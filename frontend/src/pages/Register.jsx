@@ -44,7 +44,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{2,30}$/;
 const MAX_EMAIL_LENGTH = 254;
 const MAX_USERNAME_LENGTH = 30;
-const MAX_PASSWORD_LENGTH = 128;
+const MAX_PASSWORD_LENGTH = 72;
 
 // ── Backend-error and rate-limit safeguards ──
 const MAX_BACKEND_ERROR_LENGTH = 200;
@@ -367,7 +367,9 @@ export default function Register() {
       case 'password': {
         if (!value) return tr('password_required', 'Password is required.');
         if (value.length < 8) return tr('password_min_chars', 'Password must be at least 8 characters.');
-        if (value.length > MAX_PASSWORD_LENGTH) return tr('password_max_chars', `Password must be at most ${MAX_PASSWORD_LENGTH} characters.`);
+        if (value.length > MAX_PASSWORD_LENGTH || new TextEncoder().encode(value).length > MAX_PASSWORD_LENGTH) {
+          return tr('password_max_chars', `Password must be at most ${MAX_PASSWORD_LENGTH} bytes (UTF-8).`);
+        }
         if (COMMON_PASSWORDS.has(String(value).toLowerCase())) return tr('password_common', 'This password is too common. Choose another.');
         if (!/[a-z]/.test(value) || !/[A-Z]/.test(value)) return tr('password_case_req', 'Include both uppercase and lowercase letters.');
         if (!/\d/.test(value)) return tr('password_num_req', 'Include at least one number.');

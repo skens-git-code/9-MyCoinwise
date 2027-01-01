@@ -146,15 +146,17 @@ const computeRollover = async (budget, presuppliedExpenses = null) => {
     expenses = await Transaction.find({
       user_id: budget.user_id,
       type: { $regex: /^expense$/i },
+      entry_kind: { $ne: 'transfer' },
       is_deleted: { $ne: true },
       date: { $gte: budget.period_start, $lte: budget.period_end },
     })
-      .select('date amount category budget_category budget_id')
+      .select('date amount category budget_category budget_id entry_kind')
       .lean();
   } else {
     const start = new Date(budget.period_start).getTime();
     const end = new Date(budget.period_end).getTime();
     expenses = expenses.filter((exp) => {
+      if (String(exp.entry_kind || '').toLowerCase() === 'transfer') return false;
       const t = new Date(exp.date).getTime();
       return t >= start && t <= end;
     });
@@ -192,8 +194,10 @@ const computeRollover = async (budget, presuppliedExpenses = null) => {
     }
     return sum + (Number(exp.amount) || 0);
   }, 0);
-  const available = Number(budget.total_limit || 0) + Number(budget.rollover_amount || 0);
-  const remaining = Math.max(0, available - totalSpent);
+  // Compute leftover from the period's own base limit so repeated reads/saves
+  // never compound previous rollover_amount back onto itself.
+  const baseLimit = Number(budget.total_limit || 0);
+  const remaining = Math.max(0, baseLimit - totalSpent);
   budget.rollover_amount = Number(remaining.toFixed(2));
 };
 
@@ -291,10 +295,11 @@ const loadProgressData = async (userId, budgets) => {
   return Transaction.find({
     user_id: userId,
     type: { $regex: /^expense$/i },
+    entry_kind: { $ne: 'transfer' },
     is_deleted: { $ne: true },
     date: { $gte: new Date(minStart), $lte: new Date(maxEnd) },
   })
-    .select('date amount category budget_category budget_id')
+    .select('date amount category budget_category budget_id entry_kind')
     .lean();
 };
 

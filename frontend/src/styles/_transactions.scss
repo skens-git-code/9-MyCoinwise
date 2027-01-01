@@ -1011,9 +1011,7 @@
 .tx-mobile-receipt-overlay {
   position: fixed !important;
   inset: 0 !important;
-  width: 100vw !important;
-  height: 100dvh !important;
-  background: rgba(15, 23, 42, 0.72) !important;
+  background: rgba(0, 0, 0, 0.72) !important;
   backdrop-filter: blur(8px) !important;
   -webkit-backdrop-filter: blur(8px) !important;
   z-index: 99999 !important;
@@ -1021,11 +1019,12 @@
   flex-direction: column !important;
   align-items: center !important;
   justify-content: flex-end !important;
-  padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 16px) 12px !important;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px) 12px !important;
   box-sizing: border-box !important;
-  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  overscroll-behavior: contain;
+  animation: fadeIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
 
-  .tx-ticket-card {
+  .tx-ticket-card:not(.sig-receipt) {
     width: 100% !important;
     max-width: 440px !important;
     max-height: 86dvh !important;
@@ -1037,7 +1036,6 @@
     padding: 20px 18px 24px !important;
     box-sizing: border-box !important;
     margin: 0 !important;
-    animation: slideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) !important;
   }
 }
 

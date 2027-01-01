@@ -112,10 +112,25 @@ describe('Paytm Transaction Ticket Component & Mobile Polish', () => {
     expect(ticketCard.querySelector('.ttr-tag-chip').textContent).toBe('#gadgets');
     expect(screen.getAllByText('TXN-987654321').length).toBeGreaterThanOrEqual(1);
 
-    // Open overflow action menu and verify edit, duplicate, share, delete exist
+    // Verify export receipt menu opens with all 4 unified actions
+    const exportBtn = ticketCard.querySelector('.tx-ticket-pdf-btn');
+    expect(exportBtn).toBeTruthy();
+    expect(exportBtn.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(exportBtn);
+    expect(exportBtn.getAttribute('aria-expanded')).toBe('true');
+    const exportMenu = await screen.findByRole('menu', { name: 'Export receipt' });
+    expect(exportMenu.textContent).toContain('Download PNG');
+    expect(exportMenu.textContent).toContain('Export PDF');
+    expect(exportMenu.textContent).toContain('Copy receipt image');
+    expect(exportMenu.textContent).toContain('Print receipt');
+
+    // Open overflow action menu (closes export menu) and verify edit, duplicate, share, delete exist
     const shareBtn = container.querySelector('.tx-ticket-btn.share');
     expect(shareBtn).toBeTruthy();
     fireEvent.click(container.querySelector('.sig-dock-btn.more'));
+    await waitFor(() => {
+      expect(screen.queryByRole('menu', { name: 'Export receipt' })).toBeNull();
+    });
     const editBtn = container.querySelector('.tx-ticket-btn.edit');
     const duplicateBtn = container.querySelector('.tx-ticket-btn.duplicate');
     const deleteBtn = container.querySelector('.tx-ticket-btn.delete');

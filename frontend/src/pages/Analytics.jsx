@@ -22,6 +22,7 @@ import React, {
 } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppState, useAppActions } from '../contexts/AppContext';
+import { api } from '../services/api';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend, LineChart, Line,
@@ -35,7 +36,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '../components/ToastProvider';
 import { useFocusTrap } from '../hooks/useFocusTrap';
-import { dedupeTransactions } from '../utils/transactionIntegrity';
+import { dedupeTransactions, excludeTransfers } from '../utils/transactionIntegrity';
 import { cleanNoteText } from './Transactions';
 import { parseLocalDate, parseSafeDate } from '../utils/dateUtils';
 import {
@@ -552,16 +553,48 @@ const getAllocationIcon = (name) => {
 
   const chartSectionRef = useRef(null);
 
-  // ── Persist reviewed anomaly IDs to storage ──
+  // ── Persist reviewed anomaly IDs to localStorage & MongoDB workspace-state ──
+  const anomalyWsHydratedRef = useRef(false);
+  useEffect(() => {
+    const uid = user?.id || user?._id;
+    if (!uid || typeof api?.getWorkspaceState !== 'function') return;
+    let active = true;
+    api.getWorkspaceState(uid)
+      .then((ws) => {
+        if (!active || !ws) return;
+        const remote = ws.anomaly_reviews;
+        if (remote && typeof remote === 'object' && Object.keys(remote).length > 0) {
+          const ids = Object.keys(remote).filter((k) => remote[k]);
+          setReviewedAnomalies((prev) => new Set([...prev, ...ids]));
+        } else if (reviewedAnomalies.size > 0) {
+          const payload = {};
+          reviewedAnomalies.forEach((id) => { payload[id] = true; });
+          api.saveWorkspaceState(uid, { anomaly_reviews: payload }).catch(() => {});
+        }
+        anomalyWsHydratedRef.current = true;
+      })
+      .catch(() => { anomalyWsHydratedRef.current = true; });
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?._id]);
+
   useEffect(() => {
     try {
       localStorage.setItem(reviewedStorageKey, JSON.stringify([...reviewedAnomalies]));
     } catch { /* storage may be full or disabled */ }
-  }, [reviewedAnomalies, reviewedStorageKey]);
+    const uid = user?.id || user?._id;
+    if (!uid || !anomalyWsHydratedRef.current || typeof api?.saveWorkspaceState !== 'function') return;
+    const t = setTimeout(() => {
+      const payload = {};
+      reviewedAnomalies.forEach((id) => { payload[id] = true; });
+      api.saveWorkspaceState(uid, { anomaly_reviews: payload }).catch(() => {});
+    }, 600);
+    return () => clearTimeout(t);
+  }, [reviewedAnomalies, reviewedStorageKey, user]);
 
   /* ---------------- Valid transactions with FX normalization ---------------- */
   const validTransactions = useMemo(() => {
-    const deduped = dedupeTransactions(Array.isArray(transactions) ? transactions : [], { excludeFuture: false })
+    const deduped = excludeTransfers(dedupeTransactions(Array.isArray(transactions) ? transactions : [], { excludeFuture: false }))
       .filter(validateTransaction);
     return deduped.map((transaction) => {
       const rawAmt = safeParseAmount(transaction.amount);

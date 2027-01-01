@@ -180,4 +180,37 @@ describe('PDF Export Engine v2 Audit Tests', () => {
     expect(res.success).toBe(false);
     expect(res.error).toBeDefined();
   });
+
+  it('exports transfer, refund, reversal, and 0-decimal JPY receipts safely with long descriptions', async () => {
+    const user = { username: 'EdgeUser', currency: 'INR' };
+    const transferTx = {
+      _id: 'tx-trf-1',
+      transaction_number: 'TRF/2026/001',
+      amount: 12000,
+      currency: 'JPY',
+      entry_kind: 'transfer',
+      type: 'expense',
+      category: 'Transfer',
+      merchant: 'A very long international bank counterparty name that must wrap safely inside the hero voucher box',
+      note: 'Internal transfer note repeated '.repeat(8),
+      date: '2026-12-01T10:00:00.000Z',
+    };
+    const res = await exportReceiptPDF(user, transferTx, { symbol: '₹' }, 'en-US', { currency: 'INR' });
+    expect(res.success).toBe(true);
+    expect(res.fileName).toContain('Coinwise_Receipt_TRF_2026_001');
+    expect(res.checksum).toMatch(/^[a-f0-9]{64}$/);
+
+    const kwdRes = await exportReceiptPDF(user, {
+      _id: 'tx-kwd-1',
+      transaction_number: 'KWD-001',
+      amount: 12.345,
+      currency: 'KWD',
+      entry_kind: 'refund',
+      type: 'income',
+      category: 'Refund',
+      date: '2026-12-02T10:00:00.000Z',
+    }, { symbol: '₹' }, 'en-US', { currency: 'INR' });
+    expect(kwdRes.success).toBe(true);
+    expect(kwdRes.fileName).toContain('Coinwise_Receipt_KWD-001');
+  });
 });

@@ -23,7 +23,17 @@
 @use 'floating-navigation';
 
 @media print {
-  body {
+  .no-print,
+  .sidebar,
+  .mobile-bottom-nav,
+  .nav-island,
+  .floating-nav-wrap,
+  .toast-stack-container {
     display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #101010 !important;
   }
 }

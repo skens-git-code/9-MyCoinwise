@@ -12,6 +12,8 @@
  *   - getSpendingInsights      : Human-readable insights for the user.
  * ————————————————————————————————————— */
 
+import { isTransferTransaction } from '../utils/transactionIntegrity';
+
 // ── Safe YYYY-MM extraction using local calendar components ──
 function safeYearMonth(dateVal) {
   if (!dateVal) return '';
@@ -34,7 +36,7 @@ export function predictNextMonthSpending(transactions) {
 
   // ── Aggregate monthly expenses ──
   const monthlyExpenses = {};
-  transactions.filter(t => t && t.type === 'expense' && t.is_deleted !== true).forEach(t => {
+  transactions.filter(t => t && !isTransferTransaction(t) && t.type === 'expense' && t.is_deleted !== true).forEach(t => {
     const key = safeYearMonth(t.date); // YYYY-MM
     if (!key) return;
     const amount = Number(t.amount);
@@ -75,7 +77,7 @@ export function detectAnomalies(transactions) {
 
   // ── Group expense amounts per category ──
   const catStats = {};
-  transactions.filter(t => t && t.type === 'expense' && t.is_deleted !== true).forEach(t => {
+  transactions.filter(t => t && !isTransferTransaction(t) && t.type === 'expense' && t.is_deleted !== true).forEach(t => {
     const cat = t.category;
     if (!catStats[cat]) catStats[cat] = [];
     catStats[cat].push(Number(t.amount));
@@ -121,6 +123,7 @@ export function predictTimeToGoal(goal, transactions) {
     if (!key) return;
     const amt = Number(t.amount);
     if (!Number.isFinite(amt)) return;
+    if (isTransferTransaction(t)) return;
     if (t.type === 'income') monthlyIncome[key] = (monthlyIncome[key] || 0) + amt;
     else monthlyExpense[key] = (monthlyExpense[key] || 0) + amt;
   });
@@ -169,13 +172,13 @@ export function generateAlerts(transactions, user, goals = []) {
     if (!t || t.is_deleted === true) return false;
     const m = safeYearMonth(t.date);
     const type = String(t.type || '').trim().toLowerCase();
-    return type === 'expense' && m === thisMonth;
+    return !isTransferTransaction(t) && type === 'expense' && m === thisMonth;
   });
   const thisMonthIncome = safeTxs.filter(t => {
     if (!t || t.is_deleted === true) return false;
     const m = safeYearMonth(t.date);
     const type = String(t.type || '').trim().toLowerCase();
-    return type === 'income' && m === thisMonth;
+    return !isTransferTransaction(t) && type === 'income' && m === thisMonth;
   });
 
   const totalExpense = thisMonthExpenses.reduce((a, c) => {
@@ -387,13 +390,13 @@ export function getSpendingInsights(transactions, fmt) {
 
   // ── Aggregate totals ──
   const safeTxs = transactions.filter(t => t && t.is_deleted !== true);
-  const income = safeTxs.filter(t => t.type === 'income').reduce((a, c) => a + Number(c.amount), 0);
-  const expense = safeTxs.filter(t => t.type === 'expense').reduce((a, c) => a + Number(c.amount), 0);
+  const income = safeTxs.filter(t => !isTransferTransaction(t) && t.type === 'income').reduce((a, c) => a + Number(c.amount), 0);
+  const expense = safeTxs.filter(t => !isTransferTransaction(t) && t.type === 'expense').reduce((a, c) => a + Number(c.amount), 0);
   const savingsRate = income > 0 ? ((income - expense) / income * 100) : 0;
 
   // Find top spending category
   const catMap = {};
-  safeTxs.filter(t => t.type === 'expense').forEach(t => {
+  safeTxs.filter(t => !isTransferTransaction(t) && t.type === 'expense').forEach(t => {
     catMap[t.category] = (catMap[t.category] || 0) + Number(t.amount);
   });
   const topCat = Object.entries(catMap).sort((a, b) => b[1] - a[1])[0];
@@ -427,7 +430,7 @@ export function getSpendingInsights(transactions, fmt) {
   }
 
   // ── Category diversity ──
-  const cats = [...new Set(transactions.filter(t => t.type === 'expense').map(t => t.category))];
+  const cats = [...new Set(transactions.filter(t => !isTransferTransaction(t) && t.type === 'expense').map(t => t.category))];
   if (cats.length >= 5) {
     insights.push({ icon: '📊', color: '#06b6d4', text: `Spending across ${cats.length} categories — diversified habits help you spot outliers faster.` });
   }

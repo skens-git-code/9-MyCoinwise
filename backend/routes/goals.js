@@ -33,6 +33,7 @@
 const express = require('express');
 const { body, param, query, validationResult } = require('express-validator');
 const Goal = require('../models/Goal');
+const GoalContribution = require('../models/GoalContribution');
 const checkOwnership = require('../middleware/ownership');
 const { logger } = require('../utils/logger');
 
@@ -312,7 +313,8 @@ router.put(
         goal.target = targetNum;
       }
 
-      // ── Update saved amount ──
+      // ── Update saved amount & persist full contribution history in GoalContribution collection ──
+      let pendingContribution = null;
       if (saved !== undefined) {
         const savedNum = parseMoney(saved, { allowZero: true });
         if (savedNum === null) {
@@ -320,7 +322,25 @@ router.put(
             error: 'Saved amount must be a non-negative number.',
           });
         }
+        const prevSaved = Number(goal.saved || 0);
+        const delta = Math.round((savedNum - prevSaved) * 100) / 100;
         goal.saved = savedNum;
+        if (Math.abs(delta) > 0) {
+          const noteText = typeof req.body.contribution_note === 'string'
+            ? req.body.contribution_note.trim().slice(0, 200)
+            : '';
+          const sourceVal = ['manual', 'auto_save', 'adjustment', 'migration'].includes(req.body.contribution_source)
+            ? req.body.contribution_source
+            : (delta > 0 ? 'manual' : 'adjustment');
+          pendingContribution = {
+            user_id: req.userId,
+            goal_id: goal._id,
+            amount: delta,
+            note: noteText,
+            source: sourceVal,
+            date: new Date(),
+          };
+        }
       }
 
       // ── Update styling ──
@@ -411,8 +431,11 @@ router.put(
         return res.status(400).json({ error: 'Saved amount cannot exceed target.' });
       }
 
-      // ── Persist changes ──
+      // ── Persist changes & append-only contribution record ──
       await goal.save();
+      if (pendingContribution) {
+        await GoalContribution.create(pendingContribution);
+      }
       return res.json({ message: 'Goal updated', goal });
     } catch (error) {
       // ── Map duplicate-key errors to a friendly message ──
@@ -432,6 +455,37 @@ router.put(
  * DELETE /:id
  * Delete a goal owned by the authenticated user.
  * ————————————————————————————————————— */
+// ── GET /:id/contributions — complete paginated contribution history (never silently truncated) ──
+router.get(
+  '/:id/contributions',
+  [param('id').isMongoId().withMessage('Invalid goal ID')],
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+    try {
+      const goal = await Goal.findOne({ _id: req.params.id, user_id: req.userId }).select('contributions saved target').lean();
+      if (!goal) return res.status(404).json({ error: 'Goal not found' });
+      const limit = Math.min(500, Math.max(1, Number.parseInt(req.query.limit, 10) || 100));
+      const skip = Math.max(0, Number.parseInt(req.query.skip, 10) || 0);
+      const [rows, total] = await Promise.all([
+        GoalContribution.find({ user_id: req.userId, goal_id: goal._id })
+          .sort({ date: -1, _id: -1 })
+          .skip(skip)
+          .limit(limit)
+          .lean(),
+        GoalContribution.countDocuments({ user_id: req.userId, goal_id: goal._id }),
+      ]);
+      const contributions = rows.length > 0 || total > 0
+        ? rows
+        : (Array.isArray(goal.contributions) ? goal.contributions : []);
+      return res.json({ contributions, total: total || contributions.length, saved: goal.saved, target: goal.target });
+    } catch (err) {
+      logger.error('Failed to fetch goal contributions:', err);
+      return res.status(500).json({ error: 'Failed to load goal contributions' });
+    }
+  }
+);
+
 router.delete(
   '/:id',
   checkOwnership('id', { model: Goal, paramName: 'id' }),

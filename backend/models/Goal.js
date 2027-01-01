@@ -149,6 +149,19 @@ const goalSchema = new mongoose.Schema({
     default: null 
   },
 
+  // ── Contribution history persisted in MongoDB (capped at last 250 entries in route) ──
+  contributions: {
+    type: [
+      {
+        amount: { type: Number, required: true },
+        note: { type: String, trim: true, maxlength: 200, default: '' },
+        source: { type: String, enum: ['manual', 'auto_save', 'adjustment', 'migration'], default: 'manual' },
+        date: { type: Date, default: Date.now },
+      },
+    ],
+    default: [],
+  },
+
   // ── Auto-save toggle (auto-enabled in pre-save when configured) ──
   auto_save_enabled: { 
     type: Boolean, 

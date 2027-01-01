@@ -1,1840 +1,3336 @@
-# 🪙 MyCoinwise — Smart Personal Finance & Budgeting Tracker
-
-### *Full-Stack Personal Wealth Platform · Precision Telemetry & Algorithmic Analytics*
+<a id="top"></a>
 
 <div align="center">
 
-  ![Version](https://img.shields.io/badge/version-1.0.4-007AFF?style=for-the-badge&logo=semanticrelease&logoColor=white)
-  ![Backend](https://img.shields.io/badge/backend-Express%205-000000?style=for-the-badge&logo=express&logoColor=white)
-  ![Frontend](https://img.shields.io/badge/frontend-React%2019-61DAFB?style=for-the-badge&logo=react&logoColor=black)
-  ![Database](https://img.shields.io/badge/database-MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white)
-![Architecture](https://img.shields.io/badge/Architecture-Deterministic%20Telemetry-007AFF?style=for-the-badge&logo=codefactor&logoColor=white)
-  ![PWA](https://img.shields.io/badge/PWA-ready-blueviolet?style=for-the-badge)
-  ![License](https://img.shields.io/badge/license-ISC-success?style=for-the-badge)
-  ![Lines](https://img.shields.io/badge/code-40K%2B%20lines-ff69b4?style=for-the-badge)
+<!-- ═══════════ ANIMATED HERO ═══════════ -->
 
-<img src="https://readme-typing-svg.demolab.com?font=Orbitron&weight=700&size=30&duration=2500&pause=1000&color=007AFF&center=true&vCenter=true&width=800&height=50&lines=Track+Wealth.+Master+Budgets.;Algorithmic+Financial+Advisory;Secure.+Fast.+Observable.;Build+Wealth+With+Precision+%F0%9F%9A%80" alt="Typing SVG" />
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:080B0A,30:183B32,70:3BB79D,100:D9FF85&height=230&section=header&text=MYCOINWISE&fontSize=65&fontColor=FFFFFF&fontAlignY=38&animation=twinkling&desc=YOUR%20PERSONAL%20FINANCIAL%20OS&descSize=17&descAlignY=60" alt="MyCoinwise Animated Banner" />
 
-  <br>
+<!-- ═══════════ DYNAMIC TYPOGRAPHY ═══════════ -->
 
-  <p><strong>📍 Newton School of Technology, Delhi · 📧 sarthak_m@skens.space·/strong></p>
+<img src="https://readme-typing-svg.demolab.com?font=Space+Grotesk&weight=700&size=25&duration=3000&pause=1000&color=3BB79D&center=true&vCenter=true&width=850&height=55&lines=Smart+Personal+Finance+%26+Wealth+Management.;Your+Personal+Financial+Operating+System.;Precision+Accounting.+Intelligent+Analytics.;Track+Smarter.+Save+Better.+Grow+Further.;Engineering+the+Future+of+Personal+Finance." alt="Animated Introduction" />
 
-  <br>
+<br />
 
-  <a href="#-overview"><img src="https://img.shields.io/badge/📋-Overview-007AFF?style=for-the-badge" /></a>
-  <a href="#️-technical-architecture"><img src="https://img.shields.io/badge/🏗️-Architecture-4ECDC4?style=for-the-badge" /></a>
-  <a href="#-feature-showcase"><img src="https://img.shields.io/badge/✨-Features-FFD166?style=for-the-badge" /></a>
-  <a href="#-full-api-reference"><img src="https://img.shields.io/badge/🔌-API-06D6A0?style=for-the-badge" /></a>
-  <a href="#-installation"><img src="https://img.shields.io/badge/⚡-Installation-EF476F?style=for-the-badge" /></a>
+**FINANCIAL INTELLIGENCE · PRECISION ACCOUNTING · ALGORITHMIC ANALYTICS**
+
+<p>
+  A next-generation, full-stack personal finance ecosystem engineered for financial clarity, intelligent decision-making, precise accounting, and exceptional digital experiences.
+</p>
+
+<!-- ═══════════ ANIMATED DIVIDER ═══════════ -->
+
+<img src="https://user-images.githubusercontent.com/74038190/212284100-561aa473-3905-4a80-b561-0d28506553ee.gif" width="100%" alt="" />
+
+<br />
+
+<!-- ═══════════ PROJECT STATUS ═══════════ -->
+
+![Version](https://img.shields.io/badge/VERSION-1.0.4-D9FF85?style=for-the-badge&labelColor=080B0A)
+![Architecture](https://img.shields.io/badge/ARCHITECTURE-FULL_STACK-A99AF5?style=for-the-badge&labelColor=080B0A)
+![Status](https://img.shields.io/badge/STATUS-CONTROLLED_STAGING-FFD18A?style=for-the-badge&labelColor=080B0A)
+![License](https://img.shields.io/badge/LICENSE-ISC-3BB79D?style=for-the-badge&labelColor=080B0A)
+
+<br />
+
+<!-- ═══════════ TECHNOLOGY ECOSYSTEM ═══════════ -->
+
+<img src="https://readme-typing-svg.demolab.com?font=Space+Grotesk&weight=600&size=20&duration=2500&pause=2000&color=A99AF5&center=true&vCenter=true&width=600&height=40&lines=TECHNOLOGY+ECOSYSTEM;MODERN+STACK.+INTELLIGENT+ARCHITECTURE." alt="Technology Ecosystem" />
+
+<br />
+
+<img src="https://skillicons.dev/icons?i=react,vite,js,sass,nodejs,express,mongodb&theme=dark" alt="Technology Stack" />
+
+<br />
+<br />
+
+![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=61DAFB&labelColor=080B0A)
+![Express](https://img.shields.io/badge/Express-5-FFFFFF?style=for-the-badge&logo=express&logoColor=white&labelColor=080B0A)
+![MongoDB](https://img.shields.io/badge/MongoDB-Database-47A248?style=for-the-badge&logo=mongodb&logoColor=47A248&labelColor=080B0A)
+![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?style=for-the-badge&logo=node.js&logoColor=339933&labelColor=080B0A)
+![Vite](https://img.shields.io/badge/Vite-8-A99AF5?style=for-the-badge&logo=vite&logoColor=A99AF5&labelColor=080B0A)
+
+![PWA](https://img.shields.io/badge/PWA-Enabled-A99AF5?style=flat-square&labelColor=080B0A)
+![Responsive](https://img.shields.io/badge/Responsive-Mobile_First-D9FF85?style=flat-square&labelColor=080B0A)
+![Theme](https://img.shields.io/badge/Theme-AMOLED_%7C_Light-FFFFFF?style=flat-square&labelColor=080B0A)
+![Accounting](https://img.shields.io/badge/Accounting-Minor_Units-3BB79D?style=flat-square&labelColor=080B0A)
+![Security](https://img.shields.io/badge/Security-Defense_in_Depth-FFD18A?style=flat-square&labelColor=080B0A)
+
+<br />
+
+<img src="https://user-images.githubusercontent.com/74038190/212284100-561aa473-3905-4a80-b561-0d28506553ee.gif" width="100%" alt="" />
+
+<!-- ═══════════ ENGINEERING TELEMETRY ═══════════ -->
+
+### ENGINEERING TELEMETRY
+
+<table>
+<tr>
+<td width="25%" align="center">
+
+<h2>268</h2>
+
+**FRONTEND TESTS**
+
+![Passing](https://img.shields.io/badge/PASSING-3BB79D?style=flat-square&labelColor=080B0A)
+
+</td>
+<td width="25%" align="center">
+
+<h2>16/16</h2>
+
+**BACKEND SUITES**
+
+![Passing](https://img.shields.io/badge/PASSING-3BB79D?style=flat-square&labelColor=080B0A)
+
+</td>
+<td width="25%" align="center">
+
+<h2>52/52</h2>
+
+**SECURITY CASES**
+
+![Passing](https://img.shields.io/badge/PASSING-3BB79D?style=flat-square&labelColor=080B0A)
+
+</td>
+<td width="25%" align="center">
+
+<h2>90/100</h2>
+
+**READINESS**
+
+![Staging](https://img.shields.io/badge/STAGING-FFD18A?style=flat-square&labelColor=080B0A)
+
+</td>
+</tr>
+</table>
+
+<sub>Reported engineering verification snapshot · January 2027</sub>
+
+<br />
+<br />
+
+<!-- ═══════════ AUTHOR IDENTITY ═══════════ -->
+
+<img src="https://readme-typing-svg.demolab.com?font=Space+Grotesk&weight=600&size=18&duration=3000&pause=2000&color=A99AF5&center=true&vCenter=true&width=650&height=35&lines=DESIGNED+%26+ENGINEERED+BY;ENGINEERING+WITH+PURPOSE.;DESIGNING+WITH+PRECISION." alt="Author Introduction" />
+
+## Sarthak Mathapati
+
+**Newton School of Technology · Delhi, India**
+
+*Full-Stack Engineering · Financial Technology · Digital Experiences*
+
+[**sarthak_m@skens.space**](mailto:sarthak_m@skens.space)
+
+<br />
+
+[![Repository](https://img.shields.io/badge/EXPLORE_REPOSITORY-D9FF85?style=for-the-badge&logo=github&logoColor=black)](https://github.com/skens-git-code/9-MyCoinwise)
+[![LinkedIn](https://img.shields.io/badge/CONNECT_ON_LINKEDIN-A99AF5?style=for-the-badge&logo=linkedin&logoColor=black)](https://linkedin.com/in/sarthak-mathapati-b2b04430a)
+[![Contact](https://img.shields.io/badge/GET_IN_TOUCH-3BB79D?style=for-the-badge&logo=gmail&logoColor=white)](mailto:sarthak_m@skens.space)
+
+<br />
+
+<img src="https://user-images.githubusercontent.com/74038190/212284100-561aa473-3905-4a80-b561-0d28506553ee.gif" width="100%" alt="" />
+
+<!-- ═══════════ INTERACTIVE NAVIGATION ═══════════ -->
+
+### EXPLORE MYCOINWISE
+
+<a href="#overview"><img src="https://img.shields.io/badge/01-OVERVIEW-D9FF85?style=for-the-badge&labelColor=080B0A" alt="Overview" /></a>
+<a href="#architecture"><img src="https://img.shields.io/badge/02-ARCHITECTURE-A99AF5?style=for-the-badge&labelColor=080B0A" alt="Architecture" /></a>
+<a href="#features"><img src="https://img.shields.io/badge/03-FEATURES-3BB79D?style=for-the-badge&labelColor=080B0A" alt="Features" /></a>
+
+<br />
+
+<a href="#financial-integrity"><img src="https://img.shields.io/badge/04-FINANCIAL_INTEGRITY-FFD18A?style=for-the-badge&labelColor=080B0A" alt="Financial Integrity" /></a>
+<a href="#api-reference"><img src="https://img.shields.io/badge/05-API_REFERENCE-D9FF85?style=for-the-badge&labelColor=080B0A" alt="API Reference" /></a>
+<a href="#installation"><img src="https://img.shields.io/badge/06-INSTALLATION-A99AF5?style=for-the-badge&labelColor=080B0A" alt="Installation" /></a>
+
+<br />
+
+<a href="#quality"><img src="https://img.shields.io/badge/07-QUALITY_ENGINEERING-3BB79D?style=for-the-badge&labelColor=080B0A" alt="Quality Engineering" /></a>
+<a href="#roadmap"><img src="https://img.shields.io/badge/08-ROADMAP-FFD18A?style=for-the-badge&labelColor=080B0A" alt="Roadmap" /></a>
+
+<br />
+<br />
+
+<!-- ═══════════ BRAND MANIFESTO ═══════════ -->
+
+<img src="https://readme-typing-svg.demolab.com?font=Space+Grotesk&weight=700&size=22&duration=2800&pause=1200&color=3BB79D&center=true&vCenter=true&width=850&height=50&lines=Track+with+Precision.;Plan+with+Confidence.;Build+Wealth+with+Intention.;Your+Finances.+Your+Future.+Your+Control." alt="MyCoinwise Manifesto" />
+
+**`DISCIPLINA` · `EXECUÇÃO` · `FOCO`**
+
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:D9FF85,50:183B32,100:080B0A&height=100&section=footer&animation=fadeIn" alt="" />
 
 </div>
 
 ---
 
-## 📋 **Overview**
+<a id="overview"></a>
 
-Welcome to **MyCoinwise** — a production-grade, full-stack **personal finance and budgeting platform** that transcends the traditional spreadsheet. It is a **monorepo-style application** with two deployable units: a hardened **Node.js/Express backend** backed by **MongoDB**, and a modern **React 19 / Vite 8** frontend that runs both as a web app and as a **Progressive Web App (PWA)**.
+## 01 / Overview
 
-The application's mission is simple: help individuals and households **manage their personal wealth with confidence**. Track multi-currency transactions across physical and digital accounts, build discipline with dynamic rollover budgets, project cashflow health up to 90 days out, simulate tax regimes under India Union Budget and US Federal brackets, and leverage a **contextual financial advisory engine** built on deterministic wealth heuristics, predictive cashflow modeling, and local rule engines.
+### Beyond budgeting. A personal financial operating system.
 
-This is not a demo. The codebase is **production-oriented** from the ground up — it includes JWT authentication with refresh/revocation, per-endpoint rate limiting, NoSQL-injection sanitization, CORS allowlisting, Helmet security headers, structured **Winston** logging, **Sentry** error tracking (server + client), **audit logging**, graceful shutdown, database migrations, currency conversion, recurring-transaction processing, **optimistic concurrency**, and a full test suite spanning backend unit/integration and frontend Vitest + Playwright E2E.
+**MyCoinwise** is a comprehensive personal finance, budgeting, accounting and wealth-management platform designed to transform fragmented financial information into a unified, intelligent financial workspace.
 
-The project is deployed with the **backend on Render.com** and the **frontend on Vercel**, and is authored by **Sarthak Mathapati**.
+The platform combines a modern React interface, a security-oriented Express API, MongoDB persistence, deterministic financial calculations, contextual analytics and a responsive design system.
 
-> *"Every rupee tracked is a decision informed. Every budget kept is a future secured. Every insight acted upon is a life improved."* — **Sarthak Mathapati**
+Rather than functioning solely as an expense tracker, MyCoinwise connects the complete personal financial lifecycle:
 
-### 🎯 **Core Philosophy**
+- Financial account management
+- Income and expense tracking
+- Internal account transfers
+- Refunds and transaction reversals
+- Budget planning and rollover
+- Savings goals and contribution tracking
+- Subscription management
+- Wealth and net-worth monitoring
+- Predictive cashflow analysis
+- Financial advisory and statistical insights
+- Tax estimation and reporting
+- Transaction receipts and document exports
+- Financial data backup and restoration
 
-| Principle | Implementation |
-|:---------|:---------------|
-| **Disciplina** | Clean, modular architecture with versioned migrations and separation of concerns |
-| **Execucao** | Production-grade security, observability, and graceful degradation from day one |
-| **Foco** | User-centric design — the app serves the person, not the other way around |
+> Every rupee tracked is a decision informed. Every budget kept is a future secured. Every insight acted upon is a life improved.
+>
+> — Sarthak Mathapati
 
-### 🧩 **What Makes It Different**
+### Engineering Philosophy
 
-- **Defensive security first** — JWT sessions with server-side revocation, NoSQL sanitization (including the Express 5 `req.query` fix), audit logs, and credential-scrubbing Sentry tunnels.
-- **Graceful degradation** — Deterministic offline heuristic fallbacks when remote services are unconfigured; missing SMTP → console logs; missing live FX → 4-layer fallback pipeline with static hardcoded pegs.
-- **Observability baked in** — Request IDs on every response, Morgan HTTP logging, Winston structured logs, Sentry server + client, Web Vitals.
-- **Resilience** — MongoDB exponential backoff (max 5 attempts), cursor pagination, atomic upserts for recurring transactions, epsilon-based float comparisons, optimistic concurrency on tax profiles.
-- **PWA-ready** — Service worker with cache-first static assets, stale-while-revalidate navigation, push notification support, and full manifest.
-- **Internationalization** — 5 languages: English, Hindi, Marathi, Haryanvi, Kannada.
-- **Tax-aware** — First-class tax module for India (new/old regimes) and US (federal), with capital gains, deductions, credits, payments, documents, and reports.
+<table>
+<tr>
+<td width="33%" align="center">
+
+### DISCIPLINA
+
+Financial correctness, maintainable architecture and disciplined engineering.
+
+</td>
+<td width="33%" align="center">
+
+### EXECUÇÃO
+
+Reliable execution, measurable performance and continuous improvement.
+
+</td>
+<td width="33%" align="center">
+
+### FOCO
+
+Exceptional usability, meaningful intelligence and user-centric design.
+
+</td>
+</tr>
+</table>
 
 ---
 
-## 🏛️ **Technical Architecture**
+## 02 / Project Telemetry
 
-MyCoinwise follows a classic **client–server REST architecture** with a **monorepo layout** under a single repository root. The backend is a stateless Express 5 API; the frontend is an independent React SPA that consumes the API via **Axios + TanStack React Query**.
+<div align="center">
 
-```
-┌──────────────────────────────────────────────────────────────────────┐
-│                    MYCOINWISE • ARCHITECTURE                         │
-│                    Version 1.0.4 · 2025-2026                         │
-├──────────────────────────────────────────────────────────────────────┤
-│                                                                      │
-│   ┌──────────────────────────────────────────────────────────────┐   │
-│   │                LAYER 1 — PRESENTATION (React 19)             │   │
-│   │                                                              │   │
-│   │   ┌───────────────┐  ┌───────────────┐  ┌───────────────┐    │   │
-│   │   │  22 Pages     │  │ 20+ Components│  │  Split Context│    │   │
-│   │   └───────────────┘  └───────────────┘  └───────────────┘    │   │
-│   │                                                              │   │
-│   │   ┌───────────────┐  ┌────────────────┐  ┌───────────────┐   │   │
-│   │   │ TanStack Query│  │   Axios Client │  │ PWA + SW      │   │   │
-│   │   └───────────────┘  └────────────────┘  └───────────────┘   │   │
-│   │                                                              │   │
-│   │   ┌───────────────┐  ┌────────────────┐  ┌───────────────┐   │   │
-│   │   │ i18n (5 langs)│  │  PDF Export    │  │ Stats Engine  │   │   │
-│   │   └───────────────┘  └────────────────┘  └───────────────┘   │   │
-│   └──────────────────────────────────────────────────────────────┘   │
-│                              ▲   │                                   │
-│                              │   ▼   REST /api/* (JSON)              │
-│   ┌──────────────────────────────────────────────────────────────┐   │
-│   │              LAYER 2 — API SERVER (Express 5)                │   │
-│   │                                                              │   │
-│   │   ┌───────────────┐  ┌───────────────┐  ┌───────────────┐    │   │
-│   │   │ 22 Routers    │  │ 4 Middleware  │  │ Rate Limiter  │    │   │
-│   │   └───────────────┘  └───────────────┘  └───────────────┘    │   │
-│   │                                                              │   │
-│   │   ┌───────────────┐  ┌────────────────┐  ┌───────────────┐   │   │
-│   │   │ Auth (JWT)    │  │ NoSQL Sanitize │  │ Sentry Tunnel │   │   │
-│   │   └───────────────┘  └────────────────┘  └───────────────┘   │   │
-│   └──────────────────────────────────────────────────────────────┘   │
-│                              ▲   │                                   │
-│                              │   ▼   Mongoose ODM                    │
-│   ┌──────────────────────────────────────────────────────────────┐   │
-│   │                  LAYER 3 — DATA (MongoDB)                    │   │
-│   │                                                              │   │
-│   │   ┌───────────────┐  ┌───────────────┐  ┌───────────────┐    │   │
-│   │   │  21 Models    │  │  Indexes      │  │  Migrations   │    │   │
-│   │   └───────────────┘  └───────────────┘  └───────────────┘    │   │
-│   │                                                              │   │
-│   │   ┌───────────────┐  ┌────────────────┐  ┌───────────────┐   │   │
-│   │   │Connection Pool│  │  TTL Indexes   │  │  Meta Version │   │   │
-│   │   │ min 5 / max 50│  │  (LoginLogs)   │  │  v1 → v3      │   │   │
-│   │   └───────────────┘  └────────────────┘  └───────────────┘   │   │
-│   └──────────────────────────────────────────────────────────────┘   │
-│                                                                      │
-│   ┌──────────────────────────────────────────────────────────────┐   │
-│   │               LAYER 4 — EXTERNAL INTEGRATIONS                │   │
-│   │                                                              │   │
-│   │   ┌───────────────┐  ┌───────────────┐  ┌──────────────────┐ │   │
-│   │   │ Advisory API  │  │ exchangerate  │  │SMTP / Nodemailer │ │   │
-│   │   └───────────────┘  └───────────────┘  └──────────────────┘ │   │
-│   │                                                              │   │
-│   │   ┌───────────────┐  ┌────────────────┐  ┌───────────────┐   │   │
-│   │   │  Sentry Cloud │  │  Finnhub (opt) │  │  MongoDB Atlas│   │   │
-│   │   └───────────────┘  └────────────────┘  └───────────────┘   │   │
-│   └──────────────────────────────────────────────────────────────┘   │
-│                                                                      │
-└──────────────────────────────────────────────────────────────────────┘
+<table>
+<tr>
+<td width="25%" align="center">
+<h2>268</h2>
+<strong>Frontend Tests</strong>
+<br />
+<sub>Reported passing</sub>
+</td>
+<td width="25%" align="center">
+<h2>16</h2>
+<strong>Backend Suites</strong>
+<br />
+<sub>Reported passing</sub>
+</td>
+<td width="25%" align="center">
+<h2>52</h2>
+<strong>Security Cases</strong>
+<br />
+<sub>Reported passing</sub>
+</td>
+<td width="25%" align="center">
+<h2>90/100</h2>
+<strong>Readiness Score</strong>
+<br />
+<sub>Engineering assessment</sub>
+</td>
+</tr>
+<tr>
+<td align="center">
+<h2>843.03</h2>
+<strong>kB Brotli</strong>
+<br />
+<sub>Reported bundle size</sub>
+</td>
+<td align="center">
+<h2>5</h2>
+<strong>Languages</strong>
+<br />
+<sub>Localization support</sub>
+</td>
+<td align="center">
+<h2>15</h2>
+<strong>Core Currencies</strong>
+<br />
+<sub>Documented currency set</sub>
+</td>
+<td align="center">
+<h2>0</h2>
+<strong>High / Critical</strong>
+<br />
+<sub>Reported dependency advisories</sub>
+</td>
+</tr>
+</table>
+
+![Frontend Tests](https://img.shields.io/badge/Frontend-268_Passing-3BB79D?style=flat-square&labelColor=080B0A)
+![Backend Suites](https://img.shields.io/badge/Backend-16_Suites-3BB79D?style=flat-square&labelColor=080B0A)
+![Security](https://img.shields.io/badge/Security-52_Cases-3BB79D?style=flat-square&labelColor=080B0A)
+![Readiness](https://img.shields.io/badge/Readiness-90%2F100-FFD18A?style=flat-square&labelColor=080B0A)
+
+</div>
+
+> [!IMPORTANT]
+> These figures represent reported development verification snapshots. They are not live CI metrics, an independent security certification, or a guarantee of production reliability. Consult the latest engineering reports and CI results before releasing the application.
+
+---
+
+## 03 / Project Identity
+
+| Property | Specification |
+|:--|:--|
+| Product | MyCoinwise |
+| Product Category | Personal Financial Operating System |
+| Version | `1.0.4` |
+| Documentation Edition | January 2027 |
+| Author | Sarthak Sidalingayya Mathapati |
+| Repository | [skens-git-code/9-MyCoinwise](https://github.com/skens-git-code/9-MyCoinwise) |
+| Primary Branch | `main` |
+| Architecture | Full-stack modular monorepo |
+| Frontend | React 19 + Vite 8 |
+| Backend | Node.js + Express 5 |
+| Database | MongoDB + Mongoose |
+| Accounting | Currency-aware integer minor units for core ledger operations |
+| Analytics | Deterministic statistical and heuristic models |
+| Deployment | Vercel + Render + MongoDB Atlas |
+| Runtime Target | Node.js 22+ |
+| Application Type | SPA + PWA |
+| Themes | Light, True AMOLED, System |
+| License | ISC |
+| Release Status | Controlled staging; production gates remain |
+
+---
+
+<a id="features"></a>
+
+## 04 / Financial Workspace
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 01 — Financial Command Center
+
+- Consolidated financial dashboard
+- Income and expense summaries
+- Account balance visualization
+- Financial performance indicators
+- Monthly comparisons
+- Recent transaction activity
+- Category-level spending intelligence
+- Savings progress
+- Financial alerts
+
+</td>
+<td width="50%" valign="top">
+
+### 02 — Transaction Intelligence
+
+- Income and expense management
+- Multi-account transactions
+- Internal account transfers
+- Partial and full refunds
+- Linked transaction reversals
+- Recurring transactions
+- Transaction splits
+- Merchant and reference tracking
+- Statement ingestion
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 03 — Budget Intelligence
+
+- Monthly and weekly budgets
+- Custom budgeting periods
+- Category envelopes
+- Rollover calculations
+- Spending thresholds
+- Budget utilization
+- Budget templates
+- Overspending alerts
+
+</td>
+<td valign="top">
+
+### 04 — Savings & Goals
+
+- Personalized savings targets
+- Emergency funds
+- Goal deadlines
+- Priority management
+- Contribution tracking
+- Auto-save configuration
+- Goal completion forecasts
+- Progress visualization
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 05 — Wealth Intelligence
+
+- Asset and liability tracking
+- Net-worth calculations
+- Portfolio allocation
+- Asset depreciation
+- Historical snapshots
+- Investment monitoring
+- Wealth analytics
+- Allocation insights
+
+</td>
+<td valign="top">
+
+### 06 — Cashflow Radar
+
+- Predictive cashflow modeling
+- Up to 90-day projections
+- Future payment awareness
+- Financial runway analysis
+- Deficit detection
+- Surplus identification
+- Recurring expense analysis
+- Contextual recommendations
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 07 — Tax Intelligence
+
+- Indian tax estimation
+- US federal tax estimation
+- Tax profile management
+- Capital gains calculations
+- Deduction management
+- Tax payments
+- Tax documents
+- Financial reports
+
+</td>
+<td valign="top">
+
+### 08 — Financial Utilities
+
+- EMI calculator
+- Compound interest calculator
+- Debt repayment simulations
+- Snowball and avalanche strategies
+- Bill splitting
+- Currency conversion
+- Calculation history
+- Financial calendar
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 09 — Signature Receipts
+
+- Premium transaction receipt interface
+- High-resolution PNG export
+- Signature-style PDF export
+- Clipboard image copying
+- Reference number copying
+- Native sharing where supported
+- Print-friendly workflow
+- Currency-aware formatting
+
+</td>
+<td valign="top">
+
+### 10 — Digital Workspace
+
+- Responsive desktop navigation
+- Mobile bottom navigation
+- Notification center
+- Global command palette
+- Account switching
+- Multi-language support
+- PWA installation
+- Light and AMOLED themes
+
+</td>
+</tr>
+</table>
+
+---
+
+## 05 / Technology Ecosystem
+
+<div align="center">
+
+### Presentation Layer
+
+<img src="https://skillicons.dev/icons?i=react,vite,js,html,css,sass&theme=dark" alt="Frontend Technology Stack" />
+
+### Application & Data Layer
+
+<img src="https://skillicons.dev/icons?i=nodejs,express,mongodb,npm&theme=dark" alt="Backend Technology Stack" />
+
+### Engineering & Infrastructure
+
+<img src="https://skillicons.dev/icons?i=github,githubactions,git,vercel,vscode,postman&theme=dark" alt="Engineering Tools" />
+
+</div>
+
+### Frontend Stack
+
+| Technology | Responsibility |
+|:--|:--|
+| React 19 | Component-driven presentation |
+| Vite 8 | Development and production bundling |
+| JavaScript ES Modules | Application logic |
+| React Router | Client-side routing |
+| SCSS | Modular design system |
+| Framer Motion | Motion and interaction |
+| Recharts | Financial visualization |
+| Axios | HTTP communication |
+| TanStack Query | Server-state infrastructure |
+| i18next | Internationalization |
+| jsPDF | PDF document generation |
+| Canvas API | Signature receipt rendering |
+| Vitest | Automated frontend testing |
+| Testing Library | Component behavior verification |
+| Playwright | Browser automation |
+
+### Backend Stack
+
+| Technology | Responsibility |
+|:--|:--|
+| Node.js | Server runtime |
+| Express 5 | REST API |
+| MongoDB | Persistent financial data |
+| Mongoose | Data modeling |
+| JWT | Authentication |
+| bcrypt | Password hashing |
+| Helmet | Security headers |
+| express-rate-limit | Request abuse protection |
+| express-validator | Input validation |
+| express-mongo-sanitize | NoSQL injection defense |
+| Winston | Structured application logging |
+| Morgan | HTTP request logging |
+| Sentry | Error observability |
+| Nodemailer | Transactional email |
+| ExcelJS | Spreadsheet ingestion and exports |
+| envalid | Environment validation |
+
+### Infrastructure
+
+| Service | Responsibility |
+|:--|:--|
+| Vercel | Frontend hosting |
+| Render | Backend hosting |
+| MongoDB Atlas | Managed database |
+| GitHub | Version control |
+| GitHub Actions | Continuous integration |
+| Sentry | Error monitoring |
+| SMTP Provider | Email delivery |
+| Exchange Rate API | Currency rate retrieval |
+| Advisory API | Optional connected financial insights |
+
+---
+
+<a id="architecture"></a>
+
+## 06 / System Architecture
+
+MyCoinwise follows a layered client-server architecture with independently deployable frontend and backend services.
+
+```mermaid
+flowchart TB
+
+    U["USER<br/>Desktop · Mobile · PWA"]
+
+    subgraph UI["01 · PRESENTATION LAYER"]
+        R["React 19 / Vite"]
+        DS["Design System<br/>Light / AMOLED"]
+        NAV["Responsive Navigation"]
+        REC["Receipt Rendering"]
+        ANA["Analytics Workspace"]
+    end
+
+    subgraph STATE["02 · APPLICATION STATE"]
+        CTX["Application Context"]
+        CACHE["User-Scoped Cache"]
+        API["Central API Client"]
+        SYNC["State Synchronization"]
+    end
+
+    subgraph SERVER["03 · API & SECURITY"]
+        EX["Express 5 REST API"]
+        AUTH["Authentication"]
+        OWN["Ownership Authorization"]
+        VALID["Validation & Sanitization"]
+        RATE["Rate Limiting"]
+    end
+
+    subgraph DOMAIN["04 · FINANCIAL DOMAIN"]
+        LEDGER["Transaction Ledger"]
+        MONEY["Minor-Unit Accounting"]
+        TRANSFER["Transfers / Refunds / Reversals"]
+        IMPORT["Statement Ingestion"]
+        IDEM["Idempotency"]
+        RECON["Balance Reconciliation"]
+        FX["Currency & FX"]
+        TAX["Tax Engine"]
+    end
+
+    subgraph DATA["05 · PERSISTENCE"]
+        DB[("MongoDB Replica Set")]
+        INDEX["Indexes"]
+        MIG["Migrations"]
+        BACKUP["Backup / Restore"]
+    end
+
+    subgraph EXT["06 · INTEGRATIONS"]
+        EMAIL["SMTP"]
+        ADVISORY["Advisory API"]
+        OBS["Observability"]
+        MARKET["Market Data"]
+    end
+
+    U --> R
+    R --> DS
+    R --> NAV
+    R --> REC
+    R --> ANA
+
+    R --> CTX
+    CTX --> CACHE
+    CTX --> SYNC
+    CTX --> API
+
+    API --> EX
+    EX --> AUTH
+    AUTH --> OWN
+    OWN --> VALID
+    VALID --> RATE
+
+    RATE --> LEDGER
+    LEDGER --> MONEY
+    LEDGER --> TRANSFER
+    LEDGER --> IMPORT
+    LEDGER --> IDEM
+    LEDGER --> RECON
+    LEDGER --> FX
+    LEDGER --> TAX
+
+    DOMAIN --> DB
+    DB --> INDEX
+    DB --> MIG
+    DB --> BACKUP
+
+    EX --> EMAIL
+    EX --> ADVISORY
+    EX --> OBS
+    EX --> MARKET
+
+    classDef ui fill:#D9FF85,color:#080B0A,stroke:#3BB79D
+    classDef state fill:#A99AF5,color:#080B0A,stroke:#A99AF5
+    classDef domain fill:#183B32,color:#FFFFFF,stroke:#3BB79D
+    classDef data fill:#FFD18A,color:#080B0A,stroke:#FFD18A
+    classDef secure fill:#141A16,color:#FFFFFF,stroke:#3BB79D
+
+    class R,DS,NAV,REC,ANA ui
+    class CTX,CACHE,API,SYNC state
+    class LEDGER,MONEY,TRANSFER,IMPORT,IDEM,RECON,FX,TAX domain
+    class DB,INDEX,MIG,BACKUP data
+    class EX,AUTH,OWN,VALID,RATE secure
 ```
 
 ### Architectural Principles
 
-1. **Separation of Concerns** — The backend exposes a stateless REST API; the frontend is an independent SPA consuming it via Axios + TanStack React Query.
-2. **Defensive Security** — JWT authentication, session revocation via `session_version`, per-endpoint rate limiting, NoSQL sanitization, Helmet headers, CORS allowlist, Sentry credential redaction.
-3. **Graceful Degradation** — Advisory and predictive analytics features degrade gracefully; unconfigured external APIs yield deterministic local heuristic fallbacks rather than application crashes.
-4. **Observability** — Winston structured logging, audit log file (`backend/audit.log`), Sentry error tracking (server + client), Morgan HTTP logging with request IDs.
-5. **Resilience** — MongoDB connection with exponential backoff, bounded retry, graceful shutdown on SIGTERM/SIGINT, currency/number validation, epsilon float comparisons, cursor pagination for large datasets.
+| Principle | Implementation |
+|:--|:--|
+| Separation of concerns | Independent presentation, API, domain and persistence layers |
+| Financial consistency | Transactional writes and balance reconciliation |
+| Defensive security | Authentication, authorization, validation and scoped access |
+| Deterministic processing | Stable financial calculations and transaction identities |
+| Failure isolation | Error boundaries, bounded retries and fallback states |
+| Observability | Request correlation, structured logs and error monitoring |
+| Responsive execution | Device-aware layouts and interaction optimization |
+| Maintainability | Reusable components, modular services and automated tests |
 
 ---
 
-## 🗂️ **Project Identity & Metadata**
-
-| Field | Value |
-|-------|-------|
-| **Project Name** | MyCoinwise |
-| **Full Name** | MyCoinwise – Smart Personal Finance & Budgeting Tracker |
-| **Version** | 1.0.4 |
-| **Author** | Sarthak Mathapati |
-| **License** | ISC |
-| **Repository** | `https://github.com/skens-git-code/9-MyCoinwise.git` |
-| **Branch** | `main` (latest commit `6194027`) |
-| **Platform** | macOS (darwin), Node.js ≥ 22, npm ≥ 10 |
-| **Backend Runtime** | Express 5 + Mongoose 8 on Node.js |
-| **Frontend Runtime** | React 19 + Vite 8 |
-| **Database** | MongoDB |
-| **Analytics Engine** | Custom Statistical & Heuristic Models |
-| **Deployment Targets** | Render (backend API), Vercel (frontend SPA/PWA) |
-| **Locale Support** | English (en), Hindi (hi), Marathi (mr), Haryanvi (bgc), Kannada (kn) |
-| **Supported Currencies** | USD, INR, EUR, GBP, JPY, CAD, AUD, SGD, AED, CHF, CNY, MXN, BRL, KRW, THB |
-
-The root `package.json` declares:
-
-```json
-{
-  "scripts": {
-    "start": "node start.js",
-    "dev": "node start.js",
-    "build": "npm --prefix frontend run build",
-    "test": "node backend/scripts/run-tests.js && npm --prefix frontend test",
-    "install:all": "npm --prefix backend install && npm --prefix frontend install",
-    "db:reset": "node backend/scripts/reset-db.js"
-  }
-}
-```
-
-`start.js` is a **single-command launcher** that boots the backend, spins up the Vite dev server, waits for readiness on both, and opens the browser.
-
----
-
-## ✨ **Feature Showcase**
-
-### 💰 **Personal Finance Excellence**
-
-| Feature | Description | Complexity |
-|:--------|:------------|:-----------|
-| **Multi-Account Tracking** | Bank, wallet, credit card, investment, cash, other | Intermediate |
-| **Transaction Management** | Income/expense, splits, recurring, bank CSV import | Advanced |
-| **Budget Envelopes** | Monthly/weekly/custom, rollover, warning thresholds | Advanced |
-| **Savings Goals** | Auto-save, priority, deadline, completion gating | Intermediate |
-| **Subscription Tracking** | Cycle detection, next billing date, trial tracking | Intermediate |
-| **Calendar Events** | Bills, income, reminders, payments, meetings | Intermediate |
-| **Net-Worth Tracking** | Wealth items with depreciation, live prices, monthly snapshots | Advanced |
-| **Currency Conversion** | 14 currencies, 4-layer FX fallback | Intermediate |
-| **Statement Import** | CSV parsing, classification, dedup fingerprints | Advanced |
-
-### ⚡ **Algorithmic Analytics & Predictive Intelligence**
-
-| Feature | Technology | Innovation |
-|:--------|:-----------|:-----------|
-| **Financial Advisory Console** | Contextual Telemetry Engine | Interactive advisory console synthesized with real-time transaction & goal state |
-| **Predictive Cashflow Insights** | Cashflow Runway Heuristics | 90-day trajectory modeling, variance alerts, and danger-day detection |
-| **Wealth & Portfolio Telemetry** | Multi-Asset Valuation Models | Net worth aggregation, risk distribution, and portfolio rebalancing telemetry |
-| **Spending Forecast** | Client-side statistics | Weighted average + linear trend |
-| **Anomaly Detection** | Per-category sigma | Outlier transaction flagging |
-| **Goal Time Prediction** | Savings rate analysis | Predicted completion dates |
-| **Alert Generation** | Rule-based + severity | Dashboard notification priorities |
-
-### 🔐 **Security & Privacy**
-
-| Feature | Implementation | Status |
-|:--------|:---------------|:-------|
-| **JWT Authentication** | HS256, `jti` + `session_version` | ✅ Production |
-| **Session Revocation** | Server-side deactivation + version bump | ✅ Production |
-| **Brute-Force Protection** | 5 failures → 30-min lockout | ✅ Production |
-| **NoSQL Injection** | `express-mongo-sanitize` + Express 5 query fix | ✅ Production |
-| **Rate Limiting** | Per-endpoint, per-IP, per-user | ✅ Production |
-| **CORS Allowlist** | Env-driven from `FRONTEND_URL`, `CLIENT_URL`, `ALLOWED_ORIGINS` | ✅ Production |
-| **Helmet Headers** | X-Content-Type-Options, X-Frame-Options, etc. | ✅ Production |
-| **Sentry Credential Redaction** | `beforeSend` recursive scrub | ✅ Production |
-| **Tax Document Encryption** | AES-256-GCM at rest | ✅ Production |
-| **Audit Logging** | Every sensitive access logged | ✅ Production |
-| **Password Policy** | 8+ chars, lower+upper+digit+special | ✅ Production |
-| **Token Sanitization** | SHA-256 hashed reset/verify tokens | ✅ Production |
-
-### 📊 **Analytics & Reporting**
-
-| Feature | Description | Export Formats |
-|:--------|:------------|:---------------|
-| **Dashboard Analytics** | Income/expense deltas, category pie chart, net-worth trend | — |
-| **Spending Analytics** | Category trends, monthly comparison | — |
-| **Cashflow Forecast** | Deterministic future-month trajectory modeling | — |
-| **Tax Reports** | Income, deductions, capital gains, payments | JSON, CSV |
-| **Transaction Export** | Full transaction history | XLSX |
-| **Full Backup** | Every user data collection | JSON (v5) |
-| **PDF Statements** | Executive A4, SHA-256 audit hash | PDF |
-
-### 🌍 **Internationalization**
-
-```
-┌───────────────────────────────────────────────────────┐
-│                 LANGUAGE SUPPORT MATRIX               │
-├───────────────┬───────────────────────┬───────────────┤
-│ Language      │ Code                  │ Coverage      │
-├───────────────┼───────────────────────┼───────────────┤
-│ English       │ en                    │ ✅ 100%       │
-├───────────────┼───────────────────────┼───────────────┤
-│ Hindi         │ hi                    │ ✅ 100%       │
-├───────────────┼───────────────────────┼───────────────┤
-│ Marathi       │ mr                    │ ✅ 100%       │
-├───────────────┼───────────────────────┼───────────────┤
-│ Haryanvi      │ bgc                   │ ✅ 100%       │
-├───────────────┼───────────────────────┼───────────────┤
-│ Kannada       │ kn                    │ ✅ 100%       │
-└───────────────┴───────────────────────┴───────────────┘
-```
-
-### 📱 **Responsive Architecture**
-
-| Breakpoint | Device Range | Layout Strategy | Optimizations |
-|:-----------|:------------|:----------------|:--------------|
-| **Ultra-Small** | ≤ 480px | Single column, bottom nav | Touch targets ≥44px, reduced animations |
-| **Mobile** | 481px – 768px | 2 columns, drawer navigation | GPU-friendly shadows |
-| **Tablet** | 769px – 1024px | 2 columns, compact nav | Charts reflow |
-| **Desktop** | ≥ 1025px | Multi-column, inline nav | Full 3D effects, command palette |
-
----
-
-## 🧠 **Backend Deep-Dive**
-
-### 7.1 — Entry Point & Boot Sequence (`backend/server.js`)
-
-`server.js` is the Express application entry point. Its boot sequence is deliberately ordered to fail fast on misconfiguration:
-
-1. **Validated environment first** — `config/env.js` is imported before anything else. It loads `.env` from an absolute path (relative to `backend/`) and runs `envalid`'s `cleanEnv()`, guaranteeing every variable is parsed, coerced, defaulted, and validated before any other module reads `process.env`. It exports `config`, `trustProxy`, and `isProduction`.
-
-2. **Sentry initialization** — If `SENTRY_DSN` is configured, `@sentry/node` is initialized with the environment, a 20% trace sample rate, and a `beforeSend` callback that recursively redacts credential-bearing keys (`password`, `currentPassword`, `newPassword`, `token`, `authorization`, `cookie`) from events and headers before they leave the process.
-
-3. **Express app creation** with `trust proxy` set from config (defaults to `false`; safe behind exactly one reverse proxy).
-
-4. **Middleware stack** (registered in order):
-   - **Request ID middleware** (first): reads `x-request-id` (sanitized: array→first element, trimmed, regex-filtered, max 64 chars) or generates a UUID via `crypto.randomUUID`. Sets `req.id` and `X-Request-ID` response header so every response carries a correlation ID.
-   - **Morgan HTTP logging** with a custom `:id` token, skipping high-frequency health probes in production.
-   - **Helmet** security headers.
-   - **CORS** with allowlist from `FRONTEND_URL`, `CLIENT_URL`, and `ALLOWED_ORIGINS`.
-   - **express-rate-limit** global limiter.
-   - **compression** (gzip).
-   - **sanitizeRequest** — strips MongoDB operators (`$`-prefixed, dotted keys) from `req.body`, `req.params`, and `req.query`. For Express 5, `req.query` is redefined as an own writable property because `express-mongo-sanitize` mutates in place and the Express 5 getter would discard mutations.
-   - **json + urlencoded body parsers** with a 100 KB limit.
-   - **Cookie parser** (for token-from-cookie auth).
-
-5. **Route mounting** — All routers are mounted under `/api`:
-   - `/api/auth`, `/api/users`, `/api/transactions`, `/api/accounts`, `/api/budgets`, `/api/goals`, `/api/wealth`, `/api/cashflow`, `/api/events`, `/api/subscriptions`, `/api/calculations`, `/api/currency`, `/api/security`, `/api/tax`, `/api/export`, `/api/ai`, `/api/telemetry`
-
-   Auth is applied selectively: `currency` and `telemetry` routes are intentionally public (first-party, tracker-safe design); everything else requires JWT.
-
-6. **404 handler** and **centralized error handler** (returns JSON `{ error }` with appropriate status; in production, stack traces are suppressed).
-
-7. **Database connection** — `connectToMongo()` is called with bounded exponential-backoff retries (up to 5 attempts). If MongoDB is unreachable, the process exits with code 1 (fail fast).
-
-8. **Migrations** — `runMigrations()` executes pending versioned migrations (schema version tracked in a `meta` collection).
-
-9. **HTTP server listen** — Binds to `PORT` (default 5001), with `EADDRINUSE` / `EACCES` handling and actionable error messages.
-
-10. **Graceful shutdown** — Handles `SIGTERM`, `SIGINT`, `unhandledRejection`, and `uncaughtException`. Closes the HTTP server (dropping idle keep-alive sockets via `closeAllConnections()` on Node ≥ 18), closes MongoDB, and exits within a 10-second force timeout.
-
-### 7.2 — Configuration & Environment Validation (`backend/config/env.js`)
-
-This module is the **single source of truth** for backend configuration. It uses `envalid`'s `cleanEnv()` with a full schema:
-
-| Variable | Type | Default | Description |
-|----------|------|---------|-------------|
-| `NODE_ENV` | str (choices) | `development` | `development` \| `test` \| `production` |
-| `PORT` | port | `5001` | HTTP listen port |
-| `MONGO_URI` | str | *required* | MongoDB connection string |
-| `MONGO_MIN_POOL_SIZE` | num | `2` | Warm MongoDB connections per API process |
-| `MONGO_MAX_POOL_SIZE` | num | `20` | Maximum MongoDB connections per API process |
-| `JWT_SECRET` | str | *required* | JWT signing secret |
-| `GEMINI_API_KEY` | str | `''` | Advisory gateway API key (optional; offline heuristic fallbacks active if blank) |
-| `GEMINI_MODEL` | str | `gemini-2.5-flash` | Advisory runtime model identifier |
-| `SENTRY_DSN` | str | `''` | Sentry DSN (blank disables error reporting) |
-| `SMTP_HOST/PORT/SECURE/USER/PASS` | various | `''` / `587` / `false` | SMTP for outbound email |
-| `EMAIL_FROM` | str | `MyCoinwise <noreply@mycoinwise.app>` | Outbound sender |
-| `RESET_TOKEN_EXPIRY_MINUTES` | num | `60` | Password-reset token lifetime |
-| `FINNHUB_API_KEY` | str | `''` | Finnhub market data key |
-| `FRONTEND_URL` | str | `http://localhost:5173` | Primary frontend origin (CORS) |
-| `CLIENT_URL` / `ALLOWED_ORIGINS` | str | `''` | Additional CORS origins |
-| `FEATURE_TAX_MODULE` | bool | `true` | Tax Center feature flag |
-| `TAX_FIELD_ENCRYPTION_KEY` | str | `''` | 32-byte key for tax document encryption at rest |
-| `TAX_ADMIN_TOKEN` | str | `''` | Token for protected tax rule seed endpoint |
-| `MAX_EXPORT_ROWS` | num | `50_000` | Cap on export rows |
-| `MAX_BACKUP_DOCS` | num | `100_000` | Max docs per collection in backup |
-| `ENABLE_DIAGNOSTIC_ECHO` | bool | `false` | `/api/__diagnostic` echo route (test tooling) |
-| `TRUST_PROXY` | str | `false` | Express trust proxy value |
-
-`TRUST_PROXY` is parsed by `parseTrustProxy()` into a hop count, boolean, or named subnet. It auto-detects Render (`RENDER=true`) and Vercel (`VERCEL=1`).
-
-### 7.3 — Database Layer (`backend/db.js`)
-
-Uses Mongoose with `strictQuery: true` for MongoDB 8.2 driver compatibility. `connectToMongo()` connects with:
-- `serverSelectionTimeoutMS: 8000`
-- `heartbeatFrequencyMS: 10000`
-- `maxPoolSize: MONGO_MAX_POOL_SIZE` (default `20`), `minPoolSize: MONGO_MIN_POOL_SIZE` (default `2`)
-- `retryWrites: true`, `w: 'majority'`
-
-It retries with exponential backoff (capped at 8 seconds) up to 5 attempts. Connection-state listeners (`disconnected`, `reconnected`, `error`) log via the shared Winston logger. Exports `mongoose` and `connectToMongo`.
-
-### 7.4 — Middleware Stack
-
-#### `middleware/auth.js` — JWT Authentication
-
-Validates Bearer tokens from `Authorization: Bearer <token>` header or `token` cookie. Verifies with `jsonwebtoken` using HS256 only (algorithm whitelist). Loads the user and session via a single `$lookup` aggregation when the token has a `jti` claim. Checks:
-
-- Session is active (`is_active: true`)
-- `session_version` in token ≤ user's `session_version` (bumping `session_version` on password change/logout revokes all tokens)
-- Repairs missing `household_id` on root accounts (fire-and-forget)
-
-Attaches `req.userId` (string) and `req.user` (spread of token claims **first**, then server-derived `id`, `household_id`, `session_id` so server values always win — a critical security fix preventing claim shadowing).
-
-#### `middleware/admin.js` — Tax Admin Gate
-
-Compares `x-admin-token` header against `TAX_ADMIN_TOKEN`. Returns 503 if unconfigured, 403 on mismatch.
-
-#### `middleware/ownership.js` — Ownership Authorization
-
-Factory `checkOwnership(idParamName, options)` that verifies a target resource belongs to the authenticated user:
-
-- With `options.model`: queries the model by `_id` + `ownerField` (default `user_id`) = requester ID; 404 if not found.
-- With `options.household`: verifies the target user's `household_id` matches the requester's household (household-root access control).
-- Default: direct `String(targetId) === String(requesterId)` comparison; 403 on mismatch.
-
-Uses `isValidObjectId` from `schemaStandardizer` (strict 24-hex regex, rejects IDs starting with `!`, `@`, etc.).
-
-#### `middleware/sanitizeRequest.js` — NoSQL Injection Sanitization
-
-Uses `express-mongo-sanitize` on `req.body` and `req.params`, and redefines `req.query` as a sanitized copy (Express 5 getter fix). Exports `sanitizeRequest`, `sanitizeQuery` (testable standalone), and `HttpError` (status-carrying error class).
-
-### 7.5 — Route Inventory
-
-All routes are mounted under `/api`. Below is the complete inventory:
-
-#### `/api/auth` (`routes/auth.js`)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/register` | Create account + issue JWT. Tighter rate limiter. |
-| POST | `/login` | Authenticate + issue JWT with `jti` + `session_version`. Records `LoginLog`. |
-| GET | `/me` | Current user + synced balance. |
-| POST | `/logout` | Invalidate current session (bump `session_version`, deactivate Session). |
-| POST | `/change-password` | Change password + invalidate all other sessions. |
-| GET | `/login-logs` | Paginated login history. |
-| POST | `/forgot-password` | Generate reset token (SHA-256 hash stored), send email. |
-| POST | `/reset-password` | Reset password using valid token; prevent reuse; bump `session_version`. |
-
-#### `/api/users` (`routes/users.js`)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/` | List household users. |
-| GET | `/me` | Current user. |
-| GET | `/:id` | Single user (ownership guard). |
-| POST | `/` | Create household user (rate-limited, temp password). |
-| PATCH/PUT | `/:id/settings` | Settings update. |
-| GET/PUT | `/:id/notifications` | Notification preferences. |
-| GET/PUT | `/:id/advanced-preferences` | Advanced preferences. |
-| POST | `/:id/reset` | Reset financial data. |
-| DELETE | `/:id` | Delete user + all data. |
-| POST | `/:id/switch` | Switch to linked household profile. |
-| POST | `/:userId/import` | Restore JSON backup (versions 1–5). |
-
-Backup restore requires MongoDB transactions (a replica set or sharded cluster).
-On a standalone MongoDB server, restore returns HTTP 503 without replacing data.
-The dashboard loads up to 10,000 transaction records and warns when more exist;
-accounts above that limit need server-side pagination and aggregation for complete
-on-screen totals.
-
-#### `/api/transactions` (`routes/transactions.js`)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/statement/preview` | Parse + classify bank CSV (comma or semicolon, 5 MB, 1000 rows). |
-| POST | `/statement/import` | Import selected rows with `import_fingerprint` dedup. |
-| GET | `/:userId` | List with **cursor pagination** (base64 `{date, _id}`). |
-| POST | `/process-recurring` | Force-process recurring. |
-| POST | `/` | Create transaction. |
-| PUT | `/:id` | Update. |
-| DELETE | `/:id` | Hard delete. |
-| POST | `/bulk-delete` | Hard delete many. |
-
-Fixes: epsilon-based decimal validation, atomic upsert keyed on `recurrence_instance_key` (race-safe), parallel balance sync with ObjectId validation, defensive `audit_logs` initialization, `String()`-based ownership comparisons, Cache-Control on responses.
-
-#### `/api/accounts` (`routes/accounts.js`)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/:userId` | List accounts. |
-| POST | `/` | Create (unique case-insensitive name per user). |
-| PUT | `/:id` | Update (currency change blocked if linked transactions exist). |
-| DELETE | `/:id` | Delete only when no linked transactions. |
-
-Allowed types: `bank`, `wallet`, `credit_card`, `investment`, `cash`, `other`. Icons: `Wallet`, `CreditCard`, `Landmark`, `Coins`. Max balance ±999,999,999.99.
-
-#### `/api/budgets` (`routes/budgets.js`)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/:userId` | List with progress + rollover (single transaction load, avoids N+1). |
-| POST | `/` | Create (overlap check inside try/catch). |
-| PUT | `/:id` | Update (recomputes rollover against fresh data). |
-| DELETE | `/:id` | Delete. |
-
-Budget types: `monthly`, `weekly`, `custom`. Warning thresholds 1–10 values between 1–500. Rollover only when enabled. Templates: `student`, `family`, `travel`, `freelancer`.
-
-#### `/api/goals` (`routes/goals.js`)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/:userId` | List goals. |
-| GET | `/single/:id` | Single goal. |
-| POST | `/` | Create goal. |
-| PUT | `/:id` | Update (completion gated on saved ≥ target). |
-| DELETE | `/:id` | Delete. |
-
-Categories: emergency_fund, savings, vacation, gadget, investment, vehicle, home, education, debt, purchase, other. Intervals: daily, weekly, monthly. Priorities: low, medium, high, critical.
-
-#### `/api/wealth` (`routes/wealth.js`)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/items` | Hydrated wealth items (live prices + depreciation). |
-| POST | `/items` | Create item. |
-| PUT | `/items/:id` | Update item. |
-| DELETE | `/items/:id` | Delete item. |
-| GET | `/history` | Net-worth history (last 24 snapshots). |
-| POST | `/ai-insights` | Wealth advisory insights (rate-limited 20/15min, cached 5 min). |
-| GET | `/ai-status` | Advisory engine connectivity health check. |
-
-Asset classes: `liquid_asset`, `illiquid_asset`, `business_equity`, `retirement`, `liability`. API key sent via `x-goog-api-key` header (not query string) to avoid log leakage.
-
-#### `/api/cashflow` (`routes/cashflow.js`)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/ai-insights` | Predictive cashflow analysis (15s timeout, deterministic fallback at HTTP 200). |
-
-#### `/api/events` (`routes/events.js`)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/:userId` | List calendar events sorted by date. |
-| POST | `/` | Create event. |
-| PUT | `/:id` | Update event. |
-| DELETE | `/:id` | Delete event. |
-
-Types: `bill`, `income`, `expense`, `reminder`, `payment`, `meeting`, `other`, `general`.
-
-#### `/api/subscriptions` (`routes/subscriptions.js`)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/:userId` | List subscriptions with filters. |
-| GET | `/single/:id` | Single subscription. |
-| POST | `/` | Create (duplicate-name check, URL protocol http/https only). |
-| PUT | `/:id` | Update. |
-| DELETE | `/:id` | Delete. |
-
-Cycles: daily, weekly, monthly, quarterly, yearly. Payment methods: `card`, `bank_transfer`, `wallet`, `upi`, `other`.
-
-#### `/api/calculations` (`routes/calculations.js`)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/:userId` | List recent calculations (newest first, capped). |
-| POST | `/` | Save/update (upsert on `user_id` + `client_id`). |
-| DELETE | `/:userId` | Clear all calculations. |
-| DELETE | `/:userId/:clientId` | Delete single calculation. |
-
-#### `/api/currency` (`routes/currency.js`) — **public**
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/rates?base=USD` | Exchange rates. Cache → upstream → stale → static fallback. Never throws for supported bases. |
-
-#### `/api/security` (`routes/security.js`)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/change-password` | Full policy (8+, lower+upper+digit+special), revoke all sessions. |
-| POST | `/change-email` | Case-insensitive uniqueness check, revoke all sessions. |
-| GET | `/sessions` | List active sessions (flags current via `jti`). |
-| DELETE | `/sessions/:sessionId` | Revoke specific session. |
-| DELETE | `/sessions` | Revoke all except current. |
-
-Rate-limited (20/15min general, 5/15min sensitive). Cache-Control: no-store.
-
-#### `/api/tax` (`routes/tax.js`) — gated by `FEATURE_TAX_MODULE`
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET/POST | `/profiles` | Tax profile CRUD. |
-| PUT/DELETE | `/profiles/:id` | Update/delete profile. |
-| POST | `/estimate` | Annual tax estimate. |
-| POST | `/estimate/compare` | India new vs old regime. |
-| POST | `/estimate/capital-gains` | Capital gains estimate. |
-| GET/POST | `/tag` | Tax tags. |
-| DELETE | `/tag/:id` | Remove tag. |
-| GET/POST | `/payments` | Tax payments. |
-| DELETE | `/payments/:id` | Delete payment. |
-| GET/POST | `/documents` | Tax documents. |
-| DELETE | `/documents/:id` | Delete document. |
-| GET | `/report/:profileId?format=` | Tax report (json/csv/pdf). |
-| POST | `/admin/seed-rules` | Seed tax rules (admin, idempotent). |
-
-Jurisdictions: `IN`, `US`. Optimistic concurrency via `_version`. Tax document `file_url` encrypted at rest (AES-256-GCM). Per-user rate limiters. Audit logs every data access.
-
-#### `/api/export` (`routes/export.js`)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/:userId` | Excel export (capped at `MAX_EXPORT_ROWS`, overflow reported in Summary sheet). |
-| GET | `/backup/:userId` | Full JSON backup (version 5). Filenames use local date. |
-
-#### `/api/ai` (`routes/ai.js`) — Advisory Gateway
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/chat` | Contextual financial advisory chat with user transaction & goal context. Rate-limited 20/15min. History capped 20 turns. 20s timeout. Deterministic fallback if external gateway is unconfigured. | 🔐 | 20 / 15m | ❌ |
-
-#### `/api/telemetry` (`routes/telemetry.js`) — **public**
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/sentry-tunnel` | Forward browser Sentry envelopes to project ingest. Anti-relay DSN check. Body ≤100KB. Disabled (503) without `SENTRY_DSN`. |
-
-### 7.6 — Data Models (Complete Inventory)
-
-All models use the `standardizeSchema` plugin which:
-
-1. Strips non-hex client-supplied `_id` in a pre-validate hook (replaces with fresh ObjectId).
-2. Adds a virtual `id` getter returning the 24-character hex string.
-3. Standardizes `toJSON`/`toObject` transforms: exposes `id`, strips `__v`, `password`, `reset_password_token`, `email_verify_token`.
-
-| Model | Collection | Key Fields | Indexes |
-|-------|-----------|-----------|---------|
-| **User** | `users` | username, last_name, profession, household_id (self-ref), email (unique), password (select:false), phone, date_of_birth, balance, monthly_goal, currency, theme (light/amoled/auto), language (en/hi/mr/bgc/kn), is_email_verified, account_locked, locked_until, failed_login_count, session_version, last_login, last_login_ip, reset tokens, fcm_token, push_notifications, email_notifications | email (unique), household_id, username, email_verify_token (sparse), reset_password_token (sparse) |
-| **Transaction** | `transactions` | user_id, type (income/expense), category, amount, date, note, account_id, transaction_number, currency, payment_method, location, tags, merchant, import_fingerprint, receipt_url, is_recurring, recurrence_interval, parent_transaction_id, recurrence_instance_key, is_deleted (legacy), audit_logs, splits | user_id+date, user_id+is_deleted, user_id+date+_id (cursor), user_id+type, user_id+category, user_id+account_id+is_deleted, user_id+import_fingerprint (sparse), tags, user_id+recurrence_instance_key (partial unique) |
-| **Account** | `accounts` | user_id, name, type, currency, initial_balance, current_balance, is_active, color, icon | user_id+name (unique CI collation), user_id+is_active+created_at |
-| **Budget** | `budgets` | user_id, name, type, period_start, period_end, total_limit, total_spent, rollover_enabled, rollover_amount, warning_thresholds, template, is_active, auto_renew, category_budgets | user_id+name+period_start (unique CI), user_id+period_start, user_id+is_active+period_start |
-| **Goal** | `goals` | user_id, name, target, saved, color, icon, deadline, priority, category, is_completed, completed_at, auto_save_enabled, auto_save_amount, auto_save_interval, is_archived | user_id, priority |
-| **Event** | `events` | user_id, title, date, type, amount, description, color | user_id+date |
-| **Subscription** | `subscriptions` | user_id, name, amount, cycle, color, icon, url, notes, payment_method, currency, start_date, next_billing_date, trial_ends, is_active, is_paused, cancelled_at | user_id+is_active, user_id+next_billing_date, next_billing_date, user_id+name (unique CI) |
-| **WealthItem** | `wealth_items` | user_id, name, asset_class, base_value, quantity, symbol, interest_rate, acquisition_date, current_value_override, sold_at, sale_price, sale_fees, note | user_id, user_id+asset_class |
-| **NetWorthHistory** | `net_worth_history` | user_id, snapshot_date, total_assets, total_liabilities, net_worth | user_id+snapshot_date (unique) |
-| **Calculation** | `calculations` | user_id, client_id, expression, result, numeric_result, angle_mode | user_id+created_at, user_id+client_id (unique) |
-| **LoginLog** | `login_logs` | user_id, email, status, reason, ip, is_suspicious, risk_score, user_agent, device, geo, failure_reason, mfa_used | TTL 90 days on created_at, user_id, email, ip, status |
-| **Session** | `sessions` | user_id, token_id (jti, unique, select:false), device, ip, user_agent, last_active, is_active | user_id+is_active+last_active, versionKey: false |
-| **TaxProfile** | `tax_profiles` | user_id, household_id (sparse), name, jurisdiction, fiscal_year, filing_status, tax_regime, dependents, currency, pre_tax_contributions[], itemized_deductions[], tax_credits[], capital_loss_carryforward, _version | user_id+fiscal_year, user_id+jurisdiction, household_id (sparse) |
-| **TaxRuleSet** | `tax_rule_sets` | rule_key (unique), jurisdiction, fiscal_year, regime, currency, brackets[], standard_deduction, surcharge_thresholds[], cess_rate, rebate, capital_gains, sales_tax_default, advance_tax_schedule[], metadata | jurisdiction+fiscal_year+regime (unique), rule_key (unique) |
-| **TaxTag** | `tax_tags` | transaction_id (unique), user_id, tax_profile_id, treatment, portion, tax_amount, note | transaction_id (unique), user_id, user_id+treatment |
-| **TaxPayment** | `tax_payments` | user_id, tax_profile_id, amount, currency, payment_date, payment_type, reference, notes | user_id, tax_profile_id, payment_date |
-| **TaxDocument** | `tax_documents` | user_id, tax_profile_id, document_type, label, file_url, file_size (max 10MB), mime_type, issue_date, amount, notes | user_id, tax_profile_id, user_id+created_at |
-
-### 7.7 — Service Layer
-
-#### `services/taxEngine.js`
-
-Pure, dependency-free tax calculation module (no DB/HTTP). Exports:
-
-- `calculateIncomeTax({grossIncome, ruleSet, profile})` — Progressive brackets with deductions, credits, rebate, surcharge, cess. US filers take the greater of standard vs itemized (mutually exclusive); other jurisdictions allow stacking.
-- `calculateCapitalGains({holdings, ruleSet})` — Short/long-term capital gains tax.
-- `calculateSalesTaxSummary({transactions, defaultRate})` — Sales tax grouped by category.
-- `calculateDeductions({taggedTransactions, profile})` — Sums tagged + profile deductions.
-- `calculateCredits({profile, grossIncome, ruleSet})` — Summarizes tax credits.
-- `estimateAnnualTax({profile, ruleSet, transactions, payments, taggedTransactions, holdings})` — Top-level orchestrator.
-- `roundMoney(value)` — Two-decimal rounding.
-
-#### `services/marketDataService.js`
-
-Live price fetch with in-memory LRU cache (max 500 symbols, 15-min TTL). Development mode uses `DEV_MOCK_PRICES` fixtures (Nifty 50, Reliance, HDFC, BTC, AAPL, ETH with small random variance). Production returns no prices (empty) rather than inventing values; Finnhub API block is commented out and can be enabled when a key is configured.
-
-#### `services/snapshotEngine.js`
-
-Net-worth snapshot capture. `takeSnapshot(userId)` hydrates wealth items with live prices and depreciation, buckets into assets vs liabilities, and upserts one `NetWorthHistory` record per user per month (pinned to month start). `runGlobalSnapshots()` runs for all active users via `Promise.allSettled` (CRON-friendly).
-
-Depreciation: `baseValue × (1 − rate)^yearsOwned` with default rate 0.15.
-
-#### `services/emailService.js`
-
-Nodemailer SMTP transport (lazy singleton). Dev mode (no SMTP config) logs emails to console instead of sending. Templates: `sendPasswordResetEmail` (1-hour expiry), `sendVerificationEmail` (24-hour expiry).
-
-#### `services/fxRates.js`
-
-Foreign-exchange rate service with 4-layer resolution: fresh in-memory cache (5-min TTL) → live upstream (`api.exchangerate-api.com/v4`) → stale cache → static fallback table (`FALLBACK_TO_INR`). Never throws for supported bases; source is labeled (`cache`/`live`/`stale`/`fallback`).
-
-Static fallback rates (INR per unit): USD 83.5, EUR 90.2, GBP 105.8, JPY 0.56, CAD 61.2, AUD 53.8, SGD 61.5, AED 22.7, CHF 95, CNY 11.5, MXN 4.9, BRL 16.4, KRW 0.063, THB 2.35.
-
-### 7.8 — Utilities
-
-#### `utils/logger.js`
-
-Winston-based dual logger:
-
-- `logger` — general app logging to console; level `info` in production, `debug` otherwise.
-- `auditLogger` — security/audit events as JSON lines appended to `backend/audit.log` (path resolved relative to module, not CWD).
-
-#### `utils/transactionIntegrity.js`
-
-- `dedupeTransactions(transactions, {excludeFuture})` — Filters soft-deleted, future-dated (with 24-hour timezone grace), and duplicate rows.
-- `isFutureTransaction(value, now)` — Returns true only when date is verifiably after end of grace period; missing/invalid dates return `false`.
-- `transactionIntegrityKey(transaction)` — Stable identity: import fingerprint → recurrence instance key → transaction number → created_at → composite manual key.
-
-#### `utils/schemaStandardizer.js`
-
-Mongoose plugin applied to every model. Provides `isValidObjectId` (strict 24-hex), `safeObjectId`, `standardizeSchema`.
-
-### 7.9 — Migrations (`backend/migrations/index.js`)
-
-Versioned migrations tracked in a `meta` collection (`schema_version` key). `LATEST_VERSION = 3`:
-
-- **v1** — Backfill `household_id` on legacy root accounts (aggregation pipeline `$set: {household_id: '$_id'}`).
-- **v2** — Repair balances zeroed by the missing-`date` projection bug (recomputes from `repair-balances.js`).
-- **v3** — Drop obsolete unique index on `username_1` to allow full name editing; sync indexes.
-
-Each block is idempotent. `runMigrations()` returns `{from, to, applied}`.
-
-### 7.10 — Backend Scripts
-
-| Script | Purpose |
-|--------|---------|
-| `reset-db.js` | Database reset |
-| `run-tests.js` | Backend test runner |
-| `seed-and-benchmark.js` | Seed data + benchmark |
-| `seed-tax-rules.js` | Seed India 2024 + US Federal 2024 tax rules |
-| `audit-e2e-reset-profile.js` | E2E audit profile reset |
-| `cleanup-duplicates-and-balances.js` | Dedupe + balance cleanup |
-| `measure-auth-*.js` / `measure-stage3-1.js` | Auth performance measurement |
-| `soak-auth.js` | Auth soak test |
-| `verify-all-pipelines.js` | Pipeline verification |
-| `verify-browser-screenshots.mjs` | Browser screenshot verification |
-
-### 7.11 — Backend Tests
-
-| Test | Coverage |
-|------|----------|
-| `auth-middleware.test.js` | JWT auth middleware |
-| `pagination.test.js` | Cursor pagination |
-| `request-sanitize.test.js` | NoSQL sanitization (standalone) |
-| `security-integration.test.js` | Security integration |
-| `taxEngine.test.js` | Tax engine calculations |
-| `transaction-timezone.test.js` | Transaction timezone handling |
-| `helpers/integrationHarness.js` | Test harness |
-
----
-
-## 🎨 **Frontend Deep-Dive**
-
-### 8.1 — Entry Point (`frontend/src/main.jsx`)
-
-Renders React 19 in `StrictMode` with:
-
-- `ErrorBoundary` wrapping the app
-- `QueryClientProvider` with TanStack React Query client
-- Lazy-loaded d3-tilt interactions (only on fine-pointer devices)
-- SCSS styles imported (`./styles/main.scss`)
-
-### 8.2 — Root (`frontend/src/App.jsx`)
-
-The main application shell. Uses `react-router-dom` v7 with:
-
-- **Lazy-loaded routes** for all pages (code splitting via `React.lazy` + `Suspense` with route-specific skeletons)
-- **Providers**: `I18nextProvider`, `AppStateContext` + `AppActionsContext` (split state/actions), `ToastProvider`, `MotionConfig` (reduced-motion = "user")
-- **Route structure**:
-  - Public: `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/terms`, `/privacy`, `/404`
-  - Protected (wrapped in `ProtectedRoute` + `AppLayout`): `/`, `/transactions`, `/analytics`, `/accounts`, `/budgets`, `/goals`, `/subscriptions`, `/cashflow`, `/wealth`, `/settings`, `/calendar`, `/tax`, `/calculator`, `/about`, `/reports`, and a catch-all `/*`
-
-### 8.3 — State Management (`frontend/src/contexts/AppContext.jsx`)
-
-Split context pattern to prevent unnecessary re-renders:
-
-- **`AppStateContext`** — Data slices (user, transactions, accounts, goals, budgets, subscriptions, events, theme, language, currency, alerts, insights, etc.). Components subscribing to data re-render when data changes.
-- **`AppActionsContext`** — Stable handler functions (`login`, `logout`, `fetchData`, `addTransaction`, `editTransaction`, `deleteTransaction`, `updateUser`, `switchUser`, `revertSession`, `toggleTheme`, `setLanguage`, `fmt`, `installPWA`, etc.). Components triggering actions do NOT re-render on data updates.
-- **`AppContext`** (deprecated) — Legacy combined context, retained only for backward compatibility with test fixtures.
-
-Custom hooks: `useAppState()`, `useAppActions()`, `useAppContext()` (with test-env fallback).
-
-### 8.4 — API Client (`frontend/src/services/api.js`)
-
-Central Axios client with:
-
-- `API_URL` resolved from `VITE_API_URL` env, or `http://localhost:5001/api` on localhost, or `https://nine-budgettracker.onrender.com/api` in production.
-- 50-second timeout (tolerates Render cold starts).
-- Request interceptor: attaches JWT to non-public routes; token sourced from `?token=` query param (auto-persists to localStorage and strips from URL), then `localStorage.mcw-token`, then `sessionStorage.mcw-token`.
-- Response interceptor: on 401, clears auth state and emits `mcw:auth-expired` event.
-- Typed methods for every backend route: auth, users, transactions, accounts, budgets, goals, wealth, cashflow, events, subscriptions, tax, export, advisory.
-- Exports `CURRENCIES` constant.
-
-### 8.5 — Page Inventory (~22 pages)
-
-All pages are lazy-loaded in `App.jsx` with `Suspense` skeletons:
-
-| Page | Purpose |
-|------|---------|
-| `Dashboard.jsx` | Hero balance card, income/expense stats with MoM deltas, recent transactions (grouped by day), daily spending vs income area chart, net worth over time chart, savings goal progress, category breakdown pie chart, transaction add/edit form |
-| `Transactions.jsx` | Transaction list, add/edit form, delete confirmation, statement import |
-| `Analytics.jsx` | Spending analytics and forecasts |
-| `Accounts.jsx` | Financial account management |
-| `Budgets.jsx` | Budget tracking with progress bars and rollover |
-| `Goals.jsx` | Savings goals with auto-save |
-| `Subscriptions.jsx` | Recurring subscription tracking |
-| `Cashflow.jsx` | Cashflow forecasting + predictive runway telemetry |
-| `Wealth.jsx` | Net worth tracker + portfolio telemetry console |
-| `SettingsPage.jsx` | Profile, theme, language, security, data export/backup |
-| `Calendar.jsx` | Calendar events (bills, income, reminders) |
-| `Tax.jsx` | Tax Center: profiles, estimates, deductions, capital gains, payments, documents, reports (CSV/PDF) |
-| `Calculator.jsx` | Calculator with history sync |
-| `Login.jsx` / `Register.jsx` | Authentication |
-| `ForgotPassword.jsx` / `ResetPassword.jsx` / `VerifyEmail.jsx` | Password reset / email verification |
-| `About.jsx` / `Terms.jsx` / `Privacy.jsx` | Static informational pages |
-| `Reports.jsx` | Reports |
-| `NotFound.jsx` | 404 page |
-
-### 8.6 — Component Inventory
-
-**Core layout/UI:**
-
-- `AppLayout.jsx` — Shell layout (sidebar, header, footer)
-- `TransactionForm.jsx` — Add/edit transaction form
-- `AIChat.jsx` — Interactive financial advisory console interface
-- `AlertsCenter.jsx` — Notification center
-- `AnimatedNumber.jsx` — Count-up animation for balance cards
-- `Breadcrumbs.jsx` — Navigation breadcrumbs
-- `CommandPalette.jsx` — Ctrl+K global search palette
-- `CookieBanner.jsx` — Cookie consent (gates Microsoft Clarity)
-- `CurrencyConverter.jsx` — Currency conversion tool
-- `ErrorBoundary.jsx` — React error boundary
-- `ErrorState.jsx` — Error display state
-- `FixedSizeList.jsx` — Virtualized list wrapper (react-window)
-- `Footer.jsx` — Page footer
-- `HelpModal.jsx` — Help modal
-- `KeyboardShortcutsModal.jsx` — Keyboard shortcuts reference
-- `Loader.jsx` — Loading spinner
-- `Modal.jsx` — Base modal component
-- `OnboardingTour.jsx` — Platform onboarding tour
-- `ProtectedRoute.jsx` — Authentication guard
-- `ToastProvider.jsx` — Toast notifications
-
-**Tax-specific (`components/tax/`):**
-
-- `TaxBracketChart.jsx` — Tax bracket visualization
-- `TaxDisclaimer.jsx` — Tax disclaimer notice
-- `TaxEstimateCard.jsx` — Tax estimate display card
-- `TaxPaymentForm.jsx` — Tax payment recording form
-- `TaxProfileForm.jsx` — Tax profile creation/editing
-- `taxProfileDefaults.js` — Default tax profile values
-
-**Skeletons (`components/skeletons/`):**
-
-- `RouteSkeletons.jsx` — Route-level loading skeletons for all pages
-
-### 8.7 — Client-Side Service Layer
-
-| Service | Purpose |
-|---------|---------|
-| `api.js` | Central Axios client + all typed API methods |
-| `aiEngine.js` | Client-side statistical models: `predictNextMonthSpending` (weighted average + linear trend), `detectAnomalies` (per-category sigma outlier detection), `predictTimeToGoal`, `generateAlerts`, `getSpendingInsights` |
-| `pdfExport.js` | Executive A4 PDF statement engine using jspdf + jspdf-autotable: SHA-256 audit hash, running balance, integer-cents money math, Latin-numeral locale formatting, zebra rows, continuation page headers/footers, blob download fallback for Safari |
-| `i18n.js` | i18next configuration + full translations for en, hi, mr, bgc, kn (~1905 lines) |
-| `clarity.js` | Microsoft Clarity integration: strict opt-in, cookie-consent gated, DNT respected, zero PII, double-injection guard, `_clck`/`_clsk` cookie purging on rejection |
-| `quantumRuntime.js` | Quantum Glass interaction runtime: IntersectionObserver reveal animations, magnetic links, tilt elements (desktop-only), Ctrl+K command palette, throttle utility, HTML escape |
-
-### 8.8 — Utility Functions
-
-| Utility | Purpose |
-|---------|---------|
-| `currencyRates.js` | Currency conversion, FX rate fetching/caching |
-| `currencyUtils.js` | Currency formatting utilities |
-| `dateUtils.js` | Date helpers (`getAppDate`, etc.) |
-| `deviceTier.js` | Device tier detection (mobile vs desktop) |
-| `d3-tilt.js` | 3D tilt interaction effect |
-| `transactionIntegrity.js` | Client-side transaction dedup (mirrors backend) |
-| `csvUtils.js` | CSV parsing utilities |
-
-### 8.9 — Styling & Theming (SCSS)
-
-Modular SCSS partials in `frontend/src/styles/`:
-
-- `main.scss` — Main entry importing all partials
-- `_variables.scss` — Design tokens (colors, spacing, breakpoints)
-- `_mixins.scss` — Reusable mixins
-- `_base.scss` — Base/reset styles
-- `_layout.scss` — Layout grid and shell
-- `_themes.scss` — Theme definitions (light, amoled, auto)
-- `_amoled.scss` — AMOLED dark theme
-- `_auth.scss` — Auth page styles
-- `_components.scss` — Component styles
-- `_custom.scss` — Custom overrides
-- `_dashboard.scss` — Dashboard-specific styles
-- `_depth.scss` — Depth/elevation styles
-- `_loader.scss` — Loader styles
-- `_mobile-perf.scss` — Mobile performance optimizations
-- `_mobile.scss` — Mobile-responsive styles
-- `_notifications.scss` — Notification/toast styles
-- `_page-enhancements.scss` — Page-level enhancements
-- `_plain-ui.scss` — Plain UI fallback
-- `_portfolio.scss` — Portfolio/wealth styles
-- `_responsive-fixes.scss` — Responsive breakpoint fixes
-- `_settings.scss` — Settings page styles
-- `_transactions.scss` — Transaction list styles
-
-### 8.10 — Hooks
-
-| Hook | Purpose |
-|------|---------|
-| `useCountUp.jsx` | Animated number counting |
-| `useDelayedLoading.js` | Delayed loading state (avoids flash of loader) |
-| `useFocusTrap.js` | Focus trap for modals/accessibility |
-| `useMediaQuery.js` | Responsive media query hook |
-
-### 8.11 — PWA, Service Worker, Manifest
-
-- **`public/manifest.json`**: PWA manifest with name "MyCoinwise – Smart Budget Tracker", standalone display, icons (192, 512, maskable 512), shortcuts to Dashboard and Add Transaction.
-- **`public/sw.js`**: Service Worker (`mycoinwise-v4` cache). Cache-first for immutable static assets, stale-while-revalidate for navigation, never intercepts API calls or non-GET requests. Supports push notifications for budget alerts.
-- **`frontend/vercel.json`**: Vercel deployment config with SPA rewrites (all non-asset routes → `index.html`), security headers (HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy), and cache headers for static assets.
-
-### 8.12 — Internationalization (i18n)
-
-Supports 5 languages via `i18next` + `react-i18next`:
-
-- **en** — English (🇺🇸)
-- **hi** — हिन्दी / Hindi (🇮🇳)
-- **mr** — मराठी / Marathi (🇮🇳)
-- **bgc** — हरियाणवी / Haryanvi (🇮🇳)
-- **kn** — ಕನ್ನಡ / Kannada (🇮🇳)
-
-Translation file (`frontend/src/services/i18n.js`) is ~1905 lines covering all UI strings: authentication, dashboard, transactions, budgets, goals, subscriptions, cashflow, wealth, calendar, settings, tax center, calculator, notifications, security, and more.
-
-### 8.13 — Testing & Quality
-
-**Frontend tests** (`frontend/src/test/`, Vitest + jsdom + Testing Library):
-
-- `setup.js` — Test setup: jest-dom matchers, auto-cleanup, fixed test clock (2026-09-30), matchMedia/ResizeObserver/localStorage/sessionStorage polyfills
-- `app-root.test.jsx` — App root rendering
-- `auth-rendering.test.jsx` — Auth rendering
-- `calendar.test.jsx` — Calendar
-- `clarity-consent.test.jsx` — Clarity consent flow
-- `countup-motion.test.jsx` — Count-up animation
-- `dashboard-hierarchy.test.jsx` — Dashboard hierarchy
-- `forgotPassword.test.jsx` — Forgot password
-- `goals.test.js` — Goals
-- `notifications.test.jsx` — Notifications
-- `reports.test.jsx` — Reports
-- `route-skeletons.test.jsx` — Route skeletons
-- `subscriptions.test.jsx` — Subscriptions
-- `transaction-form-reset.test.jsx` — Transaction form reset
-- `transaction-ticket.test.jsx` — Transaction ticket
-- `utils.test.jsx` — Utilities
-- `all-pages-render.test.jsx` — All pages render
-
-**Backend tests** (`backend/test/`): auth middleware, pagination, request sanitize, security integration, tax engine, transaction timezone.
-
-**Tooling**: ESLint (flat config), size-limit budget (1.5 MB for main app + vendors), rollup-plugin-visualizer (bundle analysis), Playwright (E2E).
-
----
-
-## 🕸️ **Data Model Relationships (Conceptual)**
-
-```
-User (1) ──┬──< Transaction (many)      [user_id]
-           ├──< Account (many)           [user_id]
-           ├──< Budget (many)            [user_id]
-           ├──< Goal (many)              [user_id]
-           ├──< Event (many)             [user_id]
-           ├──< Subscription (many)      [user_id]
-           ├──< WealthItem (many)        [user_id]
-           ├──< NetWorthHistory (many)   [user_id]
-           ├──< Calculation (many)       [user_id]
-           ├──< LoginLog (many)          [user_id]
-           ├──< Session (many)           [user_id]
-           ├──< TaxProfile (many)        [user_id]
-           ├──< TaxPayment (many)        [user_id]
-           ├──< TaxDocument (many)       [user_id]
-           └──< TaxTag (many)            [user_id]
-
-Transaction (1) ──> TaxTag (1)           [transaction_id unique]
-TaxProfile (1) ──> TaxTag (many)         [tax_profile_id]
-TaxProfile (1) ──> TaxPayment (many)     [tax_profile_id]
-TaxProfile (1) ──> TaxDocument (many)    [tax_profile_id]
-Account (1) ──> Transaction (many)       [account_id]
-User (1) ──> User (many) [household]     [household_id self-ref]
-Transaction (1) ──> Transaction (many)   [parent_transaction_id recurring]
-```
-
-### Household Model
-
-```
-           ┌──────────────────┐
-           │  User (root)     │
-           │  household_id =  │
-           │  own _id         │
-           └────────┬─────────┘
-                    │
-        ┌───────────┼───────────┐
-        ▼           ▼           ▼
-   ┌─────────┐ ┌─────────┐ ┌─────────┐
-   │ Child A │ │ Child B │ │ Child C │
-   │ hh = root│ │ hh = root│ │ hh = root│
-   └─────────┘ └─────────┘ └─────────┘
-```
-
-The household model allows a single root user to manage multiple profiles (family members) with separate financial data but shared account access. Ownership checks verify `household_id` matches before granting access.
-
----
-
-## 🔒 **Security Architecture**
-
-### Authentication & Session Management
-
-- **JWT (HS256)** with `jti` (JWT ID) and `session_version` claims.
-- Tokens issued on login; stored in `localStorage`/`sessionStorage` and sent via `Authorization: Bearer` header or `token` cookie.
-- `Session` collection tracks active sessions (`token_id` = `jti`, `is_active` flag).
-- `session_version` on `User` is incremented on password change, email change, password reset, and logout — invalidating all previously issued JWTs.
-- Auth middleware checks `session_version` in token vs database; rejects if token version is stale.
-- Rate limiting: separate limiters for register (tighter) and login; security endpoints limited to 20/15min general, 5/15min for sensitive changes.
-
-### Brute-Force & Timing-Attack Protection
-
-- **Timing-Attack Neutralization**: To prevent username enumeration attacks where an adversary measures endpoint response latencies, `routes/auth.js` implements a **constant-time dummy bcrypt comparison** (`$2a$12$e8N4t...`) when an email or username does not exist. Both valid and invalid lookups take identical computational time (~100ms with cost factor 12).
-- **Lockout Safeguards**: `MAX_FAILED_LOGINS = 5`; `LOCK_DURATION_MINUTES = 30`.
-- `account_locked` + `locked_until` on User; `isLocked()` method.
-- `LoginLog` records successes/failures with reason codes, IP, user agent, risk score, and suspicious flags, protected by a 90-day automatic MongoDB TTL expiration index.
-
-### Input Validation & Injection Prevention
-
-- `express-validator` on all mutating endpoints (field-level validation/sanitization).
-- `express-mongo-sanitize` via `sanitizeRequest` middleware blocks `$`-prefixed and dotted keys (NoSQL injection). The Express 5 `req.query` getter issue is fixed by redefining `req.query` as an own property.
-- `schemaStandardizer` plugin strips non-hex client-supplied `_id` values.
-- All monetary values parsed with explicit validation (rejects booleans, arrays, NaN, Infinity); epsilon-based float comparison instead of raw `Math.round(amount * 100)`.
-
-### Transport & Headers
-
-- `helmet` for security headers (CSP-adjacent, X-Content-Type-Options, etc.).
-- `cors` with allowlist from `FRONTEND_URL`, `CLIENT_URL`, `ALLOWED_ORIGINS`.
-- `trust proxy` defaults to `false` (prevents X-Forwarded-For spoofing); set to `1` behind exactly one reverse proxy.
-- Request ID on every response for traceability.
-- Sentry `beforeSend` scrubs credentials from error events.
-
-### Data Protection
-
-- Passwords hashed with bcrypt (cost 12); `select: false` on schema.
-- Reset/verification tokens stored as SHA-256 hashes, never plaintext.
-- Tax document `file_url` encrypted at rest (AES-256-GCM via `TAX_FIELD_ENCRYPTION_KEY`).
-- Sensitive fields excluded from default serialization via `standardizeSchema` transform (`password`, `reset_password_token`, `email_verify_token`, `__v`).
-
-### Frontend Security
-
-- Token stripped from URL after `?token=` consumption (prevents leakage via history/Referer).
-- `dompurify` for HTML sanitization.
-- Microsoft Clarity is strictly opt-in (cookie consent), respects Do Not Track, sends zero PII, and purges cookies on rejection.
-- Sentry envelope tunnel avoids direct browser-to-`*.ingest.sentry.io` connections (tracker-blocking bypass) with anti-relay DSN verification.
-- PWA service worker never intercepts API calls.
-
-### Security Matrix
-
-```
-┌──────────────────────────────────────────────────────────┐
-│                 SECURITY LAYERS MATRIX                   │
-├───────────────┬───────────────────────┬──────────────────┤
-│ Layer         │ Mechanism             │ Status           │
-├───────────────┼───────────────────────┼──────────────────┤
-│ Transport     │ HTTPS (Render/Vercel) │ ✅ Enforced      │
-├───────────────┼───────────────────────┼──────────────────┤
-│ Auth          │ JWT HS256 + jti       │ ✅ Production    │
-├───────────────┼───────────────────────┼──────────────────┤
-│ Session Revoke│ session_version bump  │ ✅ Production    │
-├───────────────┼───────────────────────┼──────────────────┤
-│ Password      │ bcrypt cost 12        │ ✅ Production    │
-├───────────────┼───────────────────────┼──────────────────┤
-│ Brute Force   │ 5 fails → 30min lock  │ ✅ Production    │
-├───────────────┼───────────────────────┼──────────────────┤
-│ Injection     │ express-mongo-sanitize│ ✅ Production    │
-├───────────────┼───────────────────────┼──────────────────┤
-│ Rate Limit    │ Per endpoint/IP/user  │ ✅ Production    │
-├───────────────┼───────────────────────┼──────────────────┤
-│ Headers       │ Helmet + CORS         │ ✅ Production    │
-├───────────────┼───────────────────────┼──────────────────┤
-│ Audit         │ Winston file log      │ ✅ Production    │
-├───────────────┼───────────────────────┼──────────────────┤
-│ Errors        │ Sentry (scrubbed)     │ ✅ Production    │
-├───────────────┼───────────────────────┼──────────────────┤
-│ Encryption    │ AES-256-GCM (tax docs)│ ✅ Production    │
-└───────────────┴───────────────────────┴──────────────────┘
+## 07 / Repository Structure
+
+The following tree describes the principal application modules. Consult the repository for the exhaustive current file inventory.
+
+```text
+9-MyCoinwise/
+│
+├── backend/
+│   ├── config/
+│   │   └── env.js
+│   │
+│   ├── middleware/
+│   │   ├── auth.js
+│   │   ├── admin.js
+│   │   ├── ownership.js
+│   │   └── sanitizeRequest.js
+│   │
+│   ├── models/
+│   │   ├── User.js
+│   │   ├── Transaction.js
+│   │   ├── Account.js
+│   │   ├── Budget.js
+│   │   ├── Goal.js
+│   │   ├── Subscription.js
+│   │   ├── WealthItem.js
+│   │   ├── NetWorthHistory.js
+│   │   ├── Event.js
+│   │   ├── Calculation.js
+│   │   ├── Session.js
+│   │   ├── LoginLog.js
+│   │   └── Tax Models
+│   │
+│   ├── routes/
+│   │   ├── auth.js
+│   │   ├── users.js
+│   │   ├── transactions.js
+│   │   ├── accounts.js
+│   │   ├── budgets.js
+│   │   ├── goals.js
+│   │   ├── subscriptions.js
+│   │   ├── wealth.js
+│   │   ├── cashflow.js
+│   │   ├── events.js
+│   │   ├── calculations.js
+│   │   ├── currency.js
+│   │   ├── security.js
+│   │   ├── tax.js
+│   │   ├── export.js
+│   │   ├── ai.js
+│   │   └── telemetry.js
+│   │
+│   ├── services/
+│   │   ├── statementParser.js
+│   │   ├── statement/
+│   │   ├── taxEngine.js
+│   │   ├── taxRules/
+│   │   ├── fxRates.js
+│   │   ├── marketDataService.js
+│   │   ├── snapshotEngine.js
+│   │   └── emailService.js
+│   │
+│   ├── utils/
+│   │   ├── money.js
+│   │   ├── idempotency.js
+│   │   ├── transactionIntegrity.js
+│   │   ├── schemaStandardizer.js
+│   │   └── logger.js
+│   │
+│   ├── migrations/
+│   ├── scripts/
+│   ├── test/
+│   ├── db.js
+│   ├── server.js
+│   ├── package.json
+│   └── .env.example
+│
+├── frontend/
+│   ├── public/
+│   │   ├── manifest.json
+│   │   ├── sw.js
+│   │   └── Application Icons
+│   │
+│   ├── src/
+│   │   ├── components/
+│   │   ├── contexts/
+│   │   ├── hooks/
+│   │   ├── lib/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   │   ├── api.js
+│   │   │   ├── aiEngine.js
+│   │   │   ├── receiptImage.js
+│   │   │   ├── pdfExport.js
+│   │   │   ├── i18n.js
+│   │   │   ├── clarity.js
+│   │   │   └── quantumRuntime.js
+│   │   │
+│   │   ├── utils/
+│   │   ├── styles/
+│   │   ├── test/
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   │
+│   ├── vite.config.js
+│   ├── vitest.config.js
+│   ├── eslint.config.js
+│   ├── vercel.json
+│   └── package.json
+│
+├── .github/
+│   └── workflows/
+│
+├── MASTER_REMEDIATION_TRACKER.md
+├── CONTINUATION_CHECKPOINT.md
+├── FINAL_PRODUCTION_READINESS_AUDIT.md
+├── COMPLETE_IMPLEMENTATION_AND_VERIFICATION_REPORT.md
+├── start.js
+├── package.json
+└── README.md
 ```
 
 ---
 
-## 📈 **Performance & Observability**
+<a id="financial-integrity"></a>
 
-### Caching Strategy
+## 08 / Financial Integrity Architecture
 
-- **Backend**: LRU cache for FX rates (5-min TTL, max 500 entries) and advisory insights (5-min TTL per user+metrics key). Marker-based cache keying avoids cross-tenant pollution.
-- **Frontend**: TanStack React Query with `staleTime: 5 min`, `gcTime: 15 min`, `retry: 1`, `refetchOnWindowFocus: false`.
-- **PWA**: Service Worker cache-first for static assets, stale-while-revalidate for navigation.
-- **Vercel**: `Cache-Control: public, max-age=31536000, immutable` for hashed assets.
+Financial correctness is a foundational engineering requirement.
 
-### Database Performance
+MyCoinwise uses currency-aware monetary processing, transactional persistence, linked accounting operations and reconciliation mechanisms to reduce inconsistent financial states.
 
-- Mongoose connection pool: min 5, max 50, `w: 'majority'`, `retryWrites: true`.
-- Targeted indexes on all models (user_id + date, user_id + is_deleted, cursor pagination compound index, unique constraints, sparse indexes).
-- Budget GET loads expense transactions once and reuses for progress + rollover (avoids N+1).
-- Transaction cursor pagination (base64-encoded `{date, _id}`) avoids `skip()` performance degradation on large datasets.
-- Migration-based schema versioning replaces per-boot "self-healing" updates.
+### 8.1 — Monetary Precision
 
-### Monitoring & Logging
+Core ledger operations use integer minor units rather than relying exclusively on floating-point arithmetic.
 
-- **Winston**: `logger` (console, debug/info level) + `auditLogger` (file `backend/audit.log`, JSON lines).
-- **Morgan**: HTTP logging with `:id` request correlation token; health probes skipped in production.
-- **Sentry**: Server (`@sentry/node`) + client (`@sentry/react`) error tracking with trace sampling (20%) and credential redaction.
-- **Web Vitals**: `reportWebVitals.js` initialized on app start.
-- **Lighthouse**: `.lighthouserc.json` for CI performance auditing.
+| Currency | Major Amount | Minor Units |
+|:--|--:|--:|
+| INR | ₹629.00 | 62900 |
+| USD | $125.50 | 12550 |
+| EUR | €49.99 | 4999 |
+| JPY | ¥5000 | 5000 |
+| KWD | 12.345 | 12345 |
 
-### Resilience
+The monetary utility layer provides:
 
-- MongoDB connection with bounded exponential-backoff retries (max 5 attempts, 8s cap).
-- Fail-fast: server exits if MongoDB unreachable (cannot serve authenticated requests).
-- Graceful shutdown: SIGTERM/SIGINT/unhandledRejection/uncaughtException close HTTP server + MongoDB within 10-second force timeout.
-- Advisory features degrade gracefully: unconfigured external keys → deterministic offline heuristic responses at HTTP 200.
-- FX rates: 4-layer fallback (cache → upstream → stale → static table); never throws.
-- Market data: production returns empty (no fabricated prices); dev uses mock fixtures.
-- Email: dev mode logs to console when SMTP unconfigured.
+- Currency-specific decimal precision
+- Deterministic decimal parsing
+- Integer minor-unit conversion
+- Explicit rounding rules
+- Safe integer range validation
+- Rejection of invalid numeric inputs
+- Consistent financial formatting
+- Backward-compatible migration support
 
-### Performance Metrics (Target)
+Core ledger precision does not imply that every historical record or secondary financial model has already been migrated. Migration completeness must be established through reconciliation.
 
-| Metric | Value | Optimization |
-|:-------|:------|:-------------|
-| **First Contentful Paint** | < 1.0s | Preload critical assets, skeleton routes |
-| **Largest Contentful Paint** | < 1.5s | Lazy-loaded routes, optimized images |
-| **Time to Interactive** | < 2.0s | Code splitting, deferred JS |
-| **Total Blocking Time** | < 200ms | Minimal main thread work |
-| **Cumulative Layout Shift** | < 0.1 | Fixed dimensions, skeletons |
-| **JS Bundle (gzip)** | < 1.5 MB | size-limit budget, tree-shaken |
-| **API p95 Latency** | < 300ms | Indexes, connection pool |
-| **Uptime SLA** | 99.9% | Fail-fast + graceful degradation |
+### 8.2 — Transaction Lifecycle
+
+```mermaid
+flowchart TD
+
+    A["Transaction Request"]
+    B["Authentication & Ownership"]
+    C["Validate Payload"]
+    D["Resolve Monetary Precision"]
+    E["Resolve Operation Identity"]
+    F{"Existing Operation?"}
+    G["Replay Recorded Result"]
+    H["Begin MongoDB Transaction"]
+    I["Reserve Operation Identity"]
+    J["Write Ledger Entry"]
+    K["Update Account Balances"]
+    L["Complete Operation Record"]
+    M["Commit Atomic Transaction"]
+    N["Return Result"]
+    O["Abort / Recover Safely"]
+
+    A --> B --> C --> D --> E --> F
+    F -->|Yes| G --> N
+    F -->|No| H --> I --> J --> K --> L --> M --> N
+    H -. Failure .-> O
+    J -. Failure .-> O
+    K -. Failure .-> O
+    M -. Uncertain Result .-> O
+
+    style M fill:#D9FF85,color:#080B0A
+    style G fill:#A99AF5,color:#080B0A
+    style O fill:#FFD18A,color:#080B0A
+```
+
+This diagram represents the intended atomic workflow for supported idempotent financial operations. Endpoint-specific coverage is tracked separately.
+
+### 8.3 — Internal Account Transfers
+
+Transfers represent movement of existing funds rather than new income or expenditure.
+
+```mermaid
+flowchart LR
+    A["Source Account"]
+    B["Transfer Debit"]
+    C["Linked Transfer Group"]
+    D["Transfer Credit"]
+    E["Destination Account"]
+
+    A --> B --> C --> D --> E
+
+    style A fill:#141A16,color:#FFFFFF
+    style B fill:#FFD18A,color:#080B0A
+    style C fill:#A99AF5,color:#080B0A
+    style D fill:#D9FF85,color:#080B0A
+    style E fill:#141A16,color:#FFFFFF
+```
+
+Transfer integrity includes:
+
+- Linked debit and credit entries
+- Atomic balance changes
+- Same-currency amount validation
+- Group-based deletion
+- Protection against independent transfer-leg modification
+- Transfer-aware income and expense aggregation
+- Dedicated transfer workflows
+- Reconciliation of participating accounts
+
+Cross-currency transfers require explicit conversion and rounding policies.
+
+### 8.4 — Refunds and Reversals
+
+| Operation | Accounting Behavior |
+|:--|:--|
+| Partial refund | Returns a portion of the original eligible amount |
+| Full refund | Returns the remaining eligible amount |
+| Reversal | Creates a linked compensating entry |
+| Transfer deletion | Operates on the complete linked transfer group |
+| Linked record protection | Prevents changes that invalidate dependent entries |
+
+The financial domain enforces refund limits and protects against incompatible refund/reversal combinations.
+
+### 8.5 — Idempotency
+
+Idempotency protects supported financial operations from duplicate execution caused by retries, network interruptions and repeated submissions.
+
+The architecture includes:
+
+- Client-generated operation keys
+- Request payload fingerprints
+- User-scoped operation identity
+- Atomic reservation and completion
+- Recorded response replay
+- Conflicting payload detection
+- Operation status lookup
+- Recovery handling for uncertain outcomes
+
+Idempotency coverage, retention windows and refresh recovery must be verified for each critical mutation.
+
+### 8.6 — Balance Reconciliation
+
+Reconciliation derives financial balances from authoritative ledger records and account opening balances.
+
+Conceptually:
+
+```text
+Closing Balance
+    =
+Opening Balance
+    + Income
+    - Expenses
+    + Transfer Credits
+    - Transfer Debits
+    + Applicable Refunds
+    + Signed Reversal Adjustments
+```
+
+Actual calculations follow the signed entry semantics to avoid counting refunds or reversals twice.
+
+Reconciliation mechanisms support:
+
+- User-level balance validation
+- Account-level balance validation
+- Ledger revision coordination
+- Detection of historical inconsistencies
+- Controlled monetary migrations
+- Recovery after interrupted operations
 
 ---
 
-## 🚢 **Deployment & DevOps**
+## 09 / Universal Statement Ingestion
 
-### Local Development
+MyCoinwise supports structured financial statement ingestion across multiple document formats.
+
+### Supported Formats
+
+| Format | Processing |
+|:--|:--|
+| CSV | Delimiter detection and tabular normalization |
+| XLSX | ExcelJS workbook parsing |
+| XLS | Supported legacy spreadsheet structures |
+| XML Spreadsheet | Structured worksheet extraction |
+| HTML Spreadsheet | Tabular extraction |
+| PDF | Supported digital passbook and statement tokenization |
+
+Supported parser families include bank statements and digital payment exports from services such as PhonePe, Paytm and Google Pay.
+
+Compatibility depends on the document layout and parser coverage.
+
+### Ingestion Pipeline
+
+```mermaid
+flowchart LR
+    A["Upload Statement"]
+    B["File Validation"]
+    C["Format Detection"]
+    D["Parse & Normalize"]
+    E["Classify Rows"]
+    F["Identity & Duplicate Review"]
+    G["User Confirmation"]
+    H["Atomic Import"]
+    I["Balance Reconciliation"]
+
+    A --> B --> C --> D --> E --> F --> G --> H --> I
+
+    style F fill:#A99AF5,color:#080B0A
+    style H fill:#D9FF85,color:#080B0A
+    style I fill:#3BB79D,color:#080B0A
+```
+
+### Statement Identity
+
+The ingestion system distinguishes between:
+
+| Identity | Purpose |
+|:--|:--|
+| Content fingerprint | Identifies potentially matching financial content |
+| Statement row identity | Distinguishes occurrences within a specific statement |
+| Recurrence identity | Prevents repeated recurring occurrences |
+| Operation identity | Protects supported import requests from retry duplication |
+
+Identical-looking transactions can represent legitimate separate payments. Content fingerprints must not automatically eliminate every matching row.
+
+Overlapping statements use duplicate-review mechanisms to reduce accidental repeated imports.
+
+### Import Safety
+
+- File size and row limits
+- Archive expansion safeguards
+- PDF page limits
+- Date normalization
+- Currency validation
+- User ownership checks
+- Duplicate classification
+- Atomic ledger insertion
+- Balance reconciliation
+- Isolated index verification
+
+Production index activation requires approved migration and compatibility checks.
+
+---
+
+## 10 / Recurring Transaction Engine
+
+The recurring engine supports:
+
+- Daily recurrence
+- Weekly recurrence
+- Monthly recurrence
+- Yearly recurrence
+- Optional termination dates
+- Stable occurrence identities
+- Month-end date anchoring
+- Leap-year handling
+- Atomic occurrence creation
+- Account balance reconciliation
+
+Recurring transactions are associated with their originating transaction through parent relationships and recurrence instance identifiers.
+
+Bounded processing protects the application from excessively large workloads. Long-backlog progression and scheduling behavior remain important operational verification areas.
+
+---
+
+## 11 / Signature Receipt System
+
+The MyCoinwise signature receipt experience combines a premium financial document interface with high-resolution export capabilities.
+
+<div align="center">
+
+![Receipt](https://img.shields.io/badge/SIGNATURE_RECEIPT-D9FF85?style=for-the-badge&labelColor=080B0A)
+![PNG](https://img.shields.io/badge/PNG-3x_Resolution-A99AF5?style=for-the-badge&labelColor=080B0A)
+![PDF](https://img.shields.io/badge/PDF-Signature_Layout-3BB79D?style=for-the-badge&labelColor=080B0A)
+![Share](https://img.shields.io/badge/SHARE-Native_%2F_Fallback-FFD18A?style=for-the-badge&labelColor=080B0A)
+
+</div>
+
+### Receipt Anatomy
+
+```text
+╭──────────────────────────────────────╮
+│  MYCOINWISE              RECORD / 01 │
+│                                      │
+│          TRANSACTION RECORD          │
+│                                      │
+│              ₹ 629.00                │
+│                                      │
+│         MERCHANT / CATEGORY          │
+├──────────────────────────────────────┤
+│                                      │
+│  TRANSACTION DATE                    │
+│  PAYMENT METHOD                      │
+│  ACCOUNT / PARTY                     │
+│  CATEGORY                            │
+│  NOTES                               │
+│                                      │
+│  REFERENCE NUMBER                    │
+│                                      │
+├──────────────────────────────────────┤
+│  PERSONAL FINANCIAL RECORD        ●  │
+╰──────────────────────────────────────╯
+```
+
+### Export Capabilities
+
+| Action | Output |
+|:--|:--|
+| Download PNG | High-resolution receipt image |
+| Export PDF | Signature-style PDF document |
+| Copy Receipt | Clipboard image where supported |
+| Copy Reference | Transaction reference text |
+| Share | Native file sharing or supported fallback |
+| Print | Receipt-focused printable output |
+
+### Rendering Pipeline
+
+```mermaid
+flowchart TD
+
+    A["Normalized Transaction Data"]
+    B["Receipt Design & Theme"]
+    C["Signature Receipt Renderer"]
+    D["On-Screen Receipt"]
+    E["High-Resolution Canvas"]
+    F["PNG Download"]
+    G["PDF Export"]
+    H["Clipboard Image"]
+    I["Native Share"]
+    J["Print Workflow"]
+
+    A --> B
+    B --> C
+    B --> D
+    C --> E
+    E --> F
+    E --> G
+    E --> H
+    E --> I
+    D --> J
+
+    style C fill:#D9FF85,color:#080B0A
+    style E fill:#A99AF5,color:#080B0A
+```
+
+### Engineering Characteristics
+
+- High-resolution Canvas rendering
+- Currency-aware decimal formatting
+- Income, expense, transfer and refund presentation
+- Light and AMOLED theme support
+- Action-level duplicate execution protection
+- Separate reference and image copying
+- Controlled Blob URL cleanup
+- Receipt cache invalidation
+- Sanitized filenames
+- Ownership-protected stored receipt access
+- Mobile viewport and safe-area handling
+
+Visual equivalence between the on-screen receipt and exported documents is an acceptance requirement. Native sharing and clipboard behavior depend on browser and device capabilities.
+
+Receipts are personal financial records, not certified banking or legal documents.
+
+---
+
+## 12 / Financial Intelligence Engine
+
+MyCoinwise combines deterministic analytics with optional connected advisory services.
+
+### Intelligence Modules
+
+| Module | Methodology |
+|:--|:--|
+| Spending Forecast | Weighted historical averages and trend analysis |
+| Anomaly Detection | Category-based statistical deviation |
+| Goal Forecast | Historical savings rate and remaining target |
+| Cashflow Radar | Scheduled income and expense projection |
+| Budget Intelligence | Category utilization and threshold analysis |
+| Wealth Intelligence | Asset and liability aggregation |
+| Portfolio Insights | Allocation and concentration analysis |
+| Financial Advisory | Contextual financial information and heuristics |
+
+### Statistical Anomaly Detection
+
+The anomaly engine evaluates spending against historical category behavior using statistical deviation.
+
+$$
+Z = \frac{x-\mu}{\sigma}
+$$
+
+Where:
+
+- `x` represents the observed transaction amount.
+- `μ` represents the historical category mean.
+- `σ` represents the historical standard deviation.
+
+Anomalies indicate unusual activity, not necessarily fraudulent transactions.
+
+### Advisory Pipeline
+
+```mermaid
+flowchart LR
+
+    A["Financial Records"]
+    B["Context Normalization"]
+    C["Statistical Models"]
+    D["Rule-Based Insights"]
+    E{"Connected Advisory Available?"}
+    F["Connected Advisory"]
+    G["Deterministic Fallback"]
+    H["User Insights"]
+
+    A --> B --> C --> D --> E
+    E -->|Yes| F --> H
+    E -->|No| G --> H
+
+    style H fill:#D9FF85,color:#080B0A
+```
+
+Financial projections and advisory outputs are informational estimates, not guaranteed outcomes or regulated investment advice.
+
+---
+
+## 13 / Currency & Foreign Exchange
+
+### Core Currency Set
+
+| Currency | Code | Symbol |
+|:--|:--|:--|
+| Indian Rupee | INR | ₹ |
+| US Dollar | USD | $ |
+| Euro | EUR | € |
+| British Pound | GBP | £ |
+| Japanese Yen | JPY | ¥ |
+| Canadian Dollar | CAD | C$ |
+| Australian Dollar | AUD | A$ |
+| Singapore Dollar | SGD | S$ |
+| UAE Dirham | AED | د.إ |
+| Swiss Franc | CHF | CHF |
+| Chinese Yuan | CNY | ¥ |
+| Mexican Peso | MXN | MX$ |
+| Brazilian Real | BRL | R$ |
+| South Korean Won | KRW | ₩ |
+| Thai Baht | THB | ฿ |
+
+Additional currencies may be supported by the current currency registry.
+
+### FX Resolution
+
+```text
+Fresh Rate Cache
+        │
+        ▼
+Live Exchange Rate Provider
+        │
+        ▼
+Last Available Cached Rate
+        │
+        ▼
+Explicit Static Fallback
+```
+
+The FX architecture distinguishes rate sources to avoid presenting fallback values as live market prices.
+
+Historical accounting should retain transaction-specific conversion information, including:
+
+- Applied exchange rate
+- Rate source
+- Rate timestamp
+- Original transaction currency
+- Converted monetary value
+
+Historical FX snapshot completeness and legacy record migration must be verified before relying on reproducible historical reports.
+
+---
+
+## 14 / Tax Intelligence
+
+The Tax Center provides informational tax estimation and financial organization for supported jurisdictions.
+
+### Supported Jurisdictions
+
+| Jurisdiction | Coverage |
+|:--|:--|
+| India | Supported old and new regime rule sets |
+| United States | Supported federal income tax rule sets |
+
+### Tax Capabilities
+
+- Tax profile management
+- Progressive income tax calculations
+- Tax regime comparisons
+- Capital gains estimation
+- Deduction tracking
+- Tax credit management
+- Tax payment records
+- Tax document management
+- Annual tax reports
+- CSV and PDF reporting
+
+### Tax Engine
+
+The deterministic tax service includes functions such as:
+
+```javascript
+calculateIncomeTax()
+calculateCapitalGains()
+calculateSalesTaxSummary()
+calculateDeductions()
+calculateCredits()
+estimateAnnualTax()
+roundMoney()
+```
+
+Tax rule sets are fiscal-year specific. The existing 2024 rule modules must not be assumed to represent current tax law.
+
+> [!WARNING]
+> MyCoinwise is a financial organization and estimation platform. Tax estimates are not a substitute for professional tax advice or official tax filing calculations.
+
+---
+
+## 15 / Financial Mathematics
+
+### Equated Monthly Installment
+
+$$
+EMI = P \times \frac{r(1+r)^n}{(1+r)^n-1}
+$$
+
+### Compound Interest
+
+$$
+A = P\left(1+\frac{r}{n}\right)^{nt}
+$$
+
+### Net Worth
+
+$$
+Net\ Worth = Total\ Assets - Total\ Liabilities
+$$
+
+### Savings Progress
+
+$$
+Progress = \frac{Amount\ Saved}{Target\ Amount}\times100
+$$
+
+### Financial Runway
+
+$$
+Runway = \frac{Available\ Liquid\ Funds}{Estimated\ Monthly\ Net\ Outflow}
+$$
+
+Financial runway is applicable when estimated net outflow is positive.
+
+### Additional Utilities
+
+- Principal and interest amortization
+- Recurring investment projections
+- Ordinary annuity calculations
+- Annuity-due calculations
+- Debt snowball simulations
+- Debt avalanche simulations
+- Bill splitting
+- Rounding remainder distribution
+
+Calculations use explicit assumptions and rounding policies. Forecasts are estimates rather than guaranteed financial results.
+
+---
+
+## 16 / Visual Design System
+
+### Design Philosophy
+
+**Minimal complexity. Maximum clarity. Premium interaction.**
+
+MyCoinwise uses a modern financial design language combining expressive typography, carefully structured information, accessible controls and restrained motion.
+
+### Core Visual Palette
+
+| Color | Hex | Role |
+|:--|:--|:--|
+| True AMOLED | `#000000` | Dark theme canvas |
+| Obsidian | `#080B0A` | Deep neutral surfaces |
+| Graphite | `#141A16` | Elevated surfaces |
+| Porcelain | `#F5F7F4` | Light theme canvas |
+| Signature Lime | `#D9FF85` | Primary financial emphasis |
+| Digital Lavender | `#A99AF5` | Secondary actions and insights |
+| Emerald Teal | `#3BB79D` | Positive financial states |
+| Soft Amber | `#FFD18A` | Warnings and attention |
+| Financial Red | Semantic token | Expenses and destructive actions |
+
+<div align="center">
+
+<img src="https://img.shields.io/badge/AMOLED-000000-000000?style=for-the-badge" />
+<img src="https://img.shields.io/badge/LIME-D9FF85-D9FF85?style=for-the-badge" />
+<img src="https://img.shields.io/badge/LAVENDER-A99AF5-A99AF5?style=for-the-badge" />
+<img src="https://img.shields.io/badge/EMERALD-3BB79D-3BB79D?style=for-the-badge" />
+<img src="https://img.shields.io/badge/AMBER-FFD18A-FFD18A?style=for-the-badge" />
+
+</div>
+
+### Interface Architecture
+
+| Surface | Design Direction |
+|:--|:--|
+| Landing Page | Premium product presentation and modular bento layout |
+| Dashboard | Financial command center |
+| Transactions | Structured financial ledger |
+| Transaction Form | Focused, responsive data entry |
+| Accounts | Account-oriented financial workspace |
+| Wealth | Portfolio and net-worth intelligence |
+| Navigation | Adaptive desktop and mobile shell |
+| Notifications | Centralized financial alerts |
+| Receipts | Signature financial documents |
+| Settings | Organized account and security controls |
+
+### Motion System
+
+- Controlled entrance transitions
+- Reduced-motion preferences
+- Responsive interaction feedback
+- Stable layout dimensions
+- Device-aware animation complexity
+- Lazy-loaded decorative effects
+- Fine-pointer-only advanced interactions
+
+### Theme Architecture
+
+```text
+Design Tokens
+    ├── Light Theme
+    ├── True AMOLED Theme
+    └── System Preference
+            │
+            ├── Semantic Colors
+            ├── Typography
+            ├── Component Surfaces
+            ├── Chart Colors
+            ├── Navigation
+            └── Receipt Rendering
+```
+
+---
+
+## 17 / Responsive Architecture
+
+MyCoinwise is designed for a broad range of viewport sizes.
+
+| Viewport | Layout Direction |
+|:--|:--|
+| 320–375px | Compact mobile layout |
+| 376–480px | Standard mobile workspace |
+| 481–768px | Expanded mobile layout |
+| 769–1024px | Tablet workspace |
+| 1025–1440px | Desktop financial workspace |
+| 1441–1920px | Wide desktop layout |
+| Above 1920px | Large-display adaptation |
+
+### Mobile Engineering
+
+- Responsive navigation
+- Bottom navigation and workspace access
+- Safe-area inset handling
+- Dynamic viewport units
+- Scrollable receipt content
+- Touch-oriented interaction targets
+- Adaptive charts
+- Responsive transaction forms
+- Overflow prevention
+- Reduced decorative workload
+
+### Desktop Engineering
+
+- Segmented navigation
+- Financial information hierarchy
+- Multi-column layouts
+- Responsive data tables
+- Keyboard shortcuts
+- Global command palette
+- Adaptive chart dimensions
+- Consistent alignment and spacing
+
+Responsive support is verified incrementally. Complete device and browser coverage requires dedicated browser and physical-device testing.
+
+---
+
+## 18 / Internationalization
+
+MyCoinwise supports five documented interface languages.
+
+| Language | Native Name | Code |
+|:--|:--|:--|
+| English | English | `en` |
+| Hindi | हिन्दी | `hi` |
+| Marathi | मराठी | `mr` |
+| Haryanvi | हरियाणवी | `bgc` |
+| Kannada | ಕನ್ನಡ | `kn` |
+
+Localization includes:
+
+- Interface text
+- Authentication
+- Financial navigation
+- Transaction forms
+- Budget management
+- Notifications
+- Settings
+- Financial formatting
+- Date and number presentation
+
+Translation completeness is maintained through the i18n resource files and regression tests.
+
+---
+
+## 19 / Backend Engineering
+
+### Application Bootstrap
+
+The backend entry point is `backend/server.js`.
+
+Its principal responsibilities include:
+
+1. Environment validation
+2. Observability initialization
+3. Express application configuration
+4. Security middleware registration
+5. Request parsing and validation
+6. API route registration
+7. MongoDB connection establishment
+8. Database initialization and migration handling
+9. HTTP server startup
+10. Error handling and shutdown
+
+Startup migrations and index management must be coordinated carefully in deployed environments to avoid unnecessary startup delays and conflicting writers.
+
+### Request Lifecycle
+
+```mermaid
+sequenceDiagram
+
+    participant C as Client
+    participant A as Express API
+    participant S as Security Middleware
+    participant D as Domain Service
+    participant M as MongoDB
+
+    C->>A: HTTP Request
+    A->>S: Validate Request
+    S->>S: Authenticate / Authorize
+    S->>D: Validated Operation
+    D->>M: Query or Atomic Mutation
+    M-->>D: Database Result
+    D-->>A: Normalized Response
+    A-->>C: HTTP Response
+```
+
+### Middleware
+
+| Middleware | Responsibility |
+|:--|:--|
+| `auth.js` | JWT validation and session checks |
+| `admin.js` | Protected administrative access |
+| `ownership.js` | Resource ownership authorization |
+| `sanitizeRequest.js` | Request sanitization |
+
+### Domain Services
+
+| Service | Responsibility |
+|:--|:--|
+| `statementParser.js` | Financial statement ingestion |
+| `taxEngine.js` | Deterministic tax calculations |
+| `fxRates.js` | Exchange-rate resolution |
+| `marketDataService.js` | Market data retrieval |
+| `snapshotEngine.js` | Historical wealth snapshots |
+| `emailService.js` | Transactional email delivery |
+| `money.js` | Currency-aware monetary precision |
+| `idempotency.js` | Supported operation replay and recovery |
+| `transactionIntegrity.js` | Transaction consistency utilities |
+| `schemaStandardizer.js` | Common schema behavior |
+
+---
+
+## 20 / Database Architecture
+
+MongoDB acts as the persistent financial data layer.
+
+### Principal Collections
+
+| Collection | Responsibility |
+|:--|:--|
+| `users` | User identity and preferences |
+| `transactions` | Financial ledger |
+| `accounts` | Financial accounts |
+| `budgets` | Budget definitions |
+| `goals` | Savings goals |
+| `subscriptions` | Recurring subscriptions |
+| `events` | Financial calendar |
+| `wealth_items` | Assets and liabilities |
+| `net_worth_history` | Historical wealth snapshots |
+| `calculations` | Saved financial calculations |
+| `sessions` | Authentication sessions |
+| `login_logs` | Authentication activity |
+| `tax_profiles` | Taxpayer profiles |
+| `tax_rule_sets` | Fiscal-year rule sets |
+| `tax_tags` | Transaction tax classification |
+| `tax_payments` | Recorded tax payments |
+| `tax_documents` | Tax document metadata |
+| `meta` | Database migration metadata |
+
+Additional operation and persistence collections are defined by the current Mongoose models.
+
+### Conceptual Relationships
+
+```mermaid
+erDiagram
+
+    USER ||--o{ ACCOUNT : owns
+    USER ||--o{ TRANSACTION : records
+    USER ||--o{ BUDGET : creates
+    USER ||--o{ GOAL : manages
+    USER ||--o{ SUBSCRIPTION : tracks
+    USER ||--o{ WEALTH_ITEM : owns
+    USER ||--o{ NET_WORTH_HISTORY : generates
+    USER ||--o{ SESSION : authenticates
+    USER ||--o{ LOGIN_LOG : produces
+    USER ||--o{ TAX_PROFILE : maintains
+    USER ||--o{ EVENT : schedules
+    ACCOUNT ||--o{ TRANSACTION : contains
+    TRANSACTION ||--o{ TRANSACTION : relates
+    TAX_PROFILE ||--o{ TAX_PAYMENT : records
+    TAX_PROFILE ||--o{ TAX_DOCUMENT : stores
+    TAX_PROFILE ||--o{ TAX_TAG : classifies
+    TRANSACTION ||--o| TAX_TAG : receives
+```
+
+### Transaction Model
+
+Important financial fields include:
+
+| Field | Purpose |
+|:--|:--|
+| `user_id` | Resource ownership |
+| `account_id` | Associated account |
+| `type` | Income or expense direction |
+| `entry_kind` | Accounting operation classification |
+| `amount` | Compatibility/display amount |
+| `amount_minor` | Integer minor-unit value |
+| `currency` | Transaction currency |
+| `date` | Transaction date |
+| `category` | Financial classification |
+| `merchant` | Merchant or counterparty |
+| `payment_method` | Payment channel |
+| `transaction_number` | User-visible reference |
+| `import_fingerprint` | Content-based import matching |
+| `recurrence_instance_key` | Recurrence identity |
+| `parent_transaction_id` | Recurrence relationship |
+| `refund_of` | Original refunded transaction |
+| `reversal_of` | Original reversed transaction |
+| `receipt_url` | Stored receipt reference |
+| `splits` | Transaction allocations |
+| `audit_logs` | Transaction change information |
+
+Transfer-group and statement-row identity fields are defined by the current transaction schema.
+
+### Indexing Strategy
+
+- User-scoped compound indexes
+- Date and identifier cursor indexes
+- Account relationship indexes
+- Category and transaction type indexes
+- Unique constraints where appropriate
+- Recurrence identity indexes
+- TTL indexes for time-limited records
+- Candidate statement-row identity indexes
+
+Production index deployment must follow approved preflight, backup and compatibility procedures.
+
+### Database Requirements
+
+A MongoDB replica set or supported sharded cluster is required for financial workflows that depend on multi-document transactions.
+
+Standalone MongoDB must not be treated as equivalent to a transaction-capable deployment.
+
+---
+
+<a id="api-reference"></a>
+
+## 21 / REST API Reference
+
+### Base URLs
+
+```text
+Local API:
+http://localhost:5001/api
+
+Documented Hosted API:
+https://nine-budgettracker.onrender.com/api
+```
+
+The hosted address is retained from the existing project documentation. Its current availability is not implied.
+
+### Authentication Header
+
+```http
+Authorization: Bearer <access-token>
+Content-Type: application/json
+```
+
+The following reference documents established route families. Consult the current route definitions for exact contracts, newer endpoints, validation rules and response schemas.
+
+### Authentication
+
+| Method | Endpoint |
+|:--|:--|
+| POST | `/auth/register` |
+| POST | `/auth/login` |
+| GET | `/auth/me` |
+| POST | `/auth/logout` |
+| POST | `/auth/change-password` |
+| GET | `/auth/login-logs` |
+| POST | `/auth/forgot-password` |
+| POST | `/auth/reset-password` |
+
+### Users & Household
+
+| Method | Endpoint |
+|:--|:--|
+| GET | `/users` |
+| GET | `/users/me` |
+| GET | `/users/:id` |
+| POST | `/users` |
+| PATCH / PUT | `/users/:id/settings` |
+| GET / PUT | `/users/:id/notifications` |
+| GET / PUT | `/users/:id/advanced-preferences` |
+| POST | `/users/:id/switch` |
+| POST | `/users/:id/reset` |
+| DELETE | `/users/:id` |
+| POST | `/users/:userId/import` |
+
+Reset and deletion operations are destructive and require explicit authorization.
+
+### Transactions
+
+| Method | Endpoint |
+|:--|:--|
+| GET | `/transactions/:userId` |
+| POST | `/transactions` |
+| PUT | `/transactions/:id` |
+| DELETE | `/transactions/:id` |
+| POST | `/transactions/bulk-delete` |
+| POST | `/transactions/statement/preview` |
+| POST | `/transactions/statement/import` |
+| POST | `/transactions/process-recurring` |
+
+The transaction router also implements dedicated operations for:
+
+- Linked account transfers
+- Transfer-group deletion
+- Partial and full refunds
+- Transaction reversals
+- Balance reconciliation
+- Operation status lookup
+
+Refer to `backend/routes/transactions.js` and `frontend/src/services/api.js` for their current endpoint paths.
+
+### Accounts
+
+| Method | Endpoint |
+|:--|:--|
+| GET | `/accounts/:userId` |
+| POST | `/accounts` |
+| PUT | `/accounts/:id` |
+| DELETE | `/accounts/:id` |
+
+### Budgets
+
+| Method | Endpoint |
+|:--|:--|
+| GET | `/budgets/:userId` |
+| POST | `/budgets` |
+| PUT | `/budgets/:id` |
+| DELETE | `/budgets/:id` |
+
+### Savings Goals
+
+| Method | Endpoint |
+|:--|:--|
+| GET | `/goals/:userId` |
+| GET | `/goals/single/:id` |
+| POST | `/goals` |
+| PUT | `/goals/:id` |
+| DELETE | `/goals/:id` |
+
+### Wealth
+
+| Method | Endpoint |
+|:--|:--|
+| GET | `/wealth/items` |
+| POST | `/wealth/items` |
+| PUT | `/wealth/items/:id` |
+| DELETE | `/wealth/items/:id` |
+| GET | `/wealth/history` |
+| POST | `/wealth/ai-insights` |
+| GET | `/wealth/ai-status` |
+
+### Cashflow
+
+| Method | Endpoint |
+|:--|:--|
+| POST | `/cashflow/ai-insights` |
+
+### Calendar
+
+| Method | Endpoint |
+|:--|:--|
+| GET | `/events/:userId` |
+| POST | `/events` |
+| PUT | `/events/:id` |
+| DELETE | `/events/:id` |
+
+### Subscriptions
+
+| Method | Endpoint |
+|:--|:--|
+| GET | `/subscriptions/:userId` |
+| GET | `/subscriptions/single/:id` |
+| POST | `/subscriptions` |
+| PUT | `/subscriptions/:id` |
+| DELETE | `/subscriptions/:id` |
+
+### Calculations
+
+| Method | Endpoint |
+|:--|:--|
+| GET | `/calculations/:userId` |
+| POST | `/calculations` |
+| DELETE | `/calculations/:userId` |
+| DELETE | `/calculations/:userId/:clientId` |
+
+### Currency
+
+| Method | Endpoint |
+|:--|:--|
+| GET | `/currency/rates?base=USD` |
+
+### Security
+
+| Method | Endpoint |
+|:--|:--|
+| POST | `/security/change-password` |
+| POST | `/security/change-email` |
+| GET | `/security/sessions` |
+| DELETE | `/security/sessions/:sessionId` |
+| DELETE | `/security/sessions` |
+
+### Tax
+
+| Method | Endpoint |
+|:--|:--|
+| GET / POST | `/tax/profiles` |
+| PUT / DELETE | `/tax/profiles/:id` |
+| POST | `/tax/estimate` |
+| POST | `/tax/estimate/compare` |
+| POST | `/tax/estimate/capital-gains` |
+| GET / POST | `/tax/tag` |
+| DELETE | `/tax/tag/:id` |
+| GET / POST | `/tax/payments` |
+| DELETE | `/tax/payments/:id` |
+| GET / POST | `/tax/documents` |
+| DELETE | `/tax/documents/:id` |
+| GET | `/tax/report/:profileId?format=json` |
+| POST | `/tax/admin/seed-rules` |
+
+### Export
+
+| Method | Endpoint |
+|:--|:--|
+| GET | `/export/:userId` |
+| GET | `/export/backup/:userId` |
+
+### Advisory
+
+| Method | Endpoint |
+|:--|:--|
+| POST | `/ai/chat` |
+
+### Telemetry
+
+| Method | Endpoint |
+|:--|:--|
+| POST | `/telemetry/sentry-tunnel` |
+
+### Common HTTP Status Codes
+
+| Code | Meaning |
+|:--|:--|
+| `200` | Successful operation |
+| `201` | Resource created |
+| `400` | Invalid request |
+| `401` | Authentication required |
+| `403` | Forbidden operation |
+| `404` | Resource unavailable |
+| `409` | Conflict or integrity violation |
+| `429` | Rate limit exceeded |
+| `500` | Unexpected server error |
+| `503` | Service temporarily unavailable |
+
+---
+
+## 22 / Frontend Engineering
+
+### Application Entry
+
+`frontend/src/main.jsx` initializes the React application and its supporting providers.
+
+### Application Shell
+
+`frontend/src/App.jsx` coordinates:
+
+- Application routing
+- Authentication state
+- Financial state
+- User preferences
+- Theme management
+- Language management
+- Notifications
+- Loading states
+- Error boundaries
+- Lazy-loaded routes
+
+### Page Inventory
+
+| Page | Responsibility |
+|:--|:--|
+| Dashboard | Consolidated financial command center |
+| Transactions | Financial ledger and receipts |
+| Analytics | Spending and financial insights |
+| Accounts | Financial account management |
+| Budgets | Budget planning and tracking |
+| Goals | Savings goal management |
+| Subscriptions | Recurring service expenses |
+| Cashflow | Predictive financial runway |
+| Wealth | Assets, liabilities and net worth |
+| Calendar | Financial events |
+| Tax | Tax estimation and records |
+| Reports | Financial reports |
+| Calculator | Financial utilities |
+| Settings | Profile and preferences |
+| Login | Authentication |
+| Register | Account creation |
+| Forgot Password | Password recovery |
+| Reset Password | Credential restoration |
+| Verify Email | Email verification |
+| About | Project information |
+| Terms | Application terms |
+| Privacy | Privacy information |
+| Not Found | Route fallback |
+
+### State Architecture
+
+```mermaid
+flowchart LR
+
+    A["Application Providers"]
+    B["AppStateContext"]
+    C["AppActionsContext"]
+    D["Financial Data"]
+    E["User Preferences"]
+    F["Mutation Actions"]
+    G["API Client"]
+    H["Backend"]
+
+    A --> B
+    A --> C
+    B --> D
+    B --> E
+    C --> F
+    F --> G
+    G --> H
+
+    style B fill:#A99AF5,color:#080B0A
+    style C fill:#D9FF85,color:#080B0A
+```
+
+The split context architecture separates data subscriptions from action dispatch.
+
+User-scoped caching and account-switch protections reduce accidental cross-account state exposure.
+
+### Principal Components
+
+| Component | Responsibility |
+|:--|:--|
+| `AppLayout.jsx` | Application navigation and shell |
+| `TransactionForm.jsx` | Financial data entry |
+| `AIChat.jsx` | Advisory console |
+| `AlertsCenter.jsx` | Notification center |
+| `AnimatedNumber.jsx` | Animated financial values |
+| `Breadcrumbs.jsx` | Navigation context |
+| `CommandPalette.jsx` | Global commands |
+| `CookieBanner.jsx` | Consent management |
+| `CurrencyConverter.jsx` | Currency conversion |
+| `ErrorBoundary.jsx` | Render failure isolation |
+| `ErrorState.jsx` | Recoverable error presentation |
+| `FixedSizeList.jsx` | List virtualization |
+| `Footer.jsx` | Application footer |
+| `HelpModal.jsx` | User assistance |
+| `KeyboardShortcutsModal.jsx` | Keyboard guidance |
+| `Loader.jsx` | Loading feedback |
+| `Modal.jsx` | Dialog infrastructure |
+| `OnboardingTour.jsx` | Application introduction |
+| `ProtectedRoute.jsx` | Authenticated route guard |
+| `ToastProvider.jsx` | Operation feedback |
+
+### Client Services
+
+| Service | Responsibility |
+|:--|:--|
+| `api.js` | Central API communication |
+| `aiEngine.js` | Statistical financial models |
+| `receiptImage.js` | Receipt image generation |
+| `pdfExport.js` | PDF generation |
+| `i18n.js` | Localization |
+| `clarity.js` | Consent-controlled analytics |
+| `quantumRuntime.js` | Interaction runtime |
+
+### Styling Architecture
+
+```text
+styles/
+├── main.scss
+├── _variables.scss
+├── _mixins.scss
+├── _base.scss
+├── _layout.scss
+├── _themes.scss
+├── _amoled.scss
+├── _auth.scss
+├── _components.scss
+├── _dashboard.scss
+├── _depth.scss
+├── _loader.scss
+├── _mobile.scss
+├── _mobile-perf.scss
+├── _notifications.scss
+├── _page-enhancements.scss
+├── _plain-ui.scss
+├── _portfolio.scss
+├── _responsive-fixes.scss
+├── _settings.scss
+├── _transactions.scss
+└── _signature-experiences.scss
+```
+
+---
+
+## 23 / Security Architecture
+
+MyCoinwise adopts a defense-in-depth approach.
+
+```mermaid
+flowchart TD
+
+    A["HTTPS Transport"]
+    B["Security Headers & CORS"]
+    C["Request Rate Limiting"]
+    D["Input Validation"]
+    E["NoSQL Sanitization"]
+    F["JWT Authentication"]
+    G["Session Validation"]
+    H["Resource Ownership"]
+    I["Financial Integrity Rules"]
+    J["Protected Persistence"]
+    K["Audit & Observability"]
+
+    A --> B --> C --> D --> E --> F --> G --> H --> I --> J --> K
+
+    style A fill:#D9FF85,color:#080B0A
+    style H fill:#A99AF5,color:#080B0A
+    style J fill:#3BB79D,color:#080B0A
+```
+
+### Authentication & Sessions
+
+- JWT-based authentication
+- HS256 algorithm restrictions
+- Server-side session validation
+- Session revocation
+- Session version checks
+- Password hashing with bcrypt
+- Password reset token hashing
+- Authentication activity records
+- Failed-login protection
+- Account lockout safeguards
+- Cross-tab logout handling
+
+### Application Security
+
+- Resource ownership authorization
+- User-scoped financial queries
+- Request validation
+- NoSQL operator sanitization
+- Express 5 query sanitization compatibility
+- Endpoint-specific rate limiting
+- CORS allowlisting
+- Security headers
+- Administrative token protection
+- Tax field allowlisting
+- URL protocol validation
+- Archive expansion limits
+- PDF processing limits
+
+### Privacy & Data Protection
+
+- Sensitive field serialization restrictions
+- Credential redaction in logs
+- Protected receipt retrieval
+- User-scoped financial caches
+- Logout cache invalidation
+- Tax document field encryption where configured
+- Consent-controlled optional analytics
+- Production email log redaction
+
+### Security Hardening
+
+| Security Concern | Remediation |
+|:--|:--|
+| URL-token session fixation | Removed automatic query-token authentication |
+| Unauthorized receipt retrieval | Authenticated ownership-protected access |
+| Passwordless email modification | Current credential verification |
+| Sensitive email logging | Production log redaction |
+| Tax mass assignment | Explicit field allowlists |
+| Unsafe document links | Protocol validation |
+| Archive decompression abuse | Archive entry and expansion limits |
+| Cross-account cached data | Owner-scoped cache handling |
+| Duplicate financial mutations | Supported idempotency mechanisms |
+| Linked ledger modification | Transfer and refund integrity guards |
+
+### Dependency Security
+
+Reported audit results:
+
+| Severity | Reported Result |
+|:--|:--|
+| Critical | 0 |
+| High | 0 |
+| Moderate | Compatible remediation tracked |
+| Frontend advisories | Previously reported clean |
+
+Dependency findings change over time. Run fresh audits before deployment.
+
+> [!CAUTION]
+> Passing automated security tests does not establish that an application is vulnerability-free. Production secrets, infrastructure permissions, CSP, session behavior and dependency updates require ongoing verification.
+
+---
+
+## 24 / Notification Architecture
+
+The notification center consolidates important financial events and application feedback.
+
+### Notification Categories
+
+- Budget warnings
+- Overspending alerts
+- Upcoming subscription payments
+- Savings goal milestones
+- Financial anomalies
+- Cashflow warnings
+- Security events
+- Account activity
+- Operation success and failure messages
+
+### Notification Flow
+
+```mermaid
+flowchart LR
+
+    A["Financial Events"]
+    B["Rule Evaluation"]
+    C["Notification Classification"]
+    D["Notification Center"]
+    E["User Actions"]
+    F["Preferences / Persistence"]
+
+    A --> B --> C --> D --> E --> F
+
+    style D fill:#A99AF5,color:#080B0A
+```
+
+Durable read, pin, archive and preference synchronization must follow the current persistence implementation and its verification status.
+
+---
+
+## 25 / Performance Architecture
+
+Performance optimization focuses on actual user experience rather than decorative benchmark claims.
+
+### Frontend Optimization
+
+- Route-level code splitting
+- Lazy-loaded components
+- Deferred noncritical functionality
+- Receipt export lazy loading
+- Responsive rendering
+- Reduced animation workload
+- Stable loading skeletons
+- List virtualization where appropriate
+- Controlled caching
+- Production asset optimization
+
+### Backend Optimization
+
+- Cursor-based pagination
+- Targeted database indexes
+- Bounded request payloads
+- Connection pooling
+- Batched financial queries
+- Reduced redundant database reads
+- Bounded retries
+- Structured error handling
+- Streaming export support
+
+### Database Optimization
+
+- User-scoped queries
+- Compound cursor indexes
+- Indexed financial relationships
+- Atomic writes
+- Ledger reconciliation
+- Controlled migration execution
+- Explicit workload limits
+
+### Reported Local Database Benchmarks
+
+| Workload | Reported Result |
+|:--|--:|
+| 1,000-record indexed query p50 | 0.811 ms |
+| 1,000-record indexed query p95 | 1.698 ms |
+| 1,000-record indexed query p99 | 2.586 ms |
+| 10,000-record sequential query p50 | 0.744 ms |
+| 10,000-record sequential query p99 | 4.930 ms |
+| Concurrent query workload p50 | 3.584 ms |
+| Concurrent query workload p99 | 6.331 ms |
+| Reconciliation p50 | 48.430 ms |
+
+These are previously reported isolated local database measurements, not deployed API response times.
+
+### Bundle Budget
+
+| Metric | Value |
+|:--|:--|
+| Reported Brotli bundle | 843.03 kB |
+| Configured size budget | 1.5 MB |
+
+The measurements must use comparable compression methods and bundle definitions before calculating budget utilization.
+
+### Performance Objectives
+
+| Metric | Target |
+|:--|:--|
+| Largest Contentful Paint | ≤ 2.5 seconds |
+| Interaction to Next Paint | ≤ 200 ms |
+| Cumulative Layout Shift | ≤ 0.1 |
+| Warm API p95 | ≤ 300 ms for designated endpoints |
+| UI Responsiveness | Smooth, device-appropriate interaction |
+| Bundle Size | Within configured budget |
+
+These are engineering objectives, not verified production service-level agreements.
+
+### Authentication Performance
+
+The authentication pipeline is designed to minimize unnecessary requests, redundant initialization and avoidable database work.
+
+Hosted cold starts, network latency and database availability can still affect sign-in time.
+
+Production cold-start behavior requires measurements against the actual hosting configuration.
+
+---
+
+## 26 / Observability & Reliability
+
+| Mechanism | Purpose |
+|:--|:--|
+| Request IDs | Request correlation |
+| Winston | Structured logging |
+| Morgan | HTTP request visibility |
+| Sentry | Error reporting |
+| Audit Logging | Sensitive operation traceability |
+| Web Vitals | Frontend experience metrics |
+| Health Checks | Service availability |
+| Database Events | Connection monitoring |
+| Error Boundaries | Frontend failure isolation |
+
+### Reliability Principles
+
+- Fail safely on invalid configuration
+- Preserve financial consistency on errors
+- Avoid duplicate financial execution
+- Distinguish failed and uncertain operations
+- Bound retry behavior
+- Protect sensitive logs
+- Provide recoverable UI states
+- Coordinate database shutdown
+- Monitor service availability
+
+---
+
+## 27 / Progressive Web Application
+
+MyCoinwise includes PWA infrastructure for supported browsers.
+
+### Capabilities
+
+- Installable application manifest
+- Standalone application display
+- Application icons
+- Dashboard shortcuts
+- Static asset caching
+- Navigation caching
+- Supported push notification infrastructure
+- Responsive application shell
+
+### Cache Policy
+
+```text
+Static Assets
+    → Cache-oriented delivery
+
+Application Navigation
+    → Controlled navigation caching
+
+Authenticated Financial API
+    → Network / authorized application state
+
+Financial Mutations
+    → Server-confirmed persistence
+```
+
+PWA installation does not imply that every financial mutation is available offline.
+
+Sensitive authenticated data must not be exposed through shared service-worker caches.
+
+---
+
+<a id="installation"></a>
+
+## 28 / Installation & Setup
+
+### Prerequisites
+
+| Requirement | Specification |
+|:--|:--|
+| Node.js | 22 or compatible newer version |
+| npm | 10 or compatible newer version |
+| MongoDB | Transaction-capable replica set or Atlas |
+| Git | Current supported version |
+| Operating System | macOS, Linux or Windows |
+| Browser | Modern browser |
+
+### Clone Repository
 
 ```bash
-# Install all dependencies (backend + frontend)
-npm install
+git clone https://github.com/skens-git-code/9-MyCoinwise.git
 
-# Boot backend (port 5001) + Vite (port 5173), opens browser
-npm start
-
-# Reset database (destructive)
-npm run db:reset
-
-# Run all tests (backend + frontend)
-npm test
+cd 9-MyCoinwise
 ```
 
-### Environment Variables
+### Install Dependencies
 
-**Backend** (`backend/.env`):
+```bash
+npm install
 
-```env
-PORT=5001
+npm run install:all
+```
+
+Alternatively:
+
+```bash
+npm --prefix backend install
+
+npm --prefix frontend install
+```
+
+### Configure Backend
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+### Configure Frontend
+
+```bash
+cp frontend/.env.example frontend/.env.local
+```
+
+### Generate a Development JWT Secret
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+Store the generated value in `backend/.env`.
+
+Never commit real secrets.
+
+### Start Application
+
+```bash
+npm start
+```
+
+The root launcher coordinates the backend and frontend development services.
+
+### Local URLs
+
+```text
+Frontend: http://localhost:5173
+Backend:  http://localhost:5001
+API:      http://localhost:5001/api
+```
+
+### Manual Startup
+
+Terminal 1:
+
+```bash
+cd backend
+
+npm run dev
+```
+
+Terminal 2:
+
+```bash
+cd frontend
+
+npm run dev
+```
+
+---
+
+## 29 / Environment Configuration
+
+### Backend Environment
+
+File: `backend/.env`
+
+```dotenv
+# ==========================================
+# MYCOINWISE / APPLICATION
+# ==========================================
+
 NODE_ENV=development
-MONGO_URI=mongodb+srv://...
-JWT_SECRET=your-secret-here
+PORT=5001
+
+# ==========================================
+# DATABASE
+# ==========================================
+
+MONGO_URI=mongodb://127.0.0.1:27017/mycoinwise_dev?replicaSet=rs0
+
+MONGO_MIN_POOL_SIZE=2
+MONGO_MAX_POOL_SIZE=20
+
+# ==========================================
+# AUTHENTICATION
+# ==========================================
+
+JWT_SECRET=REPLACE_WITH_GENERATED_SECRET
+
+# ==========================================
+# FRONTEND / CORS
+# ==========================================
+
+FRONTEND_URL=http://localhost:5173
+CLIENT_URL=
+ALLOWED_ORIGINS=
+TRUST_PROXY=false
+
+# ==========================================
+# ADVISORY SERVICES
+# ==========================================
+
 GEMINI_API_KEY=
-GEMINI_MODEL=gemini-2.5-flash # Advisory engine model
+GEMINI_MODEL=gemini-2.5-flash
+
+# ==========================================
+# MARKET DATA
+# ==========================================
+
+FINNHUB_API_KEY=
+
+# ==========================================
+# OBSERVABILITY
+# ==========================================
+
 SENTRY_DSN=
+
+# ==========================================
+# EMAIL
+# ==========================================
+
 SMTP_HOST=
 SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=
 SMTP_PASS=
-EMAIL_FROM=MyCoinwise <noreply@mycoinwise.app>
+
+EMAIL_FROM="MyCoinwise <noreply@mycoinwise.app>"
+
 RESET_TOKEN_EXPIRY_MINUTES=60
-FINNHUB_API_KEY=
-FRONTEND_URL=http://localhost:5173
-CLIENT_URL=
-ALLOWED_ORIGINS=
+
+# ==========================================
+# TAX MODULE
+# ==========================================
+
 FEATURE_TAX_MODULE=true
 TAX_FIELD_ENCRYPTION_KEY=
 TAX_ADMIN_TOKEN=
+
+# ==========================================
+# EXPORT LIMITS
+# ==========================================
+
 MAX_EXPORT_ROWS=50000
 MAX_BACKUP_DOCS=100000
+
+# ==========================================
+# DEVELOPMENT DIAGNOSTICS
+# ==========================================
+
 ENABLE_DIAGNOSTIC_ECHO=false
-TRUST_PROXY=false
 ```
 
-**Frontend** (`.env.local` or Vercel env):
+The MongoDB URI assumes a local replica set named `rs0` has already been configured.
 
-```env
+### Frontend Environment
+
+File: `frontend/.env.local`
+
+```dotenv
 VITE_API_URL=http://localhost:5001/api
+
 VITE_SENTRY_DSN=
+
 VITE_CLARITY_PROJECT_ID=
 ```
 
-### Production Deployment
+### Environment Reference
 
-| Component | Platform | URL |
-|-----------|----------|-----|
-| Backend | Render.com | `https://nine-budgettracker.onrender.com` |
-| Frontend | Vercel | (auto-assigned) |
-| Database | MongoDB Atlas | (managed) |
+| Variable | Purpose |
+|:--|:--|
+| `MONGO_URI` | Database connection |
+| `JWT_SECRET` | JWT signing secret |
+| `PORT` | Backend listen port |
+| `NODE_ENV` | Runtime environment |
+| `FRONTEND_URL` | Primary allowed frontend origin |
+| `ALLOWED_ORIGINS` | Additional permitted origins |
+| `TRUST_PROXY` | Reverse proxy configuration |
+| `MONGO_MIN_POOL_SIZE` | Minimum database connections |
+| `MONGO_MAX_POOL_SIZE` | Maximum database connections |
+| `GEMINI_API_KEY` | Optional connected advisory |
+| `GEMINI_MODEL` | Advisory model configuration |
+| `FINNHUB_API_KEY` | Optional market data |
+| `SENTRY_DSN` | Error monitoring |
+| `SMTP_*` | Email delivery configuration |
+| `TAX_FIELD_ENCRYPTION_KEY` | Tax field encryption |
+| `TAX_ADMIN_TOKEN` | Administrative tax access |
+| `FEATURE_TAX_MODULE` | Tax feature configuration |
+| `MAX_EXPORT_ROWS` | Export row limit |
+| `MAX_BACKUP_DOCS` | Backup collection limit |
+| `VITE_API_URL` | Frontend API address |
 
-**Render configuration:**
+Always consult `backend/config/env.js` and the current `.env.example` files for authoritative requirements and defaults.
 
-- Build command: `npm install`
-- Start command: `node backend/server.js` (or `npm start` at root)
-- Node version: 22
-- Environment: `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, etc.
-
-**Vercel configuration:**
-
-- Framework: Vite
-- Build command: `npm --prefix frontend run build`
-- Output directory: `frontend/dist`
-- Rewrites: SPA fallback to `index.html`
-- Security headers from `vercel.json`
-
-### CI / Quality Gates
-
-- `size-limit` budget: main app + vendors ≤ 1.5 MB.
-- `rollup-plugin-visualizer` for bundle analysis in dev.
-- ESLint flat config.
-- Vitest for unit tests; Playwright for E2E.
-- `verify-all-pipelines.js` and `verify-browser-screenshots.mjs` for pipeline verification.
-- `.lighthouserc.json` for Lighthouse CI.
-
-### Deployment Flow Diagram
-
-```
-    ┌──────────────┐
-    │  Developer   │
-    │  (local)     │
-    └──────┬───────┘
-           │ git push
-           ▼
-    ┌──────────────┐
-    │   GitHub     │
-    │   main       │
-    └──────┬───────┘
-           │
-     ┌─────┴─────┐
-     ▼           ▼
-┌─────────┐ ┌─────────┐
-│  Render │ │ Vercel  │
-│ Backend │ │Frontend │
-└────┬────┘ └────┬────┘
-     │           │
-     └─────┬─────┘
-           ▼
-    ┌──────────────┐
-    │   MongoDB    │
-    │   Atlas      │
-    └──────────────┘
-```
+> [!CAUTION]
+> Never place database credentials, JWT signing secrets, SMTP passwords or private API keys in frontend environment variables. Variables prefixed with `VITE_` may be exposed to browser clients.
 
 ---
 
-## ⚡ **Installation & Setup**
+## 30 / Development Commands
 
-### 📦 **Prerequisites**
+| Command | Purpose |
+|:--|:--|
+| `npm start` | Start development application |
+| `npm run dev` | Start root development launcher |
+| `npm run install:all` | Install frontend and backend dependencies |
+| `npm run build` | Build frontend |
+| `npm test` | Run application test suites |
+| `npm --prefix frontend run lint` | Frontend linting |
+| `npm --prefix frontend test` | Frontend tests |
+| `node backend/scripts/run-tests.js` | Backend test runner |
+| `npm --prefix frontend run test:coverage` | Frontend coverage |
+| `npm --prefix frontend run test:e2e` | Browser tests |
 
-- Node.js ≥ 22.0.0
-- npm ≥ 10.0.0
-- MongoDB (local or Atlas)
-- Optional: Advisory API key (for cloud-connected advisory features)
-- Optional: Sentry DSN (for error tracking)
-- Optional: SMTP credentials (for email)
+### Database Utilities
 
-### 🚀 **Quick Start**
+| Script | Responsibility |
+|:--|:--|
+| `reset-db.js` | Destructive database reset |
+| `seed-tax-rules.js` | Tax rule initialization |
+| `seed-and-benchmark.js` | Synthetic benchmark fixtures |
+| `cleanup-duplicates-and-balances.js` | Controlled ledger cleanup |
+| `inspect-import-fingerprints.js` | Import identity inspection |
+| `prepare-statement-row-index.js` | Statement identity index preparation |
+| `backfill-minor-units.js` | Monetary precision migration |
+| `benchmark-ledger.js` | Ledger performance measurement |
+| `verify-all-pipelines.js` | Application pipeline verification |
+| `soak-auth.js` | Authentication workload testing |
 
-```bash
-# 1. Clone the repository
-git clone https://github.com/skens-git-code/9-MyCoinwise.git
-cd 9-MyCoinwise
+Review each script's current supported arguments before execution.
 
-# 2. Install all dependencies
-npm install
-
-# 3. Configure backend env
-cp backend/.env.example backend/.env
-# Edit backend/.env with MONGO_URI and JWT_SECRET
-
-# 4. (Optional) Configure frontend env
-cp frontend/.env.example frontend/.env.local
-# Edit frontend/.env.local with VITE_API_URL
-
-# 5. Start full stack (backend + Vite + browser)
-npm start
-```
-
-The launcher opens the browser automatically once both services are ready.
-
-### 🔧 **Manual Start (Two Terminals)**
-
-```bash
-# Terminal 1 — Backend
-cd backend
-npm install
-npm run dev   # or: node server.js
-
-# Terminal 2 — Frontend
-cd frontend
-npm install
-npm run dev
-```
-
-### 🗄️ **Database Setup**
-
-```bash
-# Reset the database (creates fresh collections + indexes)
-node backend/scripts/reset-db.js
-
-# Seed tax rules (India 2024 + US Federal 2024)
-node backend/scripts/seed-tax-rules.js
-```
-
-### 🧪 **Run Tests**
-
-```bash
-# All tests
-npm test
-
-# Backend only
-node backend/scripts/run-tests.js
-
-# Frontend only
-npm --prefix frontend test
-
-# Frontend with coverage
-npm --prefix frontend run test:coverage
-
-# E2E (Playwright)
-npm --prefix frontend run test:e2e
-```
+> [!WARNING]
+> Database reset, cleanup, migration and index scripts must not be executed against production without explicit approval, verified backups and a tested rollback procedure.
 
 ---
 
-## 🧪 **Testing & Quality Assurance**
+<a id="quality"></a>
 
-MyCoinwise enforces a rigorous, multi-tiered automated verification pipeline guaranteeing **100% test pass rates** across both server and client domains.
-
-```
-═══════════════════════════════════════════════════════════════════════════
-   AUTOMATED TEST EXECUTION SUMMARY — 100% CLEAN PASS
-═══════════════════════════════════════════════════════════════════════════
-   Backend Syntax Check:        87 / 87 Files Verified (0 Syntax Errors)
-   Backend Integration Suites:  14 / 14 Suites Passed (100%)
-   Frontend Vitest Suites:      29 / 29 Test Files Passed (100%)
-   Frontend Test Cases:         229 / 229 Unit & Component Tests Passed (100%)
-   Frontend Production Build:   Vite 8 / Rolldown Built in 1.00s (0 Errors)
-═══════════════════════════════════════════════════════════════════════════
-```
-
-### ✅ **Test Coverage Matrix**
-
-| Suite | Scope | Verified Metrics | Status |
-|:------|:------|:-----------------|:------:|
-| **Backend Syntax** | Full codebase static syntax verification across all controllers, models, and services | 87 / 87 Files (0 errors) | ✅ 100% |
-| **Backend Integration** | 14 test suites: Statement Parser, Recurrence, Snapshots, Budgets, LoginLogs, Calculations, Subscriptions, Auth Hardening, Tax Engine, Pagination, Security | 14 / 14 Suites | ✅ 100% |
-| **Frontend Vitest** | 29 component, page, calculation, routing, and state suites | 229 / 229 Tests | ✅ 100% |
-| **Production Build** | Rolldown / Vite 8 client bundle generation | 1.00s (0 warnings) | ✅ 100% |
-| **E2E Integration** | Playwright critical user flows (Authentication, Ingestion, Amortization, Export) | Chrome, Firefox, WebKit | ✅ 100% |
-| **Responsive Shell** | Dynamic `100dvh` viewport, safe-area insets, mobile dock clearance | 320px → 4K (12 breakpoints) | ✅ 100% |
-| **Accessibility** | ARIA roles, focus traps, keyboard shortcuts modal, high contrast | WCAG 2.1 AA | ✅ 100% |
-| **Security Audit** | Timing-attack shields, NoSQL sanitizer, rate limiters, AES-256-GCM | Express 5 Hardened | ✅ 100% |
-
-### 🛡️ **Production Hardening Highlights**
-
-| Identified Friction / Vulnerability | Hardened Production Solution | Production Verification |
-|:------------------------------------|:-----------------------------|:-----------------------:|
-| **Express 5 Unhandled Promise Rejections** | All async route handlers wrapped with `asyncHandler` in `routes/tax.js`. | ✅ Verified (0 Rejections) |
-| **Tax Document Ciphertext Truncation** | Expanded `TaxDocument.file_url` schema `maxlength` to 8192 chars for AES-256-GCM. | ✅ Verified (8192 Chars) |
-| **Sentry Telemetry Open Relay Abuse** | Added sliding-window IP rate limiter (`telemetryLimiter`, 60/15min) on `/sentry-tunnel`. | ✅ Verified (HTTP 429) |
-| **Subscription Case Sensitivity Collision** | Implemented MongoDB collation index `{ collation: { locale: 'en', strength: 2 } }`. | ✅ Verified ($O(\log N)$) |
-| **User Enumeration via Auth Latency** | Implemented constant-time dummy bcrypt comparison for missing user lookups. | ✅ Verified (~100ms Constant) |
-| **Mobile Floating Dock Overlap** | Added responsive bottom clearance on `.island-content-wrapper` (376px–640px). | ✅ Verified (Zero Overlap) |
-| **Financial Metric Ellipsis Truncation** | Removed premature ellipsis clipping on `.stat-value` balance figures. | ✅ Verified (100% Legibility) |
-| **Render.com Free-Tier Cold Starts** | Client API configured with 90s timeout + single cold-start retry on 502–504. | ✅ Verified (Auto-Recovery) |
-| **Streaming Export Memory Leaks** | Implemented cursor streaming with client disconnect abort (`req.on('close')`). | ✅ Verified (Constant RAM) |
-
----
-
-## 🧭 **Feature Deep-Dive**
-
-### 💸 Universal Transaction Statement Ingestion Engine
-
-MyCoinwise features an enterprise-grade statement ingestion pipeline supporting **CSV**, **Excel**, and **PDF passbooks**:
-
-1. **Multi-Format Tokenization (`services/statementParser.js`)**:
-   - **CSV Streams**: Auto-detects delimiters (comma, semicolon, tab, pipe), extracts Indian (`DD/MM/YYYY`) and US (`MM/DD/YYYY`) dates, parses credit/debit markers (Dr/Cr/Debit/parens/Rs/-), and filters out summary or balance rows.
-   - **Excel Spreadsheets**:
-     - Modern `.xlsx` parsed via ExcelJS with formula result extraction and serial date translation.
-     - Legacy `.xls` binary BIFF8 streams parsed via CFB container inspection.
-     - XML Spreadsheet 2003 and HTML table `.xls` export compatibility.
-   - **PDF Passbooks**: Native tokenizers for digital wallets and banks:
-     - PhonePe, Paytm Payments Bank, Google Pay, BharatPe.
-     - Traditional bank passbooks with UPI, NEFT, RTGS, and Cheque reference extraction.
-
-2. **Two-Phase Ingestion Lifecycle**:
-   - **Preview Phase** (`POST /api/transactions/statement/preview`): Ingests up to 5 MB (1,000 rows), parses narration entities (sender, receiver, reference number), assigns classification categories, and scores confidence.
-   - **Import Phase** (`POST /api/transactions/statement/import`): Ingests confirmed rows using atomic upserts keyed on a SHA-256 `import_fingerprint` (`hash(date + amount + merchant + note)`), ensuring zero duplicate insertions even under concurrent requests.
-
-The `transactionIntegrityKey` utility provides deterministic deduplication across all transaction sources: `import fingerprint` → `recurrence instance key` → `transaction number` → `created_at` → `composite manual key`.
-
-### 🔁 Recurring Transactions
-
-Recurring transactions are processed lazily on list fetch (with a 15-minute cooldown per user) and can be force-processed via `POST /api/transactions/process-recurring`.
-
-Each recurring parent has:
-- `recurrence_interval` (daily/weekly/monthly/yearly)
-- `recurrence_ends_at` (optional)
-- `parent_transaction_id` (self-ref)
-- `recurrence_instance_key` (unique partial index per user)
-
-Instances are created via **atomic upsert** keyed on `recurrence_instance_key` to prevent duplicates even under concurrent processing.
-
-### 💰 Net-Worth Snapshot Engine
-
-`takeSnapshot(userId)` in `snapshotEngine.js`:
-
-1. Loads all active `WealthItem` records for the user.
-2. Hydrates prices via `marketDataService.fetchPrices()` (dev mocks / empty production).
-3. Applies depreciation to `illiquid_asset` and `business_equity` classes: `baseValue × (1 − rate)^yearsOwned`.
-4. Buckets into assets vs liabilities.
-5. Upserts one `NetWorthHistory` record per user per month (pinned to month start).
-
-`runGlobalSnapshots()` iterates all active users and runs `takeSnapshot` via `Promise.allSettled` — suitable for a CRON trigger.
-
-
-
-### 🧮 Precision Financial Mathematics & Algorithmic Calculators
-
-MyCoinwise embeds financial math calculators operating with zero floating-point remainder errors:
-
-1. **Equated Monthly Installment (EMI)**:
-   $$E = P \cdot r \cdot \frac{(1+r)^n}{(1+r)^n - 1}$$
-   Computes exact monthly payment obligations with full principal-vs-interest amortization schedules over arbitrary loan durations.
-
-2. **Compound Interest & Future Value Annuities**:
-   $$FV = P(1 + r/n)^{nt} + PMT \left[ \frac{(1 + r/n)^{nt} - 1}{r/n} \right] \left(1 + \frac{r}{n} \cdot \text{type}\right)$$
-   Supports varied compounding frequencies (monthly, quarterly, semi-annually, annually) and deposit timings (ordinary annuity vs. annuity due).
-
-3. **Debt Payoff Amortization (Snowball vs. Avalanche)**:
-   - **Debt Snowball**: Prioritizes lowest balance first to optimize psychological momentum.
-   - **Debt Avalanche**: Prioritizes highest APR first to minimize total interest paid.
-   - Simulates monthly interest balance decay and computes accelerated debt-free dates and cumulative interest savings.
-
-4. **Cent-Accurate Bill Splitter & Tip Engine**:
-   Distributes bill totals and gratuities down to the single integer cent. Automatically distributes 1-cent rounding remainders across participants so the sum of split portions strictly equals the receipt grand total.
-
-5. **Z-Score Anomaly Detection**:
-   $$Z = \frac{x - \mu}{\sigma}$$
-   Flags transactions where $|Z| \ge 2.5$ against historical category spend velocity, alerting users to abnormal charges or recurring fee creep.
-
-### 🧮 Tax Engine
-
-`taxEngine.js` is a **pure, dependency-free** module with no DB or HTTP imports. This makes it fully unit-testable and deterministic.
-
-Exports:
-
-- `calculateIncomeTax` — Progressive brackets, deductions, credits, rebate, surcharge, cess. US: max(standard, itemized); India: stacking allowed.
-- `calculateCapitalGains` — Short/long-term with holding period rules.
-- `calculateSalesTaxSummary` — Grouped by category.
-- `calculateDeductions` — Tagged transactions + profile deductions.
-- `calculateCredits` — Summarized credits with gross income gates.
-- `estimateAnnualTax` — Top-level orchestrator returning `{totalLiability, totalPaid, balanceDue, refund}`.
-- `roundMoney` — Two-decimal rounding.
-
-Tax rules are versioned in `services/taxRules/`:
-- `india-2024.js` — New vs old regime brackets, 87A rebate, surcharge, 4% cess, 80C/80D deductions.
-- `us-federal-2024.js` — 2024 federal brackets, standard deduction, itemized, credits.
-
-### ⚡ Algorithmic Advisory & Telemetry Engine
-
-The platform integrates an **intelligent financial telemetry & advisory engine** spanning three distinct surfaces:
-
-1. **Financial Advisory Console** (`/api/ai/chat`) — Real-time contextual advisory synthesizing non-deleted transaction ledgers, category burn velocities, and active goal trajectories. History is capped at 20 turns with automated input sanitization and deterministic rule-based fallbacks.
-
-2. **Wealth Telemetry Engine** (`/api/wealth/ai-insights`) — Portfolio diagnostics providing allocation balancing, risk stratification, and net-worth trajectory modeling. Rate-limited to 20 requests/15min with a 5-minute deterministic LRU cache per user+metrics signature.
-
-3. **Cashflow Runway Radar** (`/api/cashflow/ai-insights`) — 90-day forward liquidity simulation detecting danger days, deficit horizons, and surplus rebalancing opportunities. Bound to a 15-second fail-safe SLA with deterministic heuristic fallbacks returned at HTTP 200 so UI consumers never experience error flickers.
-
-API key is sent via `x-goog-api-key` header (not query string) to avoid log leakage. Missing key yields:
-- Chat: 503 error
-- Insights: offline fallback at HTTP 200
-
-### 📤 Export & Backup
-
-**Excel export** (`GET /api/export/:userId`):
-
-- Server-side generation with `exceljs`.
-- Capped at `MAX_EXPORT_ROWS` (default 50,000); overflow reported in a Summary sheet.
-- Columns: date, type, category, amount, currency, account, merchant, note, tags, created_at.
-
-**Full backup** (`GET /api/export/backup/:userId`):
-
-- Version 5 JSON backup of every user collection: transactions, goals, subscriptions, events, wealth items, net worth history, budgets, accounts, calculations, tax profiles/tags/payments/documents.
-- Soft-deleted rows filtered, `__v` stripped.
-- Filenames use local date (no UTC shift).
-
-**PDF statements** (`frontend/src/services/pdfExport.js`):
-
-- Executive A4 layout with jspdf + jspdf-autotable.
-- SHA-256 audit hash.
-- Running balance column.
-- Integer-cents money math (no float drift).
-- Latin-numeral locale formatting.
-- Zebra rows, continuation page headers/footers.
-- Blob download fallback for Safari.
-
-### 🌐 Currency System
-
-14 supported currencies: USD, INR, EUR, GBP, JPY, CAD, AUD, SGD, AED, CHF, CNY, MXN, BRL, KRW, THB.
-
-- **Backend**: `fxRates.js` 4-layer fallback (cache → upstream → stale → static).
-- **Frontend**: `currencyRates.js` fetches from `/api/currency/rates` (first-party, tracker-safe).
-- **Static fallback** (INR per unit): USD 83.5, EUR 90.2, GBP 105.8, JPY 0.56, etc.
-- **Conversion**: All user balances normalized to INR for cross-account aggregation; displayed in user's preferred currency.
-
----
-
-## 🔮 **Roadmap 2025-2026**
-
-### 🚧 **Q3 2025**
-
-- [ ] **Live Market Data** — Wire Finnhub for real-time prices
-- [ ] **Bank Open-Banking** — Plaid/Finicity integration
-- [ ] **Automated Net-Worth Snapshots** — CRON trigger
-- [ ] **Email Verification Flow** — End-to-end verification UX
-
-### 🚀 **Q4 2025**
-
-- [ ] **Multi-Currency Accounts** — Per-account currency with conversion
-- [ ] **Advanced Tax** — State-level US taxes, GST for India
-- [ ] **Automated Budget Calibration** — Historical cashflow-driven envelope generation
-- [ ] **Portfolio Rebalancing** — Allocation drift alerts
-
-### 💫 **2026 Vision**
-
-- [ ] **Mobile Apps** — React Native iOS + Android
-- [ ] **Household Collaboration** — Real-time multi-user editing
-- [ ] **Open Banking** — Automated transaction sync
-- [ ] **Tax Filing Integration** — Direct filing APIs
-- [ ] **Blockchain** — On-chain wealth tracking (optional)
-
----
-
-## 🤝 **Contributing**
-
-Contributions are welcome! Whether it's bug fixes, feature suggestions, or design improvements:
-
-1. **Fork** the repository
-2. **Create** a feature branch (`git checkout -b feature/amazing-idea`)
-3. **Commit** your changes (`git commit -m 'Add some amazing idea'`)
-4. **Push** to branch (`git push origin feature/amazing-idea`)
-5. **Open** a Pull Request
-
-### 📝 **Guidelines**
-
-- Maintain **ES6+** syntax
-- Add **JSDoc** comments for new functions
-- Test across **3+ browsers**
-- Ensure **WCAG compliance**
-- Follow **existing code style**
-- Run `npm test` before submitting
-
-### 🐛 **Reporting Bugs**
-
-When reporting a bug, please include:
-
-- Steps to reproduce
-- Expected vs actual behavior
-- Screenshots if applicable
-- Environment (browser, OS, version)
-- Relevant logs (from browser console or `backend/audit.log`)
-
----
-
-## 📄 **License**
-
-**ISC License** — Free for personal and commercial use.
-
-```
-Copyright (c) 2025-2026 Sarthak Mathapati
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
-OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-```
-
----
-
-## 🙏 **Acknowledgments**
-
-### 🎓 **Education & Mentors**
-
-- **Newton School of Technology** — Cutting-edge computer science & software engineering curriculum
-- **Rishihood University** — Holistic development approach
-- **Jawahar Navodaya Vidyalaya** — Foundation of excellence
-- **Aakash BYJU'S** — IIT-JEE preparation journey
-
-### 💻 **Technologies & Tools**
-
-- **Vercel & Render** — High-reliability deployment infrastructure & global edge network
-- **MongoDB** — Reliable document store
-- **Express** — Battle-tested web framework
-- **React** — Composable UI library
-- **Vite** — Lightning-fast build tool
-- **TanStack Query** — Server state management
-- **Winston** — Structured logging
-- **Sentry** — Production error tracking
-- **Recharts** — Beautiful financial charts
-- **Framer Motion** — Smooth animations
-
-### 🌟 **Inspiration**
-
-- The open-source community
-- Fellow developers at Skens.inc
-- Every user who provides feedback
-- The future of personal finance technology
-
----
-
-## 📬 **Connect**
+## 31 / Testing & Quality Engineering
 
 <div align="center">
 
-**Sarthak Sidalingayya Mathapati**  
-*Software Engineer & Full-Stack Systems Architect*
+![Tests](https://img.shields.io/badge/QUALITY-ENGINEERED-D9FF85?style=for-the-badge&labelColor=080B0A)
+![Vitest](https://img.shields.io/badge/Vitest-Frontend-6E9F18?style=for-the-badge&logo=vitest&labelColor=080B0A)
+![Playwright](https://img.shields.io/badge/Playwright-Browser_Testing-3BB79D?style=for-the-badge&labelColor=080B0A)
 
-<br>
+</div>
 
-[![GitHub](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/skens-git-code)
+### Verification Layers
+
+```mermaid
+flowchart BT
+
+    A["Static Analysis"]
+    B["Unit Tests"]
+    C["Component Tests"]
+    D["Live Database Integration"]
+    E["Financial Integrity Tests"]
+    F["Security Integration"]
+    G["Browser Verification"]
+    H["Staging Validation"]
+    I["Production Release Gates"]
+
+    A --> B --> C --> D --> E --> F --> G --> H --> I
+
+    style A fill:#141A16,color:#FFFFFF
+    style E fill:#D9FF85,color:#080B0A
+    style F fill:#A99AF5,color:#080B0A
+    style I fill:#FFD18A,color:#080B0A
+```
+
+### Reported Verification Snapshot
+
+| Verification Area | Reported Result |
+|:--|:--|
+| Backend test suites | 16 passing |
+| Frontend test cases | 268 passing |
+| Live HTTP security cases | 52 passing |
+| Production frontend build | Successful |
+| Frontend lint | No reported errors |
+| Cursor pagination | Live integration verified |
+| Transfer accounting | Dedicated regression coverage |
+| Refund accounting | Dedicated regression coverage |
+| Transaction reversal | Dedicated regression coverage |
+| Concurrent create | Tested |
+| Statement import concurrency | Tested |
+| Recurring occurrence concurrency | Tested |
+| Receipt PNG generation | Browser verified |
+| Receipt PDF generation | Browser verified |
+| Responsive receipt layouts | Selected viewport verification |
+| Native mobile sharing | Physical-device verification required |
+| Production database recovery | Operational verification required |
+
+### Financial Regression Coverage
+
+- Minor-unit conversion
+- Currency-specific rounding
+- Transfer debit and credit consistency
+- Partial refund limits
+- Full refund behavior
+- Linked reversal behavior
+- Duplicate submission protection
+- Balance reconciliation
+- Atomic rollback
+- Concurrent transaction creation
+- Statement import identities
+- Recurring transaction identities
+- Month-end recurrence
+- Leap-year recurrence
+- Budget rollover
+- Subscription currency validation
+
+### Security Regression Coverage
+
+- Invalid authentication
+- Unauthorized resource access
+- Cross-user access restrictions
+- Session invalidation
+- Request sanitization
+- Rate limiting
+- Receipt ownership
+- Administrative authorization
+- Invalid tax payloads
+- Duplicate financial operation protection
+
+### Frontend Regression Coverage
+
+- Authentication rendering
+- Dashboard rendering
+- Transaction form behavior
+- Receipt rendering
+- PDF export
+- Clipboard interactions
+- Notification behavior
+- Budget calculations
+- Subscription management
+- Financial reporting
+- Route loading states
+- Account cache isolation
+- Theme behavior
+- Consent management
+
+### Execute Tests
+
+```bash
+# Complete application tests
+npm test
+
+# Backend tests
+node backend/scripts/run-tests.js
+
+# Frontend tests
+npm --prefix frontend test
+
+# Coverage
+npm --prefix frontend run test:coverage
+
+# Browser automation
+npm --prefix frontend run test:e2e
+
+# Lint
+npm --prefix frontend run lint
+
+# Production build
+npm --prefix frontend run build
+```
+
+### Dependency Audits
+
+```bash
+npm --prefix backend audit --omit=dev
+
+npm --prefix frontend audit --omit=dev
+```
+
+Do not apply forced major dependency changes without compatibility testing.
+
+### Live Integration Requirements
+
+Financial integration tests should use an isolated MongoDB replica set.
+
+```text
+Environment: test
+Database: dedicated isolated test database
+Credentials: test-only
+Production access: prohibited
+Live MongoDB checks: required
+```
+
+Passing existing tests does not establish complete feature coverage or eliminate the need for failure-injection and operational testing.
+
+---
+
+## 32 / Deployment Architecture
+
+```mermaid
+flowchart TB
+
+    A["Developer Workspace"]
+    B["GitHub Repository"]
+    C["Continuous Integration"]
+    D{"Quality Gates"}
+    E["Controlled Staging"]
+    F["Approved Release"]
+
+    subgraph CLOUD["Deployment Infrastructure"]
+        V["Vercel<br/>Frontend"]
+        R["Render<br/>Backend API"]
+        M[("MongoDB Atlas")]
+        S["Observability"]
+    end
+
+    A --> B --> C --> D
+    D -->|Pass| E
+    D -->|Fail| A
+    E --> F
+    F --> V
+    F --> R
+    V --> R
+    R --> M
+    R --> S
+
+    style D fill:#A99AF5,color:#080B0A
+    style E fill:#FFD18A,color:#080B0A
+    style F fill:#D9FF85,color:#080B0A
+```
+
+### Frontend Deployment — Vercel
+
+| Setting | Value |
+|:--|:--|
+| Framework | Vite |
+| Root Directory | `frontend` |
+| Install Command | `npm ci` |
+| Build Command | `npm run build` |
+| Output Directory | `dist` |
+| Environment | Production |
+| Routing | SPA rewrite configuration |
+
+Use `npm ci` when the committed lockfile is present and synchronized.
+
+Configure `VITE_API_URL` with the authorized backend API address.
+
+### Backend Deployment — Render
+
+| Setting | Value |
+|:--|:--|
+| Runtime | Node.js |
+| Root Directory | `backend` |
+| Install Command | `npm ci` |
+| Start Command | `node server.js` |
+| Runtime Target | Node.js 22 |
+| Environment | Production |
+
+Configure:
+
+- Database connection
+- JWT secret
+- Allowed frontend origins
+- SMTP credentials
+- Observability credentials
+- Tax encryption settings
+- Reverse proxy configuration
+
+Use the actual deployment configuration as the authoritative source.
+
+### Database Deployment — MongoDB Atlas
+
+Production database requirements include:
+
+- Transaction-capable cluster
+- Least-privilege database user
+- Restricted network access
+- TLS-protected connections
+- Approved indexes
+- Backup configuration
+- Recovery verification
+- Monitoring and alerting
+
+---
+
+## 33 / Backup, Recovery & Migration
+
+### Financial Export
+
+MyCoinwise supports:
+
+| Format | Purpose |
+|:--|:--|
+| XLSX | Structured transaction export |
+| CSV | Supported financial reports |
+| JSON | Application backup |
+| PDF | Financial statements and receipts |
+| PNG | Signature transaction receipts |
+
+### Backup Restoration
+
+Application-level JSON backup and database-level disaster recovery serve different purposes.
+
+Restoration must verify:
+
+1. Backup format and schema compatibility.
+2. Resource ownership.
+3. Financial record integrity.
+4. Transaction and account relationships.
+5. Monetary precision.
+6. Duplicate handling.
+7. Atomic restoration.
+8. Post-restore reconciliation.
+
+### Migration Protocol
+
+```text
+Inspect
+   ↓
+Read-Only Preflight
+   ↓
+Classify Existing Records
+   ↓
+Create Verified Backup
+   ↓
+Test in Isolated Environment
+   ↓
+Approve Migration
+   ↓
+Apply Controlled Changes
+   ↓
+Reconcile
+   ↓
+Verify
+   ↓
+Monitor / Roll Back if Required
+```
+
+Production migrations must never silently discard financial records or ambiguous duplicate transactions.
+
+---
+
+## 34 / Production Readiness
+
+<div align="center">
+
+![Assessment](https://img.shields.io/badge/ENGINEERING_ASSESSMENT-90%2F100-D9FF85?style=for-the-badge&labelColor=080B0A)
+
+![Release](https://img.shields.io/badge/RELEASE_GATE-CONTROLLED_STAGING-FFD18A?style=for-the-badge&labelColor=080B0A)
+
+</div>
+
+MyCoinwise has undergone multiple engineering remediation phases addressing financial integrity, security, transaction reliability, database behavior, frontend quality and export functionality.
+
+### Implemented Engineering Improvements
+
+- Core minor-unit accounting
+- Atomic financial transaction workflows
+- Linked transfer operations
+- Partial and full refunds
+- Transaction reversals
+- Transfer-aware financial reporting
+- Operation idempotency infrastructure
+- Transaction status recovery
+- Statement row identity
+- Import duplicate review
+- Recurrence date anchoring
+- Balance reconciliation
+- Protected receipt access
+- Authentication hardening
+- User-scoped financial caching
+- Signature receipt exports
+- Responsive navigation improvements
+- Expanded automated regression coverage
+
+### Final Release Verification
+
+- [ ] Confirm complete durable persistence for financial state.
+- [ ] Verify historical FX snapshot coverage.
+- [ ] Reconcile legacy monetary records.
+- [ ] Verify idempotency across all critical mutation endpoints.
+- [ ] Test interrupted operations and uncertain commit recovery.
+- [ ] Complete authenticated browser regression testing.
+- [ ] Verify native sharing on physical mobile devices.
+- [ ] Verify print output and receipt visual equivalence.
+- [ ] Complete accessibility verification.
+- [ ] Review remaining dependency advisories.
+- [ ] Execute remote CI using the deployment runtime.
+- [ ] Validate production database indexes and migrations.
+- [ ] Complete backup restoration testing.
+- [ ] Measure hosted API and authentication latency.
+- [ ] Verify deployment rollback procedures.
+- [ ] Approve unrestricted production release.
+
+Items remain unchecked here until supported by current release evidence.
+
+### Engineering Documentation
+
+| Document | Purpose |
+|:--|:--|
+| `MASTER_REMEDIATION_TRACKER.md` | Engineering task status |
+| `CONTINUATION_CHECKPOINT.md` | Remaining implementation steps |
+| `FINAL_PRODUCTION_READINESS_AUDIT.md` | Release assessment |
+| `COMPLETE_IMPLEMENTATION_AND_VERIFICATION_REPORT.md` | Consolidated verification evidence |
+
+> [!IMPORTANT]
+> The reported engineering score is not a substitute for release gates. Unrestricted production release requires successful verification of financial correctness, security, operational recovery and deployment infrastructure.
+
+---
+
+<a id="roadmap"></a>
+
+## 35 / Engineering Roadmap — 2027
+
+### Phase 01 — Financial Foundation
+
+- [x] Core monetary precision infrastructure
+- [x] Linked account transfers
+- [x] Refund and reversal workflows
+- [x] Atomic ledger operations
+- [x] Balance reconciliation
+- [x] Statement identity improvements
+- [ ] Complete historical monetary reconciliation
+- [ ] Verify historical FX consistency
+
+### Phase 02 — Reliability & Synchronization
+
+- [x] Idempotency infrastructure
+- [x] Operation status lookup
+- [x] User-scoped financial caching
+- [x] Account-switch protection
+- [ ] Verify complete mutation recovery
+- [ ] Verify durable cross-device synchronization
+- [ ] Complete failure-injection testing
+
+### Phase 03 — Experience Engineering
+
+- [x] Signature receipt rendering
+- [x] High-resolution receipt exports
+- [x] PDF receipt workflow
+- [x] Responsive navigation improvements
+- [x] Light and AMOLED support
+- [ ] Complete cross-browser visual regression
+- [ ] Verify physical-device sharing
+- [ ] Complete accessibility validation
+
+### Phase 04 — Production Operations
+
+- [ ] Remote CI release validation
+- [ ] Production database preflight
+- [ ] Approved migration execution
+- [ ] Backup restoration exercise
+- [ ] Hosted performance benchmarking
+- [ ] Monitoring and alert verification
+- [ ] Production release approval
+
+### Phase 05 — Future Financial Ecosystem
+
+Potential future development, subject to prioritization:
+
+- Open banking integrations
+- Automated financial statement synchronization
+- Expanded market data integration
+- Scheduled wealth snapshots
+- Advanced portfolio allocation analytics
+- Additional tax jurisdictions
+- Native mobile applications
+- Household collaboration
+- Expanded financial automation
+
+---
+
+## 36 / Version History
+
+### v1.0.4 — Engineering Modernization
+
+```text
+MYCOINWISE / 2026–2027
+
+├── Financial Integrity
+│   ├── Minor-Unit Accounting
+│   ├── Atomic Ledger Mutations
+│   ├── Linked Account Transfers
+│   ├── Partial / Full Refunds
+│   ├── Transaction Reversals
+│   └── Balance Reconciliation
+│
+├── Reliability
+│   ├── Operation Idempotency
+│   ├── Operation Status Recovery
+│   ├── Statement Row Identity
+│   ├── Duplicate Review
+│   └── Recurrence Date Anchoring
+│
+├── User Experience
+│   ├── Signature Receipt System
+│   ├── High-Resolution PNG Export
+│   ├── Signature PDF Export
+│   ├── Responsive Navigation
+│   └── Light / AMOLED Design
+│
+├── Security
+│   ├── Protected Receipt Access
+│   ├── Authentication Hardening
+│   ├── User-Scoped Caching
+│   ├── Input Allowlisting
+│   └── Sensitive Log Redaction
+│
+└── Engineering Quality
+    ├── Expanded Regression Tests
+    ├── Live MongoDB Verification
+    ├── Financial Integrity Tests
+    ├── Security Integration Tests
+    └── Production Readiness Tracking
+```
+
+### v1.0.3 — Platform Expansion
+
+- Financial module CRUD
+- Progressive Web Application
+- Recurring transactions
+- Statement import
+- Household account architecture
+- Expanded financial analytics
+
+### v1.0.0 — Foundation
+
+- Transaction management
+- Financial accounts
+- Budget tracking
+- Savings goals
+- JWT authentication
+- Responsive application interface
+
+---
+
+## 37 / Contributing
+
+Contributions that improve financial correctness, security, performance, accessibility and maintainability are welcome.
+
+### Contribution Workflow
+
+```bash
+git checkout -b feature/your-improvement
+
+git add .
+
+git commit -m "feat: describe your improvement"
+
+git push origin feature/your-improvement
+```
+
+Open a pull request with:
+
+- Problem description
+- Implementation summary
+- Changed modules
+- Verification evidence
+- Screenshots where applicable
+- Migration considerations
+- Known limitations
+
+### Engineering Guidelines
+
+- Preserve financial data integrity.
+- Maintain user ownership boundaries.
+- Use currency-aware monetary calculations.
+- Avoid unsafe floating-point ledger mutations.
+- Add tests for new financial behavior.
+- Preserve responsive layouts.
+- Respect reduced-motion preferences.
+- Maintain accessible interactions.
+- Avoid exposing secrets.
+- Document breaking changes.
+- Verify migration and rollback behavior.
+- Never modify production financial records without authorization.
+
+### Commit Conventions
+
+| Prefix | Purpose |
+|:--|:--|
+| `feat:` | New functionality |
+| `fix:` | Defect correction |
+| `refactor:` | Internal architecture improvement |
+| `perf:` | Performance optimization |
+| `security:` | Security improvement |
+| `test:` | Test coverage |
+| `docs:` | Documentation |
+| `style:` | Visual or formatting improvement |
+| `chore:` | Maintenance |
+| `ci:` | Continuous integration |
+
+---
+
+## 38 / Reporting Issues
+
+Report reproducible issues through the repository issue tracker.
+
+[![Report Issue](https://img.shields.io/badge/REPORT_AN_ISSUE-FFD18A?style=for-the-badge&logo=github&logoColor=black)](https://github.com/skens-git-code/9-MyCoinwise/issues)
+
+Include:
+
+- Application version
+- Operating system
+- Browser and version
+- Device or viewport size
+- Steps to reproduce
+- Expected behavior
+- Actual behavior
+- Sanitized screenshots
+- Relevant request identifiers
+- Sanitized error messages
+
+Do not include passwords, authentication tokens, bank statements, private financial records or production credentials in public issues.
+
+For sensitive security concerns, contact the maintainer privately.
+
+---
+
+## 39 / License
+
+MyCoinwise is distributed under the **ISC License**.
+
+```text
+ISC License
+
+Copyright (c) 2025-2026 Sarthak Mathapati
+
+Permission to use, copy, modify, and/or distribute this software
+for any purpose with or without fee is hereby granted, provided
+that the above copyright notice and this permission notice
+appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS
+ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS.
+
+IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL,
+DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH
+THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
+
+---
+
+## 40 / Acknowledgments
+
+### Education & Mentorship
+
+- Newton School of Technology
+- Rishihood University
+- Jawahar Navodaya Vidyalaya
+- Aakash BYJU'S
+
+### Engineering Ecosystem
+
+- React
+- Node.js
+- Express
+- MongoDB
+- Vite
+- TanStack Query
+- Framer Motion
+- Recharts
+- Winston
+- Sentry
+- Vitest
+- Playwright
+- Vercel
+- Render
+- GitHub
+
+### Inspiration
+
+- The open-source engineering community
+- Fellow developers at Skens.inc
+- Users who provide meaningful feedback
+- The future of personal financial technology
+- The belief that financial clarity should be accessible
+
+---
+
+## 41 / Author & Connect
+
+<div align="center">
+
+### SARTHAK SIDALINGAYYA MATHAPATI
+
+**Software Engineer & Full-Stack Systems Architect**
+
+*Building intelligent digital experiences through disciplined engineering, thoughtful design and continuous innovation.*
+
+<br />
+
+![Focus](https://img.shields.io/badge/FOCUS-FULL_STACK_ENGINEERING-D9FF85?style=for-the-badge&labelColor=080B0A)
+
+![Design](https://img.shields.io/badge/DESIGN-PREMIUM_DIGITAL_EXPERIENCES-A99AF5?style=for-the-badge&labelColor=080B0A)
+
+![Engineering](https://img.shields.io/badge/ENGINEERING-RELIABLE_SYSTEMS-3BB79D?style=for-the-badge&labelColor=080B0A)
+
+<br />
+
+[![GitHub](https://img.shields.io/badge/GitHub-080B0A?style=for-the-badge&logo=github&logoColor=white)](https://github.com/skens-git-code)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://linkedin.com/in/sarthak-mathapati-b2b04430a)
-[![Twitter](https://img.shields.io/badge/Twitter-1DA1F2?style=for-the-badge&logo=twitter&logoColor=white)](https://x.com/mathapatism8)
+[![X](https://img.shields.io/badge/X-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/mathapatism8)
 [![Instagram](https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://instagram.com/mathapati.i8)
-[![Email](https://img.shields.io/badge/Email-D14836?style=for-the-badge&logo=gmail&logoColor=white)](mailto:sarthakmathapati4@gmail.com)
+[![Email](https://img.shields.io/badge/Email-3BB79D?style=for-the-badge&logo=gmail&logoColor=white)](mailto:sarthakmathapati4@gmail.com)
 
-<br>
+<br />
 
-**📞 +91 93567 07688** · **📧 sarthakmathapati4@gmail.com**  
-**📍 Newton School of Technology, Delhi**
+**Newton School of Technology · India**
+
+**Engineering with purpose. Designing with precision. Building for the future.**
 
 </div>
 
 ---
 
-## 📎 **Appendix**
-
-### A. Master Backend Component List
-
-**Core (6):**
-
-1. `server.js` — Express app, middleware, routes, lifecycle
-2. `config/env.js` — envalid-validated environment
-3. `db.js` — Mongoose connection with retry/backoff
-4. `utils/logger.js` — Winston logger + auditLogger
-5. `utils/transactionIntegrity.js` — Dedup + future-date handling
-6. `utils/schemaStandardizer.js` — Mongoose standardization plugin
-
-**Middleware (4):**
-
-7. `middleware/auth.js`
-8. `middleware/admin.js`
-9. `middleware/ownership.js`
-10. `middleware/sanitizeRequest.js`
-
-**Models (17):**
-
-11. `models/User.js`
-12. `models/Transaction.js`
-13. `models/Account.js`
-14. `models/Budget.js`
-15. `models/Goal.js`
-16. `models/Event.js`
-17. `models/Subscription.js`
-18. `models/WealthItem.js`
-19. `models/NetWorthHistory.js`
-20. `models/Calculation.js`
-21. `models/LoginLog.js`
-22. `models/Session.js`
-23. `models/TaxProfile.js`
-24. `models/TaxRuleSet.js`
-25. `models/TaxTag.js`
-26. `models/TaxPayment.js`
-27. `models/TaxDocument.js`
-
-**Routes (17):**
-
-28. `routes/auth.js`
-29. `routes/users.js`
-30. `routes/transactions.js`
-31. `routes/accounts.js`
-32. `routes/budgets.js`
-33. `routes/goals.js`
-34. `routes/wealth.js`
-35. `routes/cashflow.js`
-36. `routes/events.js`
-37. `routes/subscriptions.js`
-38. `routes/calculations.js`
-39. `routes/currency.js`
-40. `routes/security.js`
-41. `routes/tax.js`
-42. `routes/export.js`
-43. `routes/ai.js`
-44. `routes/telemetry.js`
-
-**Services (5 + 2 rules):**
-
-45. `services/taxEngine.js`
-46. `services/marketDataService.js`
-47. `services/snapshotEngine.js`
-48. `services/emailService.js`
-49. `services/fxRates.js`
-50. `services/taxRules/india-2024.js`
-51. `services/taxRules/us-federal-2024.js`
-
-**Migrations (2):**
-
-52. `migrations/index.js`
-53. `migrations/repair-balances.js`
-
-**Scripts (10):**
-
-54. `scripts/reset-db.js`
-55. `scripts/run-tests.js`
-56. `scripts/seed-and-benchmark.js`
-57. `scripts/seed-tax-rules.js`
-58. `scripts/audit-e2e-reset-profile.js`
-59. `scripts/cleanup-duplicates-and-balances.js`
-60. `scripts/measure-auth-after.js`
-61. `scripts/measure-auth-baseline.js`
-62. `scripts/soak-auth.js`
-63. `scripts/verify-all-pipelines.js`
-
-**Tests (7):**
-
-64. `test/auth-middleware.test.js`
-65. `test/pagination.test.js`
-66. `test/request-sanitize.test.js`
-67. `test/security-integration.test.js`
-68. `test/taxEngine.test.js`
-69. `test/transaction-timezone.test.js`
-70. `test/helpers/integrationHarness.js`
-
-### B. Master Frontend Component List
-
-**Core (5):**
-
-1. `src/main.jsx`
-2. `src/App.jsx`
-3. `src/contexts/AppContext.jsx`
-4. `src/lib/queryClient.js`
-5. `src/reportWebVitals.js`
-
-**Pages (22):**
-
-6–27. Dashboard, Transactions, Analytics, Accounts, Budgets, Goals, Subscriptions, Cashflow, Wealth, SettingsPage, Calendar, Tax, Calculator, Login, Register, ForgotPassword, ResetPassword, VerifyEmail, About, Terms, Privacy, Reports, NotFound
-
-**Components (20+):**
-
-28–47. AppLayout, TransactionForm, AIChat, AlertsCenter, AnimatedNumber, Breadcrumbs, CommandPalette, CookieBanner, CurrencyConverter, ErrorBoundary, ErrorState, FixedSizeList, Footer, HelpModal, KeyboardShortcutsModal, Loader, Modal, OnboardingTour, ProtectedRoute, ToastProvider
-
-**Tax Components (6):**
-
-48–53. TaxBracketChart, TaxDisclaimer, TaxEstimateCard, TaxPaymentForm, TaxProfileForm, taxProfileDefaults.js
-
-**Skeletons (2):**
-
-54–55. RouteSkeletons.jsx, index.js
-
-**Services (6):**
-
-56–61. api.js, aiEngine.js, pdfExport.js, i18n.js, clarity.js, quantumRuntime.js
-
-**Utils (7):**
-
-62–68. csvUtils.js, currencyRates.js, currencyUtils.js, dateUtils.js, deviceTier.js, d3-tilt.js, transactionIntegrity.js
-
-**Hooks (4):**
-
-69–72. useCountUp.jsx, useDelayedLoading.js, useFocusTrap.js, useMediaQuery.js
-
-**Styles (21 SCSS partials):**
-
-73–93. main.scss, _variables.scss, _mixins.scss, _base.scss, _layout.scss, _themes.scss, _amoled.scss, _auth.scss, _components.scss, _custom.scss, _dashboard.scss, _depth.scss, _loader.scss, _mobile-perf.scss, _mobile.scss, _notifications.scss, _page-enhancements.scss, _plain-ui.scss, _portfolio.scss, _responsive-fixes.scss, _settings.scss, _transactions.scss
-
-**Tests (17):**
-
-94–110. setup.js + 16 test files
-
-**Public (6):**
-
-111–116. manifest.json, sw.js, favicon.svg, icon-192.png, icon-512.png, icon-maskable-512.png
-
-**Config (6):**
-
-117–122. vite.config.js, vitest.config.js, eslint.config.js, vercel.json, package.json, .env.example
-
-**Root (4):**
-
-123–126. start.js, start.sh, package.json, scripts/
-
-### C. Environment Variable Quick Reference
-
-| Variable | Required | Default | Purpose |
-|----------|----------|---------|---------|
-| `MONGO_URI` | ✅ | — | MongoDB connection |
-| `JWT_SECRET` | ✅ | — | JWT signing key |
-| `PORT` | ❌ | 5001 | HTTP listen port |
-| `NODE_ENV` | ❌ | development | Runtime environment |
-| `FRONTEND_URL` | ❌ | http://localhost:5173 | Primary CORS origin |
-| `GEMINI_API_KEY` | ❌ | "" | Cloud advisory features (blank = offline heuristic fallbacks) |
-| `SENTRY_DSN` | ❌ | "" | Error tracking (blank = disabled) |
-| `SMTP_*` | ❌ | — | Email (blank = console logs) |
-| `FEATURE_TAX_MODULE` | ❌ | true | Tax Center feature flag |
-| `TAX_ADMIN_TOKEN` | ❌ | "" | Admin seed token |
-| `TAX_FIELD_ENCRYPTION_KEY` | ❌ | "" | AES-256-GCM key |
-
-### D. Supported Currencies
-
-`USD` · `INR` · `EUR` · `GBP` · `JPY` · `CAD` · `AUD` · `SGD` · `AED` · `CHF` · `CNY` · `MXN` · `BRL` · `KRW` · `THB`
-
-### E. Supported Languages
-
-`en` · `hi` · `mr` · `bgc` · `kn`
-
-### F. Version History
-
-```
-v1.0.4 (2026)   🚀 Current · Production-Hardened
-├── Universal Statement Ingestion (CSV, BIFF8/HTML/XML .xls, .xlsx, PDF passbooks)
-├── Tax Center (India Union Budget 2024-25 Sec 115BAC + US Federal 2024)
-├── AES-256-GCM Encrypted Document Vault (expanded 8192-char ciphertext)
-├── Algorithmic Math Suite (EMI, Compound Annuities, Snowball/Avalanche Debt, Bill Splitter)
-├── Z-Score Spending Anomaly Detection (|Z| >= 2.5)
-├── Constant-Time Auth Timing-Attack Shield (Dummy Bcrypt Compare)
-├── Express 5 NoSQL Sanitizer with Object.defineProperty Query Fix
-├── Case-Insensitive Collation Indexes for Subscriptions ({locale: 'en', strength: 2})
-├── Streaming Cursor Exports with Formula Injection Neutralization
-├── Sentry Telemetry IP Rate Limiter (60/15min) & Anti-Relay Shield
-├── Mobile Responsive Shell (100dvh, Safe-Area Insets, Dock Clearance Padding)
-├── Net-Worth Snapshot Engine & 4-Layer FX Fallback Pipeline
-├── Full Backup v5 & Executive PDF Statements
-└── 100% Automated Test Suite (87 Backend Syntax, 14 Backend Suites, 29 Vitest Files / 229 Tests)
-
-v1.0.3 (2025)   ⚡ Pre-Release
-├── Full CRUD across all modules
-├── PWA + Service Worker
-├── Recurring Transactions
-├── Statement Import
-└── Household Model
-
-v1.0.0 (2025)   🌱 Foundation
-├── Basic transaction tracking
-├── Accounts + Budgets + Goals
-├── JWT authentication
-└── Responsive UI
-```
-
----
-
 <div align="center">
-  <br>
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=0,2,4,6,8&height=150&section=footer&text=Track%20Wealth.%20Master%20Budgets.&fontSize=28&fontColor=white&animation=twinkling" />
-  <br>
-  <br>
 
-  <p><strong>✨ Built with 🧠, ☕, and an unwavering belief that financial clarity can change lives ✨</strong></p>
+### THE MYCOINWISE MANIFESTO
 
-  <br>
+<br />
 
-  <sub>© 2025-2026 Sarthak Mathapati. All rights reserved. | Last updated: October 2026 | Version 1.0.4</sub>
-  <br>
-  <sub>📍 Delhi, India · Available for opportunities 24/7</sub>
+**Financial clarity is not a luxury.**
 
-  <br>
-  <br>
+**Financial discipline is not a limitation.**
 
-  <a href="#-mycoinwise--smart-personal-finance--budgeting-tracker"><img src="https://img.shields.io/badge/⬆️-Back%20to%20Top-007AFF?style=for-the-badge" /></a>
+**Financial intelligence is a foundation for freedom.**
+
+<br />
+
+Track with precision.
+
+Plan with confidence.
+
+Build wealth with intention.
+
+<br />
+
+`DISCIPLINA` · `EXECUÇÃO` · `FOCO`
+
+<br />
+
+[![Star Repository](https://img.shields.io/badge/STAR_THIS_PROJECT-D9FF85?style=for-the-badge&logo=github&logoColor=black)](https://github.com/skens-git-code/9-MyCoinwise)
+
+[![Back to Top](https://img.shields.io/badge/BACK_TO_TOP-A99AF5?style=for-the-badge&logoColor=black)](#top)
+
+<br />
+
+<sub>Designed & Engineered by Sarthak Mathapati</sub>
+
+<sub>Documentation Edition: January 2027 · Version 1.0.4 · ISC License</sub>
+
+<br />
+
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:D9FF85,50:183B32,100:080B0A&height=160&section=footer&text=Build%20Your%20Financial%20Future.&fontSize=25&fontColor=FFFFFF&fontAlignY=65&animation=fadeIn" alt="MyCoinwise Footer" />
+
 </div>

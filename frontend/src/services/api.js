@@ -28,29 +28,16 @@ export { resolveReceiptUrl } from '../utils/receiptUrl';
 /* ─────────────────────────────────────
  * Get Stored Token
  * Priority:
- *   1. `?token=` query param (also sets onboarding complete).
- *   2. localStorage under `mcw-token`.
- *   3. sessionStorage under `mcw-token`.
+ *   1. localStorage under `mcw-token`.
+ *   2. sessionStorage under `mcw-token`.
+ * Note: Never accept arbitrary `?token=` URL parameters (session-fixation risk).
  * ───────────────────────────────────── */
 export const getStoredToken = () => {
   try {
-    if (typeof window !== 'undefined' && window.location && window.location.search) {
-      const p = new URLSearchParams(window.location.search);
-      const urlToken = p.get('token');
-      if (urlToken) {
-        localStorage.setItem('mcw-token', urlToken);
-        localStorage.setItem('mcw-onboarding-completed', 'true');
-        // SECURITY: Strip the token from the URL to prevent leakage via
-        // browser history, Referer headers, screenshots, or shared links.
-        p.delete('token');
-        const cleanSearch = p.toString();
-        const cleanUrl = window.location.pathname + (cleanSearch ? `?${cleanSearch}` : '') + window.location.hash;
-        window.history.replaceState(null, '', cleanUrl);
-        return urlToken;
-      }
-    }
-  } catch { /* ignore */ }
-  return localStorage.getItem('mcw-token') || sessionStorage.getItem('mcw-token');
+    return localStorage.getItem('mcw-token') || sessionStorage.getItem('mcw-token');
+  } catch {
+    return null;
+  }
 };
 
 export const getStoredUser = () => {
@@ -402,8 +389,51 @@ export const api = {
     return res.data;
   },
 
-  getTransactionOperationStatus: async (key) => {
-    const res = await apiClient.get(`${API_URL}/transactions/operation-status/${encodeURIComponent(key)}`);
+  getTransactionOperationStatus: async (key, scope = 'POST:/api/transactions') => {
+    const res = await apiClient.get(
+      `${API_URL}/transactions/operation-status/${encodeURIComponent(key)}`,
+      { params: { scope }, _skipRetry: true }
+    );
+    return res.data;
+  },
+
+  // ── Atomic two-sided account transfer (excluded from income/expense) ──
+  transferFunds: async (data, options = {}) => {
+    const headers = options?.idempotencyKey
+      ? { 'Idempotency-Key': String(options.idempotencyKey) }
+      : undefined;
+    const res = await apiClient.post(`${API_URL}/transactions/transfer`, data, headers ? { headers } : undefined);
+    return res.data;
+  },
+
+  // ── Atomic reversal entry linked to an original transaction ──
+  reverseTransaction: async (id, reason = null, options = {}) => {
+    const headers = options?.idempotencyKey
+      ? { 'Idempotency-Key': String(options.idempotencyKey) }
+      : undefined;
+    const body = reason ? { reason } : {};
+    const res = await apiClient.post(`${API_URL}/transactions/${encodeURIComponent(id)}/reverse`, body, headers ? { headers } : undefined);
+    return res.data;
+  },
+
+  // ── Read-only exact minor-unit ledger reconciliation report ──
+  reconcileLedger: async (userId) => {
+    const res = await apiClient.get(`${API_URL}/transactions/reconcile/${encodeURIComponent(userId)}`);
+    return res.data;
+  },
+
+  // ── Atomic paired deletion of a transfer group ──
+  deleteTransferGroup: async (groupId) => {
+    const res = await apiClient.delete(`${API_URL}/transactions/transfer/${encodeURIComponent(groupId)}`);
+    return res.data;
+  },
+
+  // ── Atomic full or partial refund linked to an original transaction ──
+  refundTransaction: async (id, data = {}, options = {}) => {
+    const headers = options?.idempotencyKey
+      ? { 'Idempotency-Key': String(options.idempotencyKey) }
+      : undefined;
+    const res = await apiClient.post(`${API_URL}/transactions/${encodeURIComponent(id)}/refund`, data, headers ? { headers } : undefined);
     return res.data;
   },
 
@@ -542,6 +572,22 @@ export const api = {
   // ── Update a savings goal ──
   updateGoal: async (id, data) => {
     const res = await apiClient.put(`${API_URL}/goals/${id}`, data);
+    return res.data;
+  },
+
+  // ── Fetch persisted contribution history for a savings goal ──
+  getGoalContributions: async (id) => {
+    const res = await apiClient.get(`${API_URL}/goals/${id}/contributions`);
+    return res.data;
+  },
+
+  // ── MongoDB-persisted workspace state (allocations, notification state, anomaly reviews, forecasting prefs) ──
+  getWorkspaceState: async (userId) => {
+    const res = await apiClient.get(`${API_URL}/users/${userId}/workspace-state`);
+    return res.data;
+  },
+  saveWorkspaceState: async (userId, patch) => {
+    const res = await apiClient.put(`${API_URL}/users/${userId}/workspace-state`, patch);
     return res.data;
   },
 

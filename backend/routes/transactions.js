@@ -69,8 +69,8 @@ const Budget = require('../models/Budget');
 const checkOwnership = require('../middleware/ownership');
 const auth = require('../middleware/auth');
 const { logger } = require('../utils/logger');
-const { dedupeTransactions } = require('../utils/transactionIntegrity');
-const { normalizeCurrency, convertToCurrency } = require('../utils/currency');
+const { dedupeTransactions, isFutureTransaction } = require('../utils/transactionIntegrity');
+const { normalizeCurrency, convertToCurrency, getExchangeRate } = require('../utils/currency');
 const { toMinorUnits, fromMinorUnits, roundMoney } = require('../utils/money');
 const { reconcileUserLedger } = require('../services/ledgerReconciliation');
 const { withMongoTransaction } = require('../utils/withTransaction');
@@ -79,6 +79,13 @@ const {
   hashIdempotencyPayload,
   sanitizeIdempotencyKey,
 } = require('../models/IdempotencyKey');
+const {
+  prepareIdempotency,
+  replayIdempotencyIfExists,
+  reserveIdempotency,
+  completeIdempotency,
+  handleIdempotencyError,
+} = require('../utils/idempotency');
 const { parseStatement, IMPORT_LIMIT, toIsoDay } = require('../services/statementParser');
 const { sanitizeReceiptUrl } = require('../services/statement/receiptStorage');
 
@@ -331,12 +338,40 @@ const validateTransactionPayload = (payload) => {
     }
   }
   if (is_split !== undefined) parsed.is_split = Boolean(is_split);
-  if (split_details !== undefined && Array.isArray(split_details)) {
-    parsed.split_details = split_details.map((s) => ({
-      person: String(s.person).trim(),
-      amount: parseTransactionAmount(s.amount) || 0,
-      paid: Boolean(s.paid),
-    }));
+  if (split_details !== undefined) {
+    if (!Array.isArray(split_details)) {
+      return { error: 'Split details must be an array.' };
+    }
+    if (split_details.length > 50) {
+      return { error: 'Split details cannot exceed 50 items.' };
+    }
+    const splitCurrency = normalizeCurrency(currency);
+    const txAmountMinor = toMinorUnits(numericAmount, splitCurrency);
+    let splitTotalMinor = 0;
+    const normalizedSplits = [];
+    for (const entry of split_details) {
+      const person = typeof entry?.person === 'string' ? entry.person.trim().slice(0, 100) : '';
+      if (!person) {
+        return { error: 'Each split entry requires a person name.' };
+      }
+      const splitAmt = parseTransactionAmount(entry?.amount);
+      if (splitAmt === null) {
+        return { error: 'Each split amount must be a positive number with at most 2 decimals.' };
+      }
+      splitTotalMinor += toMinorUnits(splitAmt, splitCurrency);
+      if (!Number.isSafeInteger(splitTotalMinor)) {
+        return { error: 'Split total exceeds safe integer range.' };
+      }
+      normalizedSplits.push({
+        person,
+        amount: splitAmt,
+        paid: Boolean(entry?.paid),
+      });
+    }
+    if (splitTotalMinor > txAmountMinor) {
+      return { error: 'Total split amounts cannot exceed the transaction amount.' };
+    }
+    parsed.split_details = normalizedSplits;
   }
   return parsed;
 };
@@ -408,7 +443,7 @@ const getTransactionSignedAmountForUser = async (
 const adjustUserBalanceIncrementally = async (userId, signedDelta, txnDate = null, { session, currency = 'INR' } = {}) => {
   if (!mongoose.isValidObjectId(userId)) return 0;
   const queryOpts = session ? { session } : {};
-  if (txnDate && txnDate.getTime() > Date.now()) {
+  if (txnDate && isFutureTransaction(txnDate)) {
     const user = await User.findById(userId).select('balance').session(session || null).lean();
     return roundMoney(user?.balance || 0, currency);
   }
@@ -424,6 +459,9 @@ const adjustUserBalanceIncrementally = async (userId, signedDelta, txnDate = nul
     ? current.balance_minor
     : toMinorUnits(current?.balance || 0, currency);
   const nextMinor = baseMinor + deltaMinor;
+  if (!Number.isSafeInteger(nextMinor)) {
+    throw new RangeError('User balance exceeds safe integer range.');
+  }
   const nextMajor = fromMinorUnits(nextMinor, currency);
   await User.updateOne(
     { _id: userId },
@@ -447,6 +485,9 @@ const adjustAccountBalanceMinor = async (accountId, userId, signedDelta, account
     ? acc.current_balance_minor
     : toMinorUnits(acc.current_balance || 0, cur);
   const nextMinor = baseMinor + deltaMinor;
+  if (!Number.isSafeInteger(nextMinor)) {
+    throw new RangeError('Account balance exceeds safe integer range.');
+  }
   const nextMajor = fromMinorUnits(nextMinor, cur);
   await Account.updateOne(
     { _id: accountId, user_id: userId },
@@ -487,7 +528,7 @@ const syncAccountBalances = async (userId, accountIds = [], { session } = {}) =>
       _id: accountId,
       user_id: userId,
     })
-      .select('initial_balance currency')
+      .select('initial_balance initial_balance_minor currency')
       .session(session || null)
       .lean();
     if (!account) return;
@@ -499,7 +540,7 @@ const syncAccountBalances = async (userId, accountIds = [], { session } = {}) =>
       user_id: userId,
       is_deleted: { $ne: true },
     })
-      .select('type amount currency account_id date import_fingerprint recurrence_instance_key category merchant note')
+      .select('type amount amount_minor currency account_id date entry_kind import_fingerprint recurrence_instance_key category merchant note')
       .session(session || null)
       .lean();
 
@@ -509,13 +550,17 @@ const syncAccountBalances = async (userId, accountIds = [], { session } = {}) =>
 
     for (const t of deduped) {
       const txCurrency = normalizeCurrency(t.currency, accountCurrency);
-      const amt = convertToCurrency(Number(t.amount) || 0, txCurrency, accountCurrency);
-      const minor = toMinorUnits(amt, accountCurrency);
+      const minor = t.amount_minor != null && txCurrency === accountCurrency
+        ? t.amount_minor
+        : toMinorUnits(convertToCurrency(Number(t.amount) || 0, txCurrency, accountCurrency), accountCurrency);
       const lowerType = String(t.type || '').toLowerCase();
       if (lowerType === 'income') {
         incomeMinor += minor;
       } else if (lowerType === 'expense') {
         expenseMinor += minor;
+      }
+      if (!Number.isSafeInteger(incomeMinor) || !Number.isSafeInteger(expenseMinor)) {
+        throw new RangeError('Account balance total exceeds safe integer range.');
       }
     }
 
@@ -523,6 +568,9 @@ const syncAccountBalances = async (userId, accountIds = [], { session } = {}) =>
       ? account.initial_balance_minor
       : toMinorUnits(Number(account.initial_balance || 0), accountCurrency);
     const nextMinor = initialMinor + incomeMinor - expenseMinor;
+    if (!Number.isSafeInteger(nextMinor)) {
+      throw new RangeError('Account balance exceeds safe integer range.');
+    }
     const balance = fromMinorUnits(nextMinor, accountCurrency);
     await Account.updateOne(
       { _id: accountId, user_id: userId },
@@ -545,37 +593,44 @@ const syncAccountBalances = async (userId, accountIds = [], { session } = {}) =>
  * Recurring Transactions
  * ————————————————————————————————————— */
 
-// ── Compute the next occurrence date for a given interval ──
-const nextOccurrence = (date, interval) => {
-  const next = new Date(date);
+// ── Anchor-preserving UTC recurrence calculator ──
+// Prevents month-end drift (Jan 31 → Feb 28 → Mar 31, not Mar 28) and
+// preserves Feb 29 on future leap years across UTC containers.
+const occurrenceAtStep = (anchorDate, interval, step = 1) => {
+  const anchor = new Date(anchorDate);
+  if (Number.isNaN(anchor.getTime()) || !Number.isInteger(step) || step < 1) return null;
+
+  const h = anchor.getUTCHours();
+  const min = anchor.getUTCMinutes();
+  const sec = anchor.getUTCSeconds();
+  const ms = anchor.getUTCMilliseconds();
+
   if (interval === 'daily') {
-    next.setDate(next.getDate() + 1);
-    return next;
+    return new Date(anchor.getTime() + step * 24 * 60 * 60 * 1000);
   }
   if (interval === 'weekly') {
-    next.setDate(next.getDate() + 7);
-    return next;
+    return new Date(anchor.getTime() + step * 7 * 24 * 60 * 60 * 1000);
   }
   if (interval === 'monthly') {
-    const day = next.getDate();
-    next.setDate(1);
-    next.setMonth(next.getMonth() + 1);
-    const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
-    next.setDate(Math.min(day, lastDay));
-    return next;
+    const anchorDay = anchor.getUTCDate();
+    const totalMonths = anchor.getUTCFullYear() * 12 + anchor.getUTCMonth() + step;
+    const targetYear = Math.floor(totalMonths / 12);
+    const targetMonth = totalMonths % 12;
+    const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(targetYear, targetMonth, Math.min(anchorDay, lastDay), h, min, sec, ms));
   }
   if (interval === 'yearly') {
-    const month = next.getMonth();
-    const day = next.getDate();
-    next.setFullYear(next.getFullYear() + 1);
-    if (next.getMonth() !== month) {
-      // Handle Feb 29 on leap year shifting to Mar 1 on non-leap year: snap to Feb 28
-      next.setDate(0);
-    }
-    return next;
+    const anchorMonth = anchor.getUTCMonth();
+    const anchorDay = anchor.getUTCDate();
+    const targetYear = anchor.getUTCFullYear() + step;
+    const lastDay = new Date(Date.UTC(targetYear, anchorMonth + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(targetYear, anchorMonth, Math.min(anchorDay, lastDay), h, min, sec, ms));
   }
   return null;
 };
+
+// Backward-compatible single-step helper (UTC-consistent)
+const nextOccurrence = (date, interval) => occurrenceAtStep(date, interval, 1);
 
 // ── Materialise overdue occurrences of recurring transactions ──
 // Uses an atomic upsert keyed on `recurrence_instance_key`, so two
@@ -606,7 +661,8 @@ const processRecurringForUser = async (userId) => {
     if (userTxCount >= USER_TRANSACTION_LIMIT) break;
     if (template.account_id) affectedAccountIds.add(String(template.account_id));
 
-    let occurrence = nextOccurrence(template.date, template.recurrence_interval);
+    let step = 1;
+    let occurrence = occurrenceAtStep(template.date, template.recurrence_interval, step);
     let safety = 0;
 
     while (occurrence && occurrence <= now && safety < RECURRING_SAFETY_CAP) {
@@ -617,6 +673,11 @@ const processRecurringForUser = async (userId) => {
         .toISOString()
         .slice(0, 10)}`;
 
+      const templateCurrency = normalizeCurrency(template.currency);
+      const amountMinor = template.amount_minor != null
+        ? template.amount_minor
+        : toMinorUnits(template.amount, templateCurrency);
+
       {
         const result = await Transaction.updateOne(
           { user_id: userId, recurrence_instance_key: instanceKey },
@@ -624,8 +685,10 @@ const processRecurringForUser = async (userId) => {
             $setOnInsert: {
               user_id: userId,
               type: template.type,
+              entry_kind: 'standard',
               category: template.category,
               amount: template.amount,
+              amount_minor: amountMinor,
               date: occurrence,
               note: template.note,
               currency: template.currency,
@@ -655,7 +718,8 @@ const processRecurringForUser = async (userId) => {
         }
       }
 
-      occurrence = nextOccurrence(occurrence, template.recurrence_interval);
+      step += 1;
+      occurrence = occurrenceAtStep(template.date, template.recurrence_interval, step);
       safety += 1;
     }
 
@@ -685,9 +749,57 @@ const processRecurringForUser = async (userId) => {
  * ————————————————————————————————————— */
 // Max 10,000 entries prevents unbounded memory growth.
 const lastRecurringProcessMap = new LRUCache({ max: 10000, ttl: 5 * 60 * 1000 });
-const RECURRING_CHECK_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes (Stage 3.1.5 non-blocking)
+const RECURRING_CHECK_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes
+const RECURRING_LEASE_MS = 60 * 1000; // 60s self-healing multi-instance lease
 
-// ── Return true when the cooldown for this user has elapsed ──
+// ── Durable multi-instance lease & cooldown backed by MongoDB User document ──
+const acquireRecurringLease = async (userId) => {
+  const now = new Date();
+  const cooldownCutoff = new Date(now.getTime() - RECURRING_CHECK_COOLDOWN_MS);
+  const leaseUntil = new Date(now.getTime() + RECURRING_LEASE_MS);
+  const claimed = await User.findOneAndUpdate(
+    {
+      _id: userId,
+      $and: [
+        { $or: [{ recurring_processing_until: null }, { recurring_processing_until: { $lte: now } }] },
+        { $or: [{ recurring_last_run_at: null }, { recurring_last_run_at: { $lte: cooldownCutoff } }] },
+      ],
+    },
+    { $set: { recurring_processing_until: leaseUntil, recurring_last_run_at: now } },
+    { returnDocument: 'after', projection: { _id: 1 } }
+  ).lean();
+  return Boolean(claimed);
+};
+
+const releaseRecurringLease = async (userId, { resetCooldown = false } = {}) => {
+  const update = resetCooldown
+    ? { $set: { recurring_processing_until: null, recurring_last_run_at: null } }
+    : { $set: { recurring_processing_until: null } };
+  await User.updateOne({ _id: userId }, update).catch(() => {});
+};
+
+// ── Trigger durable recurring check in background without blocking GET reads ──
+const triggerRecurringCheck = (userId) => {
+  if (!shouldProcessRecurring(userId)) return;
+  const uid = userId;
+  setImmediate(async () => {
+    let leased = false;
+    try {
+      leased = await acquireRecurringLease(uid);
+      if (!leased) return;
+      const { hasMore } = await processRecurringForUser(uid);
+      if (hasMore) {
+        lastRecurringProcessMap.delete(String(uid));
+      }
+      await releaseRecurringLease(uid, { resetCooldown: Boolean(hasMore) });
+    } catch (err) {
+      if (leased) await releaseRecurringLease(uid, { resetCooldown: true });
+      logger.error('[Transactions] Recurring background process error:', err);
+    }
+  });
+};
+
+// ── Return true when the fast local cooldown for this user has elapsed ──
 const shouldProcessRecurring = (userId) => {
   const key = String(userId);
   const last = lastRecurringProcessMap.get(key);
@@ -767,6 +879,7 @@ router.post('/statement/preview', handleStatementUpload, async (req, res) => {
       password,
       dateFormat,
       accountId,
+      userId: req.userId,
     });
 
     return res.json({
@@ -802,7 +915,16 @@ router.post('/statement/preview', handleStatementUpload, async (req, res) => {
  * Enforces the strict 1,000 transactions limit per user.
  * ————————————————————————————————————— */
 router.post('/statement/import', async (req, res) => {
+  const requestedRaw = Array.isArray(req.body?.transactions) ? req.body.transactions : [];
+  const idemFingerprints = requestedRaw
+    .map((item) => String(item?.import_fingerprint || `${item?.date || ''}|${item?.amount || ''}|${item?.note || ''}`))
+    .sort();
+  const idem = prepareIdempotency(req, 'statement_import', { count: requestedRaw.length, fingerprints: idemFingerprints });
+  if (idem.error) return res.status(400).json({ error: idem.error });
+
   try {
+    if (await replayIdempotencyIfExists(res, idem.query, idem.requestHash)) return;
+
     // ── Enforce 1,000 transactions limit per user ──
     const currentCount = await Transaction.countDocuments({
       user_id: req.userId,
@@ -883,14 +1005,17 @@ router.post('/statement/import', async (req, res) => {
         continue;
       }
 
+      const effectiveTxCurrency = validation.currency || defaultCurrency;
       batchFingerprints.add(fingerprint);
       accepted.push({
         user_id: req.userId,
         account_id: itemAccountId,
         type: item.type,
+        entry_kind: 'standard',
         category: cleanText(item.category).slice(0, 80),
         amount: validation.numericAmount,
-        currency: validation.currency || defaultCurrency,
+        amount_minor: toMinorUnits(validation.numericAmount, effectiveTxCurrency),
+        currency: effectiveTxCurrency,
         date: validation.parsedDate,
         note: cleanText(item.note).slice(0, 500) || null,
         merchant,
@@ -947,18 +1072,23 @@ router.post('/statement/import', async (req, res) => {
       const balance = created.length ? await syncUserBalance(req.userId, { session }) : null;
       const affectedAccountIds = [...new Set(created.map((tx) => tx.account_id).filter(Boolean).map(String))];
       if (affectedAccountIds.length) await syncAccountBalances(req.userId, affectedAccountIds, { session });
-      return { created: created.length, balance, count: latestCount + created.length };
+      const createdCount = created.length;
+      const totalSkipped = skipped + (newTransactions.length - createdCount);
+      const responseBody = {
+        created: createdCount,
+        skipped: totalSkipped,
+        balance,
+        userLimitReached: latestCount + createdCount >= USER_TRANSACTION_LIMIT,
+        message: `${createdCount} transaction(s) added to wallet.${totalSkipped ? ` (${totalSkipped} skipped)` : ''}`,
+      };
+      const idempotencyRecordId = await reserveIdempotency(idem.query, idem.requestHash, session);
+      await completeIdempotency(idempotencyRecordId, 201, responseBody, session);
+      return { created: createdCount, balance, count: latestCount + createdCount, responseBody };
     });
-    skipped += newTransactions.length - committed.created;
 
-    return res.status(201).json({
-      created: committed.created,
-      skipped,
-      balance: committed.balance,
-      userLimitReached: committed.count >= USER_TRANSACTION_LIMIT,
-      message: `${committed.created} transaction(s) added to wallet.${skipped ? ` (${skipped} skipped)` : ''}`,
-    });
+    return res.status(201).json(committed.responseBody);
   } catch (error) {
+    if (await handleIdempotencyError(res, error, idem.query, idem.requestHash, 'Transactions:statementImport')) return;
     logger.error('Statement import failed:', error);
     return res.status(500).json({ error: 'Could not import the selected transactions.' });
   }
@@ -1042,40 +1172,106 @@ router.post('/bulk-delete', async (req, res) => {
     return res.status(400).json({ error: 'Array of transaction IDs is required' });
   }
 
-  try {
-    // ── Filter to valid ObjectIds ──
-    const validIds = ids.filter((id) => mongoose.isValidObjectId(id));
-    if (validIds.length === 0) {
-      return res.status(400).json({ error: 'No valid transaction IDs provided' });
-    }
+  // ── Filter to valid ObjectIds ──
+  const validIds = ids.filter((id) => mongoose.isValidObjectId(id));
+  if (validIds.length === 0) {
+    return res.status(400).json({ error: 'No valid transaction IDs provided' });
+  }
 
-    // ── Snapshot affected accounts, delete, and reconcile atomically ──
-    const { result: committed } = await withMongoTransaction(async (session) => {
+  const normalizedIds = [...new Set(validIds.map(String))].sort();
+  const idem = prepareIdempotency(req, 'bulk_delete', { ids: normalizedIds });
+  if (idem.error) return res.status(400).json({ error: idem.error });
+
+  try {
+    if (await replayIdempotencyIfExists(res, idem.query, idem.requestHash)) return;
+
+    // ── Snapshot affected accounts, validate integrity guards, delete, and reconcile atomically ──
+    const { result: outcome } = await withMongoTransaction(async (session) => {
       const sOpt = session ? { session } : {};
-      const affectedAccountIds = await Transaction.find({
+      await User.updateOne({ _id: req.userId }, { $inc: { ledger_revision: 1 } }, sOpt);
+
+      const targetDocs = await Transaction.find({
         _id: { $in: validIds },
         user_id: req.userId,
       })
+        .select('_id account_id entry_kind transfer_group_id')
         .session(session || null)
-        .distinct('account_id');
+        .lean();
 
+      if (targetDocs.length === 0) {
+        return { status: 200, body: { balance: await syncUserBalance(req.userId, { session }), deletedCount: 0, message: '0 transactions permanently deleted' } };
+      }
+
+      const targetIdSet = new Set(targetDocs.map((d) => String(d._id)));
+
+      // Prevent partial deletion of paired transfer groups.
+      const transferGroups = [...new Set(targetDocs.map((d) => d.transfer_group_id).filter(Boolean))];
+      if (transferGroups.length > 0) {
+        const allLegs = await Transaction.find({
+          user_id: req.userId,
+          transfer_group_id: { $in: transferGroups },
+        })
+          .select('_id transfer_group_id')
+          .session(session || null)
+          .lean();
+        const missingLeg = allLegs.find((leg) => !targetIdSet.has(String(leg._id)));
+        if (missingLeg) {
+          return {
+            status: 409,
+            body: {
+              error: 'Cannot delete only one leg of a transfer group. Include both legs or delete the transfer group.',
+              code: 'TRANSFER_GROUP_PARTIAL',
+              transfer_group_id: missingLeg.transfer_group_id,
+            },
+          };
+        }
+      }
+
+      // Prevent deleting transactions that have linked reversals or refunds outside the delete batch.
+      const targetObjectIds = targetDocs.map((d) => d._id);
+      const linkedOutside = await Transaction.findOne({
+        user_id: req.userId,
+        _id: { $nin: targetObjectIds },
+        $or: [
+          { reversal_of: { $in: targetObjectIds } },
+          { refund_of: { $in: targetObjectIds } },
+        ],
+      })
+        .select('_id reversal_of refund_of')
+        .session(session || null)
+        .lean();
+      if (linkedOutside) {
+        return {
+          status: 409,
+          body: {
+            error: 'Cannot delete a transaction that has linked reversal or refund entries.',
+            code: 'HAS_LINKED_ENTRIES',
+          },
+        };
+      }
+
+      const idempotencyRecordId = await reserveIdempotency(idem.query, idem.requestHash, session);
+      const affectedAccountIds = [...new Set(targetDocs.map((d) => d.account_id).filter(Boolean).map(String))];
       const result = await Transaction.deleteMany(
-        { _id: { $in: validIds }, user_id: req.userId },
+        { _id: { $in: targetObjectIds }, user_id: req.userId },
         sOpt
       );
 
       const balance = await syncUserBalance(req.userId, { session });
       await syncAccountBalances(req.userId, affectedAccountIds, { session });
 
-      return {
+      const body = {
         balance,
         deletedCount: result.deletedCount,
         message: `${result.deletedCount} transactions permanently deleted`,
       };
+      await completeIdempotency(idempotencyRecordId, 200, body, session);
+      return { status: 200, body };
     });
 
-    return res.json(committed);
+    return res.status(outcome.status).json(outcome.body);
   } catch (error) {
+    if (await handleIdempotencyError(res, error, idem.query, idem.requestHash, 'Transactions:bulkDelete')) return;
     logger.error('[Transactions] bulk-delete error:', error);
     return res.status(500).json({ error: 'Unable to delete transactions.' });
   }
@@ -1087,6 +1283,7 @@ const OPERATION_STATUS_SCOPES = new Set([
   'POST:/api/transactions',
   'POST:/api/transactions/transfer',
   'POST:/api/transactions/:id/reverse',
+  'POST:/api/transactions/:id/refund',
 ]);
 
 router.get('/operation-status/:key', async (req, res) => {
@@ -1157,7 +1354,7 @@ router.post('/transfer', async (req, res) => {
   }
 
   const scope = 'POST:/api/transactions/transfer';
-  const requestHash = idempKey ? hashIdempotencyPayload({ from_account_id, to_account_id, amount: numericAmount, date: parsedDate.toISOString(), note: note ? String(note).trim() : null }) : null;
+  const requestHash = idempKey ? hashIdempotencyPayload({ from_account_id, to_account_id, amount: numericAmount, date: date ?? null, note: note ? String(note).trim() : null }) : null;
   const idempQuery = { user_id: req.userId, scope, key: idempKey };
   const replayExisting = async () => {
     const existing = await IdempotencyKey.findOne(idempQuery).lean();
@@ -1177,16 +1374,19 @@ router.post('/transfer', async (req, res) => {
 
     const { result: outcome } = await withMongoTransaction(async (session) => {
       const sOpt = session ? { session } : {};
+      await User.updateOne({ _id: req.userId }, { $inc: { ledger_revision: 1 } }, sOpt);
+
+      const fromAcc = await Account.findOne({ _id: from_account_id, user_id: req.userId, is_active: { $ne: false } }).session(session || null).lean();
+      const toAcc = await Account.findOne({ _id: to_account_id, user_id: req.userId, is_active: { $ne: false } }).session(session || null).lean();
+      if (!fromAcc || !toAcc) {
+        return { abort: true, status: 404, body: { error: 'Source or destination account not found or inactive.' } };
+      }
+
+      // Reserve idempotency AFTER validation so aborted requests never commit a stuck processing key.
       let idempRecordId = null;
       if (idempKey) {
         const [record] = await IdempotencyKey.create([{ ...idempQuery, request_hash: requestHash, status: 'processing' }], sOpt);
         idempRecordId = record._id;
-      }
-
-      const fromAcc = await Account.findOne({ _id: from_account_id, user_id: req.userId }).session(session || null).lean();
-      const toAcc = await Account.findOne({ _id: to_account_id, user_id: req.userId }).session(session || null).lean();
-      if (!fromAcc || !toAcc) {
-        return { abort: true, status: 404, body: { error: 'Source or destination account not found.' } };
       }
 
       const fromCurrency = normalizeCurrency(fromAcc.currency);
@@ -1197,7 +1397,15 @@ router.post('/transfer', async (req, res) => {
       const transferGroupId = `TRF-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
       const cleanNote = note ? String(note).trim().slice(0, 500) : null;
 
-      await User.updateOne({ _id: req.userId }, { $inc: { ledger_revision: 1 } }, sOpt);
+      const transferFxSnap = fromCurrency !== toCurrency ? getExchangeRate(fromCurrency, toCurrency) : null;
+      const fxMeta = transferFxSnap
+        ? {
+            fx_rate: transferFxSnap.rate,
+            fx_base_currency: transferFxSnap.base,
+            fx_source: transferFxSnap.source,
+            fx_as_of: transferFxSnap.asOf,
+          }
+        : {};
 
       const [debitTx] = await Transaction.create([{
         user_id: req.userId,
@@ -1210,6 +1418,7 @@ router.post('/transfer', async (req, res) => {
         amount: numericAmount,
         amount_minor: debitMinor,
         currency: fromCurrency,
+        ...fxMeta,
         date: parsedDate,
         note: cleanNote || `Transfer to ${toAcc.name}`,
         payment_method: 'bank_transfer',
@@ -1228,6 +1437,7 @@ router.post('/transfer', async (req, res) => {
         amount: creditAmount,
         amount_minor: creditMinor,
         currency: toCurrency,
+        ...fxMeta,
         date: parsedDate,
         note: cleanNote || `Transfer from ${fromAcc.name}`,
         payment_method: 'bank_transfer',
@@ -1275,11 +1485,227 @@ router.post('/transfer', async (req, res) => {
     }
     return res.status(outcome.status).json(outcome.body);
   } catch (error) {
-    if (idempKey && error?.code === 11000) {
-      if (await replayExisting()) return;
-    }
+    if (await handleIdempotencyError(res, error, idempQuery, requestHash, 'Transfer')) return;
     logger.error('[Transactions] transfer error:', error);
     return res.status(500).json({ error: 'Unable to complete transfer.' });
+  }
+});
+
+/* —————————————————————————————————————
+ * DELETE /transfer/:groupId
+ * Atomically delete BOTH legs of a paired transfer group and restore
+ * both linked account balances inside one MongoDB transaction.
+ * ————————————————————————————————————— */
+router.delete('/transfer/:groupId', async (req, res) => {
+  const groupId = String(req.params.groupId || '').trim();
+  if (!groupId || groupId.length > 100 || !/^[\w.:-]+$/.test(groupId)) {
+    return res.status(400).json({ error: 'Invalid transfer group ID.' });
+  }
+
+  const idem = prepareIdempotency(req, 'transfer_delete', { groupId });
+  if (idem.error) return res.status(400).json({ error: idem.error });
+
+  try {
+    if (await replayIdempotencyIfExists(res, idem.query, idem.requestHash)) return;
+
+    const { result: outcome } = await withMongoTransaction(async (session) => {
+      const sOpt = session ? { session } : {};
+      await User.updateOne({ _id: req.userId }, { $inc: { ledger_revision: 1 } }, sOpt);
+
+      const legs = await Transaction.find({
+        user_id: req.userId,
+        transfer_group_id: groupId,
+        entry_kind: 'transfer',
+      })
+        .session(session || null)
+        .lean();
+
+      if (legs.length === 0) {
+        return { status: 404, body: { error: 'Transfer group not found.' } };
+      }
+
+      const idempotencyRecordId = await reserveIdempotency(idem.query, idem.requestHash, session);
+
+      const affectedAccountIds = [...new Set(legs.map((l) => l.account_id).filter(Boolean).map(String))];
+      await Transaction.deleteMany(
+        { _id: { $in: legs.map((l) => l._id) }, user_id: req.userId },
+        sOpt
+      );
+      await syncAccountBalances(req.userId, affectedAccountIds, { session });
+
+      const body = {
+        transfer_group_id: groupId,
+        deletedCount: legs.length,
+        message: 'Transfer group deleted',
+      };
+      await completeIdempotency(idempotencyRecordId, 200, body, session);
+      return { status: 200, body };
+    });
+
+    return res.status(outcome.status).json(outcome.body);
+  } catch (error) {
+    if (await handleIdempotencyError(res, error, idem.query, idem.requestHash, 'Transactions:transferDelete')) return;
+    logger.error('[Transactions] delete transfer group error:', error);
+    return res.status(500).json({ error: 'Unable to delete transfer group.' });
+  }
+});
+
+/* —————————————————————————————————————
+ * POST /:id/refund
+ * Atomic full or partial refund linked to an original transaction via `refund_of`.
+ * Prevents refunding more than the remaining unrefunded amount in minor units.
+ * ————————————————————————————————————— */
+router.post('/:id/refund', async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ error: 'Invalid transaction ID.' });
+  }
+  const reason = req.body?.reason ? String(req.body.reason).trim().slice(0, 300) : null;
+  const requestedAmountRaw = req.body?.amount;
+  const parsedRefundAmount = requestedAmountRaw === undefined || requestedAmountRaw === null || requestedAmountRaw === ''
+    ? null
+    : parseTransactionAmount(requestedAmountRaw);
+  if (requestedAmountRaw !== undefined && requestedAmountRaw !== null && requestedAmountRaw !== '' && parsedRefundAmount === null) {
+    return res.status(400).json({ error: 'Refund amount must be a positive number with at most 2 decimals.' });
+  }
+  const parsedDate = parseTransactionDate(req.body?.date);
+  if (!parsedDate || isFutureDate(parsedDate)) {
+    return res.status(400).json({ error: 'Refund date must be valid and not in the future.' });
+  }
+
+  const scope = 'POST:/api/transactions/:id/refund';
+  const idemp = prepareIdempotency(req, scope, {
+    target_id: String(req.params.id),
+    amount: parsedRefundAmount,
+    date: req.body?.date ?? null,
+    reason,
+  });
+  if (idemp.error) return res.status(400).json({ error: idemp.error });
+
+  try {
+    if (idemp.key && await replayIdempotencyIfExists(res, idemp.query, idemp.requestHash)) return;
+
+    const { result: outcome } = await withMongoTransaction(async (session) => {
+      const sOpt = session ? { session } : {};
+      await User.updateOne({ _id: req.userId }, { $inc: { ledger_revision: 1 } }, sOpt);
+
+      const original = await Transaction.findOne({
+        _id: req.params.id,
+        user_id: req.userId,
+        is_deleted: { $ne: true },
+      })
+        .session(session || null)
+        .lean();
+      if (!original) {
+        return { abort: true, status: 404, body: { error: 'Transaction not found.' } };
+      }
+      if (original.entry_kind && original.entry_kind !== 'standard') {
+        return { abort: true, status: 400, body: { error: 'Only standard transactions can be refunded.' } };
+      }
+      const alreadyReversed = await Transaction.exists({ user_id: req.userId, reversal_of: original._id }).session(session || null);
+      if (alreadyReversed) {
+        return { abort: true, status: 409, body: { error: 'Cannot refund a transaction that has already been reversed.', code: 'ALREADY_REVERSED' } };
+      }
+
+      const owner = await User.findById(req.userId).select('currency').session(session || null).lean();
+      const userCurrency = normalizeCurrency(owner?.currency);
+      const txCurrency = normalizeCurrency(original.currency, userCurrency);
+      const originalMinor = original.amount_minor != null
+        ? original.amount_minor
+        : toMinorUnits(original.amount, txCurrency);
+
+      const priorRefunds = await Transaction.find({
+        user_id: req.userId,
+        refund_of: original._id,
+        is_deleted: { $ne: true },
+      })
+        .select('amount amount_minor currency')
+        .session(session || null)
+        .lean();
+
+      let priorRefundedMinor = 0;
+      for (const rf of priorRefunds) {
+        priorRefundedMinor += rf.amount_minor != null && normalizeCurrency(rf.currency, txCurrency) === txCurrency
+          ? rf.amount_minor
+          : toMinorUnits(convertToCurrency(rf.amount, normalizeCurrency(rf.currency, txCurrency), txCurrency), txCurrency);
+      }
+
+      const remainingMinor = originalMinor - priorRefundedMinor;
+      const refundMinor = parsedRefundAmount === null
+        ? remainingMinor
+        : toMinorUnits(parsedRefundAmount, txCurrency);
+
+      if (remainingMinor <= 0 || refundMinor <= 0) {
+        return { abort: true, status: 400, body: { error: 'This transaction has already been fully refunded.', code: 'ALREADY_FULLY_REFUNDED' } };
+      }
+      if (refundMinor > remainingMinor) {
+        return {
+          abort: true,
+          status: 400,
+          body: {
+            error: `Refund amount exceeds the remaining refundable amount (${fromMinorUnits(remainingMinor, txCurrency)} ${txCurrency}).`,
+            code: 'REFUND_EXCEEDS_ORIGINAL',
+            remaining_amount: fromMinorUnits(remainingMinor, txCurrency),
+          },
+        };
+      }
+
+      const refundMajor = fromMinorUnits(refundMinor, txCurrency);
+      const refundType = original.type === 'income' ? 'expense' : 'income';
+
+      // Reserve idempotency AFTER validation so aborted requests never commit a stuck processing key.
+      const idempRecordId = await reserveIdempotency(idemp.query, idemp.requestHash, session);
+
+      const [refundTx] = await Transaction.create([{
+        user_id: req.userId,
+        account_id: original.account_id || null,
+        type: refundType,
+        entry_kind: 'refund',
+        refund_of: original._id,
+        category: original.category,
+        amount: refundMajor,
+        amount_minor: refundMinor,
+        currency: txCurrency,
+        date: parsedDate,
+        note: reason || `Refund for ${original.transaction_number || original.category}`,
+        merchant: original.merchant || null,
+        payment_method: original.payment_method || 'other',
+        transaction_number: `RFD-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+        audit_logs: [{ action: 'Refund Created', timestamp: new Date(), details: { refund_of: String(original._id), partial: refundMinor < originalMinor } }],
+      }], sOpt);
+
+      const signed = await getTransactionSignedAmountForUser(req.userId, refundTx, userCurrency);
+      const balance = await adjustUserBalanceIncrementally(req.userId, signed, refundTx.date, { session, currency: userCurrency });
+
+      if (refundTx.account_id && refundTx.date.getTime() <= Date.now()) {
+        const accDoc = await Account.findOne({ _id: refundTx.account_id, user_id: req.userId }).select('currency').session(session || null).lean();
+        if (accDoc) {
+          const accCurrency = normalizeCurrency(accDoc.currency, userCurrency);
+          const accDelta = convertToCurrency(refundTx.amount, txCurrency, accCurrency) * (refundType === 'income' ? 1 : -1);
+          await adjustAccountBalanceMinor(refundTx.account_id, req.userId, accDelta, accCurrency, { session });
+        }
+      }
+
+      const payload = {
+        transaction: typeof refundTx.toJSON === 'function' ? refundTx.toJSON() : refundTx,
+        refund_of: String(original._id),
+        remaining_refundable: fromMinorUnits(remainingMinor - refundMinor, txCurrency),
+        partial: refundMinor < originalMinor,
+        balance,
+        message: refundMinor < originalMinor ? 'Partial refund recorded' : 'Full refund recorded',
+      };
+
+      await completeIdempotency(idempRecordId, 201, payload, session);
+      return { abort: false, status: 201, body: payload };
+    });
+
+    if (outcome.abort && idemp.key) {
+      await IdempotencyKey.deleteOne({ ...idemp.query, status: 'processing' }).catch(() => {});
+    }
+    return res.status(outcome.status).json(outcome.body);
+  } catch (error) {
+    if (await handleIdempotencyError(res, error, idemp.query, idemp.requestHash, 'Refund')) return;
+    logger.error('[Transactions] refund error:', error);
+    return res.status(500).json({ error: 'Unable to record refund.' });
   }
 });
 
@@ -1318,11 +1744,7 @@ router.post('/:id/reverse', async (req, res) => {
 
     const { result: outcome } = await withMongoTransaction(async (session) => {
       const sOpt = session ? { session } : {};
-      let idempRecordId = null;
-      if (idempKey) {
-        const [record] = await IdempotencyKey.create([{ ...idempQuery, request_hash: requestHash, status: 'processing' }], sOpt);
-        idempRecordId = record._id;
-      }
+      await User.updateOne({ _id: req.userId }, { $inc: { ledger_revision: 1 } }, sOpt);
 
       const original = await Transaction.findOne({ _id: req.params.id, user_id: req.userId, is_deleted: { $ne: true } })
         .session(session || null)
@@ -1340,6 +1762,10 @@ router.post('/:id/reverse', async (req, res) => {
       if (alreadyReversed) {
         return { abort: true, status: 409, body: { error: 'This transaction has already been reversed.', code: 'ALREADY_REVERSED' } };
       }
+      const hasRefunds = await Transaction.exists({ user_id: req.userId, refund_of: original._id, is_deleted: { $ne: true } }).session(session || null);
+      if (hasRefunds) {
+        return { abort: true, status: 409, body: { error: 'Cannot reverse a transaction that already has refund entries. Issue a refund for any remaining amount instead.', code: 'HAS_REFUNDS' } };
+      }
 
       const owner = await User.findById(req.userId).select('currency').session(session || null).lean();
       const userCurrency = normalizeCurrency(owner?.currency);
@@ -1347,7 +1773,12 @@ router.post('/:id/reverse', async (req, res) => {
       const revType = original.type === 'income' ? 'expense' : 'income';
       const revMinor = original.amount_minor != null ? original.amount_minor : toMinorUnits(original.amount, txCurrency);
 
-      await User.updateOne({ _id: req.userId }, { $inc: { ledger_revision: 1 } }, sOpt);
+      // Reserve idempotency AFTER validation so aborted requests never commit a stuck processing key.
+      let idempRecordId = null;
+      if (idempKey) {
+        const [record] = await IdempotencyKey.create([{ ...idempQuery, request_hash: requestHash, status: 'processing' }], sOpt);
+        idempRecordId = record._id;
+      }
 
       const [reversalTx] = await Transaction.create([{
         user_id: req.userId,
@@ -1408,8 +1839,8 @@ router.post('/:id/reverse', async (req, res) => {
     }
     return res.status(outcome.status).json(outcome.body);
   } catch (error) {
+    if (await handleIdempotencyError(res, error, idempQuery, requestHash, 'Reverse')) return;
     if (error?.code === 11000) {
-      if (idempKey && await replayExisting()) return;
       return res.status(409).json({ error: 'This transaction has already been reversed.', code: 'ALREADY_REVERSED' });
     }
     logger.error('[Transactions] reverse error:', error);
@@ -1431,19 +1862,9 @@ router.get('/:userId', checkOwnership('userId'), async (req, res) => {
     return res.status(403).json({ error: 'Forbidden.' });
   }
 
-  // ── Handle legacy query parameter for backward compatibility ──
-  if (req.query.legacy === 'true' || req.query.legacy === '1') {
+    if (req.query.legacy === 'true' || req.query.legacy === '1') {
     try {
-      if (shouldProcessRecurring(req.params.userId)) {
-        try {
-          const { hasMore: moreRecurring } = await processRecurringForUser(req.params.userId);
-          if (moreRecurring) {
-            lastRecurringProcessMap.delete(String(req.params.userId));
-          }
-        } catch (err) {
-          logger.error('[Transactions] Recurring process error:', err);
-        }
-      }
+      triggerRecurringCheck(req.params.userId);
 
       const limit = Math.min(
         2000,
@@ -1495,16 +1916,7 @@ router.get('/:userId', checkOwnership('userId'), async (req, res) => {
   );
 
   try {
-    if (shouldProcessRecurring(req.params.userId)) {
-      try {
-        const { hasMore: moreRecurring } = await processRecurringForUser(req.params.userId);
-        if (moreRecurring) {
-          lastRecurringProcessMap.delete(String(req.params.userId));
-        }
-      } catch (err) {
-        logger.error('[Transactions] Recurring process error:', err);
-      }
-    }
+    triggerRecurringCheck(req.params.userId);
 
     // `{ $ne: true }` (not `false`) for consistency with every other query in the
     // codebase: documents created before `is_deleted` existed have the field
@@ -1530,8 +1942,10 @@ router.get('/:userId', checkOwnership('userId'), async (req, res) => {
     const hasMore = docs.length > limit;
     const rawItems = hasMore ? docs.slice(0, limit) : docs;
     const items = dedupeTransactions(rawItems, { excludeFuture: false });
-    const lastItem = items.length > 0 ? items[items.length - 1] : null;
-    const nextCursor = (hasMore && lastItem) ? encodeCursor(lastItem) : null;
+    // Advance cursor using the last RAW fetched doc so deduped trailing entries
+    // can never stall or rewind cursor progression.
+    const lastRawItem = rawItems.length > 0 ? rawItems[rawItems.length - 1] : null;
+    const nextCursor = (hasMore && lastRawItem) ? encodeCursor(lastRawItem) : null;
 
     const responsePayload = {
       items,
@@ -1650,15 +2064,54 @@ router.post('/', async (req, res) => {
       audit_logs: [{ action: 'Created', timestamp: new Date() }],
     };
 
-    // ── Atomic MongoDB multi-document transaction (sequential ops per driver spec) ──
-    const { result: committed } = await withMongoTransaction(async (session) => {
-      // Reservation and completed response commit with the ledger mutation.
-      // An aborted transaction leaves no new processing reservation behind.
-      let idempRecordId = null;
-      if (idempKey) {
-        const [record] = await IdempotencyKey.create([{ ...idempQuery, request_hash: requestHash, status: 'processing' }], { session });
-        idempRecordId = record._id;
+    // ── Atomic MongoDB multi-document transaction with ledger lock + in-tx revalidation ──
+    const { result: committedOutcome } = await withMongoTransaction(async (session) => {
+      const sOpt = session ? { session } : {};
+      // Serialize concurrent ledger writers before revalidating limit/ownership.
+      await User.updateOne({ _id: req.userId }, { $inc: { ledger_revision: 1 } }, sOpt);
+
+      const liveTxCount = await Transaction.countDocuments({
+        user_id: req.userId,
+        is_deleted: { $ne: true },
+      }).session(session || null);
+      if (liveTxCount >= USER_TRANSACTION_LIMIT) {
+        return {
+          abort: true,
+          status: 400,
+          body: { error: `Maximum limit of ${USER_TRANSACTION_LIMIT} transactions per user reached. Please delete older transactions to create new ones.` },
+        };
       }
+
+      const liveAccount = validation.account_id
+        ? await Account.findOne({ _id: validation.account_id, user_id: req.userId }).select('currency').session(session || null).lean()
+        : null;
+      if (validation.account_id && !liveAccount) {
+        return { abort: true, status: 400, body: { error: 'Selected account was not found.' } };
+      }
+
+      if (validation.budget_id) {
+        const liveBudget = await Budget.findOne({ _id: validation.budget_id, user_id: req.userId }).select('_id').session(session || null).lean();
+        if (!liveBudget) {
+          return { abort: true, status: 400, body: { error: 'Selected budget was not found.' } };
+        }
+      }
+
+      // ── Record historical FX snapshot for cross-currency durability ──
+      const fxSourceCurr = normalizeCurrency(txDocPayload.currency, userDisplayCurrency);
+      if (fxSourceCurr !== userDisplayCurrency) {
+        const fxSnap = getExchangeRate(fxSourceCurr, userDisplayCurrency);
+        if (fxSnap) {
+          txDocPayload.fx_rate = fxSnap.rate;
+          txDocPayload.fx_base_currency = fxSnap.base;
+          txDocPayload.fx_source = fxSnap.source;
+          txDocPayload.fx_as_of = fxSnap.asOf;
+        }
+      }
+
+      // Reservation and completed response commit with the ledger mutation.
+      const idempRecordId = idempKey
+        ? await reserveIdempotency(idempQuery, requestHash, session)
+        : null;
       const createdDocs = session
         ? await Transaction.create([txDocPayload], { session })
         : await Transaction.create([txDocPayload]);
@@ -1677,7 +2130,7 @@ router.post('/', async (req, res) => {
       );
 
       if (transaction.account_id && transaction.date.getTime() <= Date.now()) {
-        const accountCurrency = normalizeCurrency(selectedAccount?.currency, userDisplayCurrency);
+        const accountCurrency = normalizeCurrency(liveAccount?.currency, userDisplayCurrency);
         const convertedToAccount = convertToCurrency(transaction.amount, transactionCurrency, accountCurrency);
         const accountSigned = transaction.type === 'income' ? convertedToAccount : -convertedToAccount;
         await adjustAccountBalanceMinor(
@@ -1692,18 +2145,11 @@ router.post('/', async (req, res) => {
       const serializedTx = typeof transaction.toJSON === 'function' ? transaction.toJSON() : transaction;
       const payload = { transaction: serializedTx, balance, message: 'Transaction added' };
 
-      if (idempRecordId) {
-        await IdempotencyKey.updateOne(
-          { _id: idempRecordId },
-          { $set: { status: 'completed', status_code: 201, response_body: payload } },
-          session ? { session } : {}
-        );
-      }
-
-      return payload;
+      await completeIdempotency(idempRecordId, 201, payload, session);
+      return { abort: false, status: 201, body: payload };
     });
 
-    return res.status(201).json(committed);
+    return res.status(committedOutcome.status).json(committedOutcome.body);
   } catch (error) {
     const unknownCommit = typeof error?.hasErrorLabel === 'function' && error.hasErrorLabel('UnknownTransactionCommitResult');
     if (idempKey && (error?.code === 11000 || unknownCommit)) {
@@ -1736,10 +2182,17 @@ router.put('/:id', async (req, res) => {
     return res.status(400).json({ error: 'Invalid transaction ID' });
   }
 
+  const idem = prepareIdempotency(req, 'tx_update', { id: String(req.params.id), body: req.body || {} });
+  if (idem.error) return res.status(400).json({ error: idem.error });
+
   try {
+    if (await replayIdempotencyIfExists(res, idem.query, idem.requestHash)) return;
+
     // ── Execute read + validation + write + balance delta inside ONE snapshot-isolated transaction ──
     const { result: outcome } = await withMongoTransaction(async (session) => {
       const sOpt = session ? { session } : {};
+      await User.updateOne({ _id: req.userId }, { $inc: { ledger_revision: 1 } }, sOpt);
+
       const t = await Transaction.findOne({
         _id: req.params.id,
         is_deleted: { $ne: true },
@@ -1748,6 +2201,30 @@ router.put('/:id', async (req, res) => {
 
       if (String(t.user_id) !== String(req.userId)) {
         return { status: 403, body: { error: 'Access denied' } };
+      }
+
+      // Integrity guards: never allow independent mutation of transfer legs, reversals, refunds, or reversed/refunded originals.
+      if (t.entry_kind === 'transfer') {
+        return {
+          status: 409,
+          body: { error: 'Transfer legs cannot be modified independently. Delete and recreate the transfer group.', code: 'TRANSFER_LEG_IMMUTABLE' },
+        };
+      }
+      if (t.entry_kind === 'reversal' || t.entry_kind === 'refund') {
+        return {
+          status: 409,
+          body: { error: 'Reversal and refund entries are immutable audit records.', code: 'LINKED_ENTRY_IMMUTABLE' },
+        };
+      }
+      const hasLinked = await Transaction.exists({
+        user_id: req.userId,
+        $or: [{ reversal_of: t._id }, { refund_of: t._id }],
+      }).session(session || null);
+      if (hasLinked) {
+        return {
+          status: 409,
+          body: { error: 'Cannot modify a transaction that has linked reversal or refund entries.', code: 'HAS_LINKED_ENTRIES' },
+        };
       }
 
       const next = { ...req.body };
@@ -1886,11 +2363,15 @@ router.put('/:id', async (req, res) => {
         }
       }
 
-      return { status: 200, body: { transaction: t, balance, message: 'Transaction updated' } };
+      const responseBody = { transaction: t, balance, message: 'Transaction updated' };
+      const idempotencyRecordId = await reserveIdempotency(idem.query, idem.requestHash, session);
+      await completeIdempotency(idempotencyRecordId, 200, responseBody, session);
+      return { status: 200, body: responseBody };
     });
 
     return res.status(outcome.status).json(outcome.body);
   } catch (error) {
+    if (await handleIdempotencyError(res, error, idem.query, idem.requestHash, 'Transactions:update')) return;
     logger.error('[Transactions] update error:', error);
     if (error?.name === 'ValidationError') {
       const details = Object.values(error.errors || {}).map((e) => e.message).filter(Boolean);
@@ -1914,19 +2395,58 @@ router.delete('/:id', async (req, res) => {
     return res.status(400).json({ error: 'Invalid transaction ID' });
   }
 
+  const idem = prepareIdempotency(req, 'tx_delete', { id: String(req.params.id) });
+  if (idem.error) return res.status(400).json({ error: idem.error });
+
   try {
+    if (await replayIdempotencyIfExists(res, idem.query, idem.requestHash)) return;
+
     // ── Pre-fetch owner currency for minor-unit precision ──
     const ownerDoc = await User.findById(req.userId).select('currency').lean();
     const userDisplayCurrency = normalizeCurrency(ownerDoc?.currency);
 
-    // ── Atomically delete transaction + reverse user/account balances ──
+    // ── Atomically guard, delete transaction + reverse user/account balances ──
     const { result: txOutcome } = await withMongoTransaction(async (session) => {
       const sOpt = session ? { session } : {};
+      await User.updateOne({ _id: req.userId }, { $inc: { ledger_revision: 1 } }, sOpt);
+
+      const candidate = await Transaction.findOne({ _id: req.params.id, user_id: req.userId })
+        .select('_id entry_kind transfer_group_id')
+        .session(session || null)
+        .lean();
+      if (!candidate) return { status: 404, notFound: true };
+
+      if (candidate.entry_kind === 'transfer') {
+        return {
+          status: 409,
+          body: {
+            error: 'Transfer legs cannot be deleted individually. Use DELETE /api/transactions/transfer/:groupId.',
+            code: 'TRANSFER_GROUP_REQUIRED',
+            transfer_group_id: candidate.transfer_group_id,
+          },
+        };
+      }
+
+      const hasLinked = await Transaction.exists({
+        user_id: req.userId,
+        $or: [{ reversal_of: candidate._id }, { refund_of: candidate._id }],
+      }).session(session || null);
+      if (hasLinked) {
+        return {
+          status: 409,
+          body: {
+            error: 'Cannot delete a transaction that has linked reversal or refund entries.',
+            code: 'HAS_LINKED_ENTRIES',
+          },
+        };
+      }
+
+      const idempotencyRecordId = await reserveIdempotency(idem.query, idem.requestHash, session);
       const deleted = await Transaction.findOneAndDelete(
         { _id: req.params.id, user_id: req.userId },
         sOpt
       );
-      if (!deleted) return { notFound: true };
+      if (!deleted) return { status: 404, notFound: true };
 
       const isTransferLeg = deleted.entry_kind === 'transfer';
       const oldSigned = isTransferLeg
@@ -1963,8 +2483,14 @@ router.delete('/:id', async (req, res) => {
             { session, currency: userDisplayCurrency }
           );
 
+      const body = { balance, message: 'Transaction permanently deleted' };
+      await completeIdempotency(idempotencyRecordId, 200, body, session);
       return { notFound: false, balance };
     });
+
+    if (txOutcome.status === 409) {
+      return res.status(409).json(txOutcome.body);
+    }
 
     if (txOutcome.notFound) {
       const existsOther = await Transaction.exists({ _id: req.params.id });
@@ -1976,6 +2502,7 @@ router.delete('/:id', async (req, res) => {
 
     return res.json({ balance: txOutcome.balance, message: 'Transaction permanently deleted' });
   } catch (error) {
+    if (await handleIdempotencyError(res, error, idem.query, idem.requestHash, 'Transactions:delete')) return;
     logger.error('[Transactions] delete error:', error);
     return res.status(500).json({ error: 'Unable to delete transaction.' });
   }
@@ -1995,5 +2522,6 @@ router.validateTransactionPayload = validateTransactionPayload;
 router.parseTransactionAmount = parseTransactionAmount;
 router.getTransactionSignedAmountForUser = getTransactionSignedAmountForUser;
 router.nextOccurrence = nextOccurrence;
+router.occurrenceAtStep = occurrenceAtStep;
 router.toIsoDay = toIsoDay;
 module.exports = router;

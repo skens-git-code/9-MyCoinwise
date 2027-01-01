@@ -94,6 +94,9 @@ sessionSchema.index({ user_id: 1, is_active: 1, last_active: -1 });
 // ── Compound index for token authentication lookup ──
 sessionSchema.index({ token_id: 1, user_id: 1, is_active: 1 });
 
+// ── Automatically expire stale/revoked sessions after 90 days of inactivity ──
+sessionSchema.index({ last_active: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60, name: 'session_last_active_ttl' });
+
 // ── Standardize schema serialization and ObjectId validation ──
 const { standardizeSchema } = require('../utils/schemaStandardizer');
 standardizeSchema(sessionSchema);

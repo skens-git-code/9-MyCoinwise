@@ -21,6 +21,7 @@ const Account = require('../models/Account');
 const Transaction = require('../models/Transaction');
 const checkOwnership = require('../middleware/ownership');
 const { logger } = require('../utils/logger');
+const { toMinorUnits } = require('../utils/money');
 
 // ── Create router ──
 const router = express.Router();
@@ -233,13 +234,17 @@ router.post('/', async (req, res) => {
     }
 
     // ── Create the account ──
+    const accCurrency = String(currency || 'INR').trim().toUpperCase();
+    const openingMinor = toMinorUnits(openingBalance, accCurrency);
     const account = await Account.create({
       user_id: req.userId,
       name: normalizedName,
       type: normalizeType(type) || 'bank',
-      currency: String(currency || 'INR').trim().toUpperCase(),
+      currency: accCurrency,
       initial_balance: openingBalance,
+      initial_balance_minor: openingMinor,
       current_balance: openingBalance,
+      current_balance_minor: openingMinor,
       color: color || '#8b78e6',
       icon: icon || 'Wallet',
       is_active: true,

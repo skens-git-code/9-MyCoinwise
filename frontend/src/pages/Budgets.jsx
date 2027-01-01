@@ -1,3 +1,4 @@
+import { isTransferTransaction } from '../utils/transactionIntegrity';
 import React, {
   useState, useMemo, useCallback, useEffect,
 } from 'react';
@@ -376,7 +377,7 @@ export default function Budgets() {
     const processedExpenses = [];
     for (let i = 0; i < transactions.length; i += 1) {
       const tx = transactions[i];
-      if (!tx || String(tx.type || '').trim().toLowerCase() !== 'expense') continue;
+      if (!tx || isTransferTransaction(tx) || String(tx.type || '').trim().toLowerCase() !== 'expense') continue;
       if (tx.is_deleted === true || tx.is_deleted === 'true' || tx.is_deleted === 1) continue;
       
       const timestamp = getStartOfDayTimestamp(tx.date);

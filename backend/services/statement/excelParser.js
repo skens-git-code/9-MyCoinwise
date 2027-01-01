@@ -151,8 +151,30 @@ const extractWorkbookRows = async (workbook, { saveReceipts = true } = {}) => {
   };
 };
 
-const stripOoxmlDrawingsAndCharts = async (buffer) => {
+const MAX_ZIP_ENTRIES = 120;
+const MAX_ZIP_UNCOMPRESSED_BYTES = 50 * 1024 * 1024; // 50 MB hard cap against zip bombs
+
+const loadSafeZip = async (buffer) => {
   const zip = await JSZip.loadAsync(buffer);
+  const entries = Object.values(zip.files);
+  if (entries.length > MAX_ZIP_ENTRIES) {
+    throw new Error(`Excel archive contains too many entries (${entries.length} > ${MAX_ZIP_ENTRIES}).`);
+  }
+  let totalBytes = 0;
+  for (const entry of entries) {
+    const size = Number(entry?._data?.uncompressedSize);
+    if (Number.isFinite(size) && size > 0) {
+      totalBytes += size;
+      if (totalBytes > MAX_ZIP_UNCOMPRESSED_BYTES) {
+        throw new Error('Excel archive exceeds the safe uncompressed size limit (50 MB).');
+      }
+    }
+  }
+  return zip;
+};
+
+const stripOoxmlDrawingsAndCharts = async (buffer) => {
+  const zip = await loadSafeZip(buffer);
   const pathsToRemove = [];
 
   zip.forEach((relativePath) => {
@@ -222,7 +244,7 @@ const parseXmlTextTags = (xmlFragment) => {
 };
 
 const parseOoxmlViaZipXml = async (buffer) => {
-  const zip = await JSZip.loadAsync(buffer);
+  const zip = await loadSafeZip(buffer);
 
   // 1. Parse SharedStrings table if present
   const sharedStrings = [];

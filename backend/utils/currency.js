@@ -57,10 +57,27 @@ const convertToCurrency = (amount, fromCurrency, toCurrency) => {
   return roundMoney((numeric * fromRate) / toRate, to);
 };
 
+const getExchangeRate = (fromCurrency, toCurrency) => {
+  const from = normalizeCurrency(fromCurrency);
+  const to = normalizeCurrency(toCurrency);
+  if (from === to) return { rate: 1, source: 'identity', base: from, target: to, asOf: new Date() };
+  const fromRate = FALLBACK_RATES_TO_INR[from];
+  const toRate = FALLBACK_RATES_TO_INR[to];
+  if (!fromRate || !toRate) return null;
+  return {
+    rate: Number((fromRate / toRate).toFixed(8)),
+    source: 'fallback_table',
+    base: from,
+    target: to,
+    asOf: new Date(),
+  };
+};
+
 module.exports = {
   FALLBACK_RATES_TO_INR,
   CURRENCIES,
   normalizeCurrency,
   convertToCurrency,
+  getExchangeRate,
 };
 

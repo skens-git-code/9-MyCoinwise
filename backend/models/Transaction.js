@@ -154,6 +154,27 @@ const transactionSchema = new mongoose.Schema({
     maxlength: 10
   },
 
+  // ── Optional historical FX snapshot (preserves original conversion rate) ──
+  fx_rate: {
+    type: Number,
+    default: null,
+    min: 0,
+  },
+  fx_base_currency: {
+    type: String,
+    default: null,
+    maxlength: 10,
+  },
+  fx_source: {
+    type: String,
+    default: null,
+    maxlength: 40,
+  },
+  fx_as_of: {
+    type: Date,
+    default: null,
+  },
+
   // ── Payment method used ──
   payment_method: {
     type: String,

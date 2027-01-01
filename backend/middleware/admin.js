@@ -3,6 +3,7 @@
  * Verifies the x-admin-token header against TAX_ADMIN_TOKEN.
  * ————————————————————————————————————— */
 
+const crypto = require('crypto');
 // ── Load logger utility ──
 const { logger } = require('../utils/logger');
 
@@ -20,8 +21,10 @@ module.exports = (req, res, next) => {
   // ── Read request admin token ──
   const requestAdminToken = String(req.header('x-admin-token') || '');
 
-  // ── Reject when tokens do not match ──
-  if (requestAdminToken !== configuredAdminToken) {
+  // ── Constant-time comparison to prevent timing side-channels ──
+  const expectedBuf = Buffer.from(configuredAdminToken, 'utf8');
+  const providedBuf = Buffer.from(requestAdminToken, 'utf8');
+  if (expectedBuf.length !== providedBuf.length || !crypto.timingSafeEqual(expectedBuf, providedBuf)) {
     return res.status(403).json({ error: 'Admin access required.' });
   }
 

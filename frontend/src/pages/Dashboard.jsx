@@ -56,7 +56,7 @@ import {
   resolveCurrency,
 } from '../utils/currencyRates';
 
-import { dedupeTransactions } from '../utils/transactionIntegrity';
+import { dedupeTransactions, isTransferTransaction } from '../utils/transactionIntegrity';
 import { getAppDate } from '../utils/dateUtils';
 import { getCurrencySymbol } from '../utils/currencyUtils';
 
@@ -308,6 +308,7 @@ const calculateFinancialMetrics = (transactions) => {
   let inc = 0;
   let exp = 0;
   for (const t of transactions) {
+    if (isTransferTransaction(t)) continue;
     const type = String(t?.type || '').trim().toLowerCase();
     const amt = Number(t?.displayAmount ?? t?.amount) || 0;
     if (type === 'income') inc += amt;
@@ -916,6 +917,7 @@ export default function Dashboard() {
     for (const tx of deduped) {
       if (!tx || typeof tx !== 'object') continue;
       if (tx.is_deleted === true || tx.is_deleted === 'true') continue;
+      if (isTransferTransaction(tx)) continue;
       const txType = String(tx.type || '').trim().toLowerCase();
       if (txType !== 'income' && txType !== 'expense') continue;
       const parsedDate = safeParseDate(tx.date);
@@ -2081,7 +2083,7 @@ export default function Dashboard() {
                     <div className="bento-jewel-icon bento-jewel-emerald" aria-hidden="true">
                       {netSavings >= 0 ? <TrendingUp size={14} strokeWidth={2.6} /> : <TrendingDown size={14} strokeWidth={2.6} />}
                     </div>
-                    <span className="bento-subcard-title">Net Cashflow · All time</span>
+                    <span className="bento-subcard-title">Net Cashflow</span>
                   </div>
                   <span className={`bento-subcard-pill ${netSavings >= 0 ? 'pos' : 'neg'}`}>
                     <ArrowUpRight size={11} strokeWidth={2.5} aria-hidden="true" />
@@ -2106,7 +2108,7 @@ export default function Dashboard() {
                     <div className="bento-jewel-icon bento-jewel-cyan" aria-hidden="true">
                       <Activity size={14} strokeWidth={2.6} />
                     </div>
-                    <span className="bento-subcard-title">Income Retained · All time</span>
+                    <span className="bento-subcard-title">Income Retained</span>
                   </div>
                   <span className={`bento-subcard-pill ${netSavings >= 0 ? 'pos' : 'neg'} font-tabular`}>
                     <Sparkles size={11} strokeWidth={2.4} aria-hidden="true" />

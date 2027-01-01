@@ -16,6 +16,7 @@
 
 const nodemailer = require('nodemailer');
 const { logger } = require('../utils/logger');
+const { isProduction } = require('../config/env');
 
 // ── Resolve SMTP config from env ──
 const isSmtpConfigured = () =>
@@ -65,7 +66,13 @@ const sendEmail = async ({ to, subject, html, text }) => {
   };
 
   if (!transport) {
-    // Dev mode: log the email contents instead of sending
+    if (isProduction) {
+      logger.warn('SMTP is not configured in production; email suppressed to avoid logging sensitive tokens.', {
+        subject: mailOptions.subject,
+      });
+      return { messageId: 'suppressed-unconfigured-smtp', accepted: [] };
+    }
+    // Dev mode: log metadata + HTML preview (never in production)
     logger.info('📧 [DEV EMAIL]', {
       to: mailOptions.to,
       subject: mailOptions.subject,

@@ -17,6 +17,7 @@
  *   - Undo timeout is 6 seconds; superseding actions clear the timer.
  * ————————————————————————————————————— */
 
+import { isTransferTransaction } from '../utils/transactionIntegrity';
 import React, {
   useState, useMemo, useRef, useEffect, useCallback,
 } from 'react';
@@ -607,7 +608,7 @@ export default function Goals() {
     if (!Array.isArray(transactions)) return 0;
     let total = 0;
     for (const tx of transactions) {
-      if (!tx || tx.is_deleted === true) continue;
+      if (!tx || tx.is_deleted === true || isTransferTransaction(tx)) continue;
       const amt = safeNumber(tx.amount, 0);
       if (tx.type === 'income') total += amt;
       else if (tx.type === 'expense') total -= amt;
@@ -1171,19 +1172,40 @@ export default function Goals() {
 
   const closeDelete = useCallback(() => setGoalToDelete(null), []);
 
-  // ── History modal ──
+  // ── History modal (MongoDB-backed with local cache fallback) ──
+  const [remoteHistory, setRemoteHistory] = useState([]);
   const openHistory = useCallback((id) => {
     if (!id) return;
+    setRemoteHistory([]);
     setHistoryGoal(id);
+    if (typeof api?.getGoalContributions === 'function') {
+      api.getGoalContributions(id)
+        .then((res) => {
+          const rows = Array.isArray(res?.contributions) ? res.contributions : [];
+          if (rows.length > 0) {
+            setRemoteHistory(rows.map((r) => ({
+              amount: Number(r.amount || 0),
+              date: r.date || r.createdAt || new Date().toISOString(),
+              note: r.note || '',
+              source: r.source || 'manual',
+            })));
+          }
+        })
+        .catch(() => {});
+    }
   }, []);
 
-  const closeHistory = useCallback(() => setHistoryGoal(null), []);
+  const closeHistory = useCallback(() => {
+    setHistoryGoal(null);
+    setRemoteHistory([]);
+  }, []);
 
-  /** ✨ NEW: history entries for the current goal. */
+  /** Complete history entries for the current goal (prefers MongoDB collection). */
   const historyEntries = useMemo(() => {
     if (!historyGoal) return [];
+    if (remoteHistory.length > 0) return remoteHistory;
     return readHistory(USER_ID, historyGoal).slice().reverse();
-  }, [historyGoal, USER_ID]);
+  }, [historyGoal, remoteHistory, USER_ID]);
 
   // ── Row component for virtualized goal history list (>15 entries) ──
   const VirtualizedHistoryRow = useCallback(({ index, style }) => {

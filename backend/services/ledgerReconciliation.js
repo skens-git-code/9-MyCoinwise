@@ -76,7 +76,8 @@ async function reconcileUserLedger(userId, options = {}) {
     if (kind === 'transfer') {
       const gid = tx.transfer_group_id || `ungrouped:${String(tx._id)}`;
       if (!transferGroups.has(gid)) transferGroups.set(gid, []);
-      transferGroups.get(gid).push({ id: String(tx._id), type: lowerType, amount: tx.amount, currency: txCurrency });
+      const txMinor = tx.amount_minor != null ? tx.amount_minor : toMinorUnits(tx.amount, txCurrency);
+      transferGroups.get(gid).push({ id: String(tx._id), type: lowerType, amount: tx.amount, amountMinor: txMinor, currency: txCurrency });
     } else {
       const userAmount = convertToCurrency(tx.amount, txCurrency, displayCurrency);
       const userMinor = tx.amount_minor != null && txCurrency === displayCurrency
@@ -138,10 +139,15 @@ async function reconcileUserLedger(userId, options = {}) {
 
   const unbalancedTransfers = [];
   for (const [groupId, legs] of transferGroups.entries()) {
-    const hasDebit = legs.some((l) => l.type === 'expense');
-    const hasCredit = legs.some((l) => l.type === 'income');
-    if (legs.length !== 2 || !hasDebit || !hasCredit) {
-      unbalancedTransfers.push({ groupId, legs });
+    const debitLeg = legs.find((l) => l.type === 'expense');
+    const creditLeg = legs.find((l) => l.type === 'income');
+    const sameCurrencyMismatch =
+      debitLeg &&
+      creditLeg &&
+      debitLeg.currency === creditLeg.currency &&
+      debitLeg.amountMinor !== creditLeg.amountMinor;
+    if (legs.length !== 2 || !debitLeg || !creditLeg || sameCurrencyMismatch) {
+      unbalancedTransfers.push({ groupId, legs, sameCurrencyMismatch: Boolean(sameCurrencyMismatch) });
     }
   }
 

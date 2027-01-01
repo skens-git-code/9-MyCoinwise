@@ -18,6 +18,7 @@ let archivedSet = null;
 let pinnedSet = null;
 let currentMode = null;
 let currentScope = 'anonymous';
+let remoteSyncHandler = null;
 const listeners = new Set();
 
 const isClient = typeof window !== 'undefined' && typeof localStorage !== 'undefined';
@@ -105,6 +106,15 @@ function notifyChange() {
 
   if (isClient) {
     window.dispatchEvent(new CustomEvent('mcw-notifications-updated', { detail: snapshot }));
+  }
+  if (typeof remoteSyncHandler === 'function' && currentScope && currentScope !== 'anonymous') {
+    try {
+      remoteSyncHandler({
+        read_ids: Array.from(readSet || []),
+        pinned_ids: Array.from(pinnedSet || []),
+        archived_ids: Array.from(archivedSet || []),
+      });
+    } catch { /* best-effort remote sync */ }
   }
 }
 
@@ -332,6 +342,46 @@ export const notificationManager = {
     }
     // Overnight span (e.g. 22:00 to 08:00)
     return currentMins >= startMins || currentMins <= endMins;
+  },
+
+  /** Register a MongoDB remote sync callback for cross-device state persistence */
+  setRemoteSyncHandler(fn) {
+    remoteSyncHandler = typeof fn === 'function' ? fn : null;
+  },
+
+  /** Export current notification IDs for MongoDB persistence/migration */
+  exportState() {
+    initSets();
+    return {
+      read_ids: Array.from(readSet || []),
+      pinned_ids: Array.from(pinnedSet || []),
+      archived_ids: Array.from(archivedSet || []),
+    };
+  },
+
+  /** Hydrate state from MongoDB without triggering a redundant write-back */
+  hydrateFromRemote(remoteState) {
+    if (!remoteState || typeof remoteState !== 'object') return;
+    initSets();
+    const prevHandler = remoteSyncHandler;
+    remoteSyncHandler = null;
+    try {
+      if (Array.isArray(remoteState.read_ids)) {
+        remoteState.read_ids.forEach((id) => { if (typeof id === 'string' && id) readSet.add(id); });
+        persistSet(STORAGE_KEYS.READ, readSet);
+      }
+      if (Array.isArray(remoteState.pinned_ids)) {
+        remoteState.pinned_ids.forEach((id) => { if (typeof id === 'string' && id) pinnedSet.add(id); });
+        persistSet(STORAGE_KEYS.PINNED, pinnedSet);
+      }
+      if (Array.isArray(remoteState.archived_ids)) {
+        remoteState.archived_ids.forEach((id) => { if (typeof id === 'string' && id) archivedSet.add(id); });
+        persistSet(STORAGE_KEYS.ARCHIVED, archivedSet);
+      }
+      notifyChange();
+    } finally {
+      remoteSyncHandler = prevHandler;
+    }
   },
 
   /** Human-readable relative time */

@@ -528,7 +528,7 @@ router.post(
           });
         }
         return res.status(401).json({
-          error: `Invalid credentials. ${remaining} attempt(s) remaining.`,
+          error: 'Invalid credentials',
         });
       }
 
