@@ -918,49 +918,45 @@ export default function Subscriptions() {
 
       <p className="subscription-estimate-note">Forecasts are estimates, not recorded payments. Amounts in other currencies use available current exchange rates.{subs.some(sub => sub.conversionUnavailable) && ' Some amounts could not be converted and are excluded.'}</p>
       {/* ===================== Summary tiles ===================== */}
-      <div className="carousel-wrapper" style={{ minHeight: 90 }}>
-        <div className="carousel-track">
+      <div className="carousel-wrapper sub-kpi-wrap" style={{ minHeight: 90 }}>
+        <div className="carousel-track sub-kpi-grid">
           {[
-            { label: 'Estimated monthly cost', detail: `${activeSubs.length} active`, value: fmt(monthlyTotal), color: 'var(--danger)', icon: <Calendar size={18} /> },
-            { label: 'Estimated annual cost', detail: 'At current rates', value: fmt(yearlyTotal), color: 'var(--warning)', icon: <TrendingDown size={18} /> },
-            { label: 'Share of income', detail: 'Average income over 90 days', value: incomePct === null ? '—' : `${incomePct}%`, color: '#0ea5e9', icon: <Zap size={18} /> },
-            { label: 'Next payment', detail: nextPayment ? `${nextPayment.sub.name} · ${fmt(nextPayment.amount)}` : 'No upcoming date', value: nextPayment ? (nextPayment.daysLeft === 0 ? 'Today' : `${nextPayment.daysLeft} days`) : '—', color: 'var(--brand-primary)', icon: <CreditCard size={18} /> },
+            { label: 'Monthly cost', detail: `${activeSubs.length} active`, value: fmt(monthlyTotal), tone: 'lime', accent: '#65a30d', icon: <Calendar size={17} /> },
+            { label: 'Annual cost', detail: 'At current rates', value: fmt(yearlyTotal), tone: 'lavender', accent: '#7c3aed', icon: <TrendingDown size={17} /> },
+            { label: 'Income share', detail: '90-day income avg', value: incomePct === null ? '—' : `${incomePct}%`, tone: incomePct !== null && Number(incomePct) > 100 ? 'danger' : 'emerald', accent: incomePct !== null && Number(incomePct) > 100 ? '#e11d48' : '#059669', icon: <Zap size={17} /> },
+            { label: 'Next payment', detail: nextPayment ? `${nextPayment.sub.name} · ${fmt(nextPayment.amount)}` : 'No upcoming date', value: nextPayment ? (nextPayment.daysLeft === 0 ? 'Today' : `${nextPayment.daysLeft} ${nextPayment.daysLeft === 1 ? 'day' : 'days'}`) : '—', tone: 'teal', accent: '#0d9488', icon: <CreditCard size={17} /> },
           ].map((s, i) => (
             <motion.div
               key={s.label}
-              className="carousel-item glass"
-              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9, x: 20 }}
-              animate={{ opacity: 1, scale: 1, x: 0 }}
-              transition={{ delay: i * 0.08, type: 'spring' }}
-              style={{ border: `1px solid ${s.color}33`, boxShadow: `0 8px 24px ${s.color}15` }}
+              className={`carousel-item glass sub-kpi-card sub-kpi-card--${s.tone}`}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.05, duration: 0.22 }}
             >
-              {/* ── Tile icon badge ── */}
-              <div className="ci-icon-box" style={{ background: `${s.color}15`, color: s.color }} aria-hidden>
-                {s.icon}
+              <div className="sub-kpi-top">
+                <div className="ci-icon-box" style={{ background: `color-mix(in srgb, ${s.accent} 14%, transparent)`, color: s.accent }} aria-hidden>
+                  {s.icon}
+                </div>
+                <p className="ci-lbl">{s.label}</p>
               </div>
-              <div className="ci-info">
-                <p className="ci-val" style={{ color: s.color }}>{s.value}</p>
-                <p className="ci-lbl">{s.label}</p><small className="subscription-summary-detail">{s.detail}</small>
-              </div>
+              <p className="ci-val" style={{ color: s.tone === 'danger' ? s.accent : undefined }}>{s.value}</p>
+              <small className="subscription-summary-detail">{s.detail}</small>
             </motion.div>
           ))}
         </div>
       </div>
 
-      {/* ===================== ✨ NEW: Savings opportunity strip ===================== */}
+      {/* ===================== Biggest subscription banner ===================== */}
       {topExpensive.length > 0 && monthlyTotal > 0 && (
         <motion.div
-          className="glass"
+          className="glass sub-insight-banner"
           initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          style={{
-            padding: '12px 16px', borderRadius: 14, marginBottom: 12,
-            display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
-            background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.2)',
-          }}
         >
-          <PiggyBank size={18} style={{ color: '#10b981', flexShrink: 0 }} aria-hidden />
-          <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+          <span className="sub-insight-icon" aria-hidden="true">
+            <PiggyBank size={17} />
+          </span>
+          <span className="sub-insight-text">
             {topExpensive.length === 1
               ? tr('savings_tip_single', 'Biggest subscription:')
               : tr('savings_tip', 'Biggest subscriptions:')}{' '}
@@ -1006,7 +1002,7 @@ export default function Subscriptions() {
                     <span>
                       {daysLeft === 0
                         ? tr('due_today', 'Due Today')
-                        : `${tr('in', 'in')} ${daysLeft} ${tr('days_left', 'days')}`}{' '}
+                        : `${tr('in', 'in')} ${daysLeft} ${daysLeft === 1 ? 'day' : tr('days_left', 'days')}`}{' '}
                       ({date.toLocaleDateString(locale, { month: 'short', day: 'numeric' })})
                     </span>
                   </div>

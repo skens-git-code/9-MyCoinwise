@@ -1015,6 +1015,11 @@
     overflow-y: auto !important;
   }
 
+  // Reserve space for the status strip so it does not cover page headings.
+  .island-main:has(.mobile-status-strip) .island-content-wrapper {
+    padding-top: 32px !important;
+  }
+
   /* Live System Status Strip */
   .mobile-status-strip {
     display: flex !important;
