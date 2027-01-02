@@ -18,7 +18,7 @@
  * ————————————————————————————————————— */
 
 import { calculateFinancialMetrics, normalizeFinancialTransactions, calculateOpeningBalance } from '../utils/financialMetrics';
-import { FX_RATES_CACHE_KEY, getFallbackRatesToInr, readCachedRatesToInr, resolveCurrency } from '../utils/currencyRates';
+import { FX_RATES_STORAGE_NAME, getFallbackRatesToInr, readCachedRatesToInr, resolveCurrency } from '../utils/currencyRates';
 import { getCurrencyInfo } from '../utils/currencyUtils';
 import { useBalanceVisibility } from '../hooks/useBalanceVisibility';
 import ProfileDropdown from './ProfileDropdown';
@@ -664,7 +664,7 @@ export default function AppLayout({ children }) {
   const [cachedFxRates, setCachedFxRates] = useState(() => readCachedRatesToInr() || getFallbackRatesToInr());
   useEffect(() => {
     const refreshRates = event => {
-      if (event.type === 'storage' && event.key && event.key !== FX_RATES_CACHE_KEY) return;
+      if (event.type === 'storage' && event.key && event.key !== FX_RATES_STORAGE_NAME) return;
       setCachedFxRates(readCachedRatesToInr() || getFallbackRatesToInr());
     };
     window.addEventListener('mcw-fx-rates-updated', refreshRates);

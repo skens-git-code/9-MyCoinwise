@@ -18,8 +18,8 @@ const FALLBACK_RATES_TO_INR = Object.freeze({
   THB: 2.35,
 });
 
-export const FX_RATES_CACHE_KEY = 'mcw-fx-rates-to-inr-v2';
-const CACHE_KEY = FX_RATES_CACHE_KEY;
+export const FX_RATES_STORAGE_NAME = 'mcw-fx-rates-to-inr-v2';
+const CACHE_KEY = FX_RATES_STORAGE_NAME;
 const CACHE_TTL_MS = 30 * 60 * 1000;
 
 const normalizeCurrency = (currency, fallback = 'INR') => {

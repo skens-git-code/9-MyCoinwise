@@ -1,0 +1,3 @@
+# Verified false positives (non-secret localStorage key name, no credential value).
+c0ae7eef553256d30a6c5ae70d43c04f35df1af0:frontend/src/utils/currencyRates.js:generic-api-key:21
+07e3886e07cd53281e323af1c4b027e9a0d5737c:frontend/src/utils/currencyRates.js:generic-api-key:21
