@@ -8,6 +8,7 @@ import {
   ToggleLeft, ToggleRight, Eye, EyeOff, Loader2, Sparkles,
   ChevronDown, CheckCircle2, TrendingUp, AlertTriangle, Layers,
 } from 'lucide-react';
+import PageContentHeader from '../components/PageContentHeader';
 import { useAppState, useAppActions } from '../contexts/AppContext';
 import { api, CURRENCIES } from '../services/api';
 import Modal from '../components/Modal';
@@ -831,18 +832,12 @@ export default function Budgets() {
   return (
     <div className="budget-page">
       {/* ===================== Header ===================== */}
-      <header className="island-header glass-sm" style={{ marginBottom: '1.25rem' }}>
-        <div className="ih-left">
-          <div className="ih-titles">
-            <h1 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Wallet className="text-brand" size={24} aria-hidden />
-              {getTranslation('budgets', 'Budgets')}
-            </h1>
-            <p>{getTranslation('monthly_budgets', 'Control your spending and track category limits.')}</p>
-          </div>
-        </div>
-
-        <div className="inbox-header-actions">
+      <PageContentHeader
+        className="page-content-header mcw-page-heading--separated"
+        title={getTranslation('budgets', 'Budgets')}
+        subtitle={getTranslation('monthly_budgets', 'Control your spending and track category limits.')}
+        icon={<Wallet size={22} />}
+        actions={<div className="inbox-header-actions">
           {dashboardStats.inactive > 0 && (
             <motion.button
               type="button"
@@ -876,8 +871,8 @@ export default function Budgets() {
           >
             <Plus size={16} /> <span>{getTranslation('create_budget', 'New Budget')}</span>
           </motion.button>
-        </div>
-      </header>
+        </div>}
+      />
 
       {/* ===================== Modern Bento Summary Grid ===================== */}
       {enrichedBudgets.length > 0 && (

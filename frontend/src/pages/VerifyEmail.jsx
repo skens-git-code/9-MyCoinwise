@@ -69,7 +69,7 @@ export default function VerifyEmail() {
         {loading && (
           <div>
             <Loader2 size={44} className="spin" style={{ color: 'var(--brand-primary)', margin: '0 auto 16px' }} />
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 8px' }}>Verifying your email…</h2>
+            <h1 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 8px' }}>Verifying your email…</h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>
               Please wait while we confirm your email address.
             </p>
@@ -79,7 +79,7 @@ export default function VerifyEmail() {
         {!loading && success && (
           <div>
             <CheckCircle2 size={48} style={{ color: 'var(--success, #10b981)', margin: '0 auto 16px' }} />
-            <h2 style={{ fontSize: '1.3rem', fontWeight: 800, margin: '0 0 8px' }}>Email Verified!</h2>
+            <h1 style={{ fontSize: '1.3rem', fontWeight: 800, margin: '0 0 8px' }}>Email Verified!</h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: '0 0 24px' }}>
               Your email has been confirmed. Redirecting you to login…
             </p>
@@ -96,7 +96,7 @@ export default function VerifyEmail() {
         {!loading && error && (
           <div>
             <AlertTriangle size={48} style={{ color: 'var(--danger, #ef4444)', margin: '0 auto 16px' }} />
-            <h2 style={{ fontSize: '1.3rem', fontWeight: 800, margin: '0 0 8px' }}>Verification Failed</h2>
+            <h1 style={{ fontSize: '1.3rem', fontWeight: 800, margin: '0 0 8px' }}>Verification Failed</h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: '0 0 24px' }}>
               {error}
             </p>

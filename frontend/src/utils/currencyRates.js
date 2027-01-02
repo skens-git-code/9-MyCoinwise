@@ -18,7 +18,8 @@ const FALLBACK_RATES_TO_INR = Object.freeze({
   THB: 2.35,
 });
 
-const CACHE_KEY = 'mcw-fx-rates-to-inr-v2';
+export const FX_RATES_CACHE_KEY = 'mcw-fx-rates-to-inr-v2';
+const CACHE_KEY = FX_RATES_CACHE_KEY;
 const CACHE_TTL_MS = 30 * 60 * 1000;
 
 const normalizeCurrency = (currency, fallback = 'INR') => {
@@ -56,6 +57,7 @@ export const fetchRatesToInr = async (signal) => {
       const rates = parseRatesPayload(payload);
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify({ rates, timestamp: Date.now() }));
+        window.dispatchEvent(new Event('mcw-fx-rates-updated'));
       } catch {
         // Cached rates are an optimization only.
       }

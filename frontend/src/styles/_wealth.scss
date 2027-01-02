@@ -1117,7 +1117,7 @@
 /* ── Mobile Optimization (<= 640px) ────────────────────────────────── */
 @media (max-width: 640px) {
   .wealth-page-wrap {
-    padding: 8px 10px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 0 0 calc(24px + env(safe-area-inset-bottom, 0px)) !important;
     gap: 14px;
   }
 

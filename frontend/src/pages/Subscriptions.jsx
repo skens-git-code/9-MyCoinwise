@@ -40,6 +40,8 @@ import { dedupeTransactions, isTransferTransaction } from '../utils/transactionI
 import { projectBillingDates } from '../utils/subscriptionSchedule';
 import { rafThrottle } from '../utils/performanceOptimizer';
 import BrandLogo from '../components/BrandLogo';
+import PageContentHeader from '../components/PageContentHeader';
+import FinancialSummaryCard from '../components/FinancialSummaryCard';
 
 /* ============================================================
  * Constants
@@ -893,111 +895,71 @@ export default function Subscriptions() {
   return (
     <div className="masonry-layout-page subscriptions-page-wrap premium-subscriptions">
       {/* ===================== Header ===================== */}
-      <header className="masonry-header island-header glass-sm">
-        <div className="mh-titles">
-          <div className="mh-title-row">
-            <h2>{'Subscriptions'}</h2>
-            <span className="mh-badge">
-              {activeSubs.length}{' '}
-              {activeSubs.length === 1
-                ? tr('active_service_singular', 'Active Service')
-                : tr('active_services_count', 'Active Services')}
-            </span>
-          </div>
-          <p className="subscriptions-subtitle">Manage and plan your recurring expenses.</p>
-        </div>
-        <motion.button
-          whileHover={prefersReducedMotion ? undefined : { scale: 1.04 }}
-          whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-          className="btn-primary"
-          onClick={openAdd}
-        >
-          <Plus size={16} /> {tr('add_subscription_btn', 'Add Subscription')}
-        </motion.button>
-      </header>
+      <PageContentHeader
+        className="page-content-header"
+        as="h2"
+        title="Subscriptions"
+        badge={`${activeSubs.length} ${activeSubs.length === 1 ? tr('active_service_singular', 'Active Service') : tr('active_services_count', 'Active Services')}`}
+        subtitle="Manage and plan your recurring expenses."
+        actions={<button type="button" className="subscription-add-button" onClick={openAdd}>
+          <Plus size={18} aria-hidden="true" /> {tr('add_subscription_btn', 'Add Subscription')}
+        </button>}
+      />
 
       <p className="subscription-estimate-note">Forecasts are estimates, not recorded payments. Amounts in other currencies use available current exchange rates.{subs.some(sub => sub.conversionUnavailable) && ' Some amounts could not be converted and are excluded.'}</p>
       {/* ===================== Summary tiles ===================== */}
-      <div className="carousel-wrapper sub-kpi-wrap" style={{ minHeight: 90 }}>
-        <div className="carousel-track sub-kpi-grid">
-          {[
-            { label: 'Monthly cost', detail: `${activeSubs.length} active`, value: fmt(monthlyTotal), tone: 'lime', accent: '#65a30d', icon: <Calendar size={17} /> },
-            { label: 'Annual cost', detail: 'At current rates', value: fmt(yearlyTotal), tone: 'lavender', accent: '#7c3aed', icon: <TrendingDown size={17} /> },
-            { label: 'Income share', detail: '90-day income avg', value: incomePct === null ? '—' : `${incomePct}%`, tone: incomePct !== null && Number(incomePct) > 100 ? 'danger' : 'emerald', accent: incomePct !== null && Number(incomePct) > 100 ? '#e11d48' : '#059669', icon: <Zap size={17} /> },
-            { label: 'Next payment', detail: nextPayment ? `${nextPayment.sub.name} · ${fmt(nextPayment.amount)}` : 'No upcoming date', value: nextPayment ? (nextPayment.daysLeft === 0 ? 'Today' : `${nextPayment.daysLeft} ${nextPayment.daysLeft === 1 ? 'day' : 'days'}`) : '—', tone: 'teal', accent: '#0d9488', icon: <CreditCard size={17} /> },
-          ].map((s, i) => (
-            <motion.div
-              key={s.label}
-              className={`carousel-item glass sub-kpi-card sub-kpi-card--${s.tone}`}
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05, duration: 0.22 }}
-            >
-              <div className="sub-kpi-top">
-                <div className="ci-icon-box" style={{ background: `color-mix(in srgb, ${s.accent} 14%, transparent)`, color: s.accent }} aria-hidden>
-                  {s.icon}
-                </div>
-                <p className="ci-lbl">{s.label}</p>
-              </div>
-              <p className="ci-val" style={{ color: s.tone === 'danger' ? s.accent : undefined }}>{s.value}</p>
-              <small className="subscription-summary-detail">{s.detail}</small>
-            </motion.div>
-          ))}
-        </div>
+      <div className="subscription-summary-grid">
+        {[
+          { label: 'Estimated monthly cost', detail: `${activeSubs.length} active`, value: fmt(monthlyTotal), tone: 'lime', icon: <Calendar size={17} /> },
+          { label: 'Estimated annual cost', detail: 'At current rates', value: fmt(yearlyTotal), tone: 'lavender', icon: <TrendingDown size={17} /> },
+          { label: 'Income share', detail: '90-day income avg', value: incomePct === null ? '—' : `${incomePct}%`, tone: incomePct !== null && Number(incomePct) > 100 ? 'danger' : 'emerald', icon: <Zap size={17} /> },
+          { label: 'Next payment', detail: nextPayment ? `${nextPayment.sub.name} · ${fmt(nextPayment.amount)}` : 'No upcoming date', value: nextPayment ? (nextPayment.daysLeft === 0 ? 'Today' : `${nextPayment.daysLeft} ${nextPayment.daysLeft === 1 ? 'day' : 'days'}`) : '—', tone: 'teal', icon: <CreditCard size={17} /> },
+        ].map(card => <FinancialSummaryCard key={card.label} {...card} />)}
       </div>
 
       {/* ===================== Biggest subscription banner ===================== */}
       {topExpensive.length > 0 && monthlyTotal > 0 && (
-        <motion.div
-          className="glass sub-insight-banner"
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <span className="sub-insight-icon" aria-hidden="true">
-            <PiggyBank size={17} />
-          </span>
-          <span className="sub-insight-text">
-            {topExpensive.length === 1
-              ? tr('savings_tip_single', 'Biggest subscription:')
-              : tr('savings_tip', 'Biggest subscriptions:')}{' '}
-            {topExpensive.map(({ sub, monthly }, i) => (
-              <React.Fragment key={sub.id || sub._id}>
-                <strong>{sub.name}</strong> ({fmt(monthly)}/{tr('per_month', 'mo')})
-                {i < topExpensive.length - 1 ? ', ' : ''}
-              </React.Fragment>
+        <div className="subscription-insights">
+          <span className="subscription-insights__icon" aria-hidden="true"><PiggyBank size={17} /></span>
+          <div className="subscription-insights__content">
+            <span className="subscription-insights__label">{topExpensive.length === 1 ? tr('savings_tip_single', 'Biggest subscription:') : tr('savings_tip', 'Biggest subscriptions:')}</span>
+            {topExpensive.map(({ sub, monthly }) => (
+              <div className="subscription-insights__row" key={sub.id || sub._id}>
+                <strong>{sub.name}</strong><span>{fmt(monthly)}/{tr('per_month', 'mo')}</span>
+              </div>
             ))}
-          </span>
-        </motion.div>
+          </div>
+        </div>
       )}
 
       {/* ===================== Upcoming charges ===================== */}
       {upcomingPreview.length > 0 && (
-        <motion.div className="sub-timeline-box glass" initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+        <motion.div className="subscription-charges" initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           {/* ── Header: title + total due ── */}
-          <div className="stb-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="subscription-charges__header">
+            <div className="subscription-charges__title">
               <CalendarDays size={16} className="text-brand" aria-hidden />
-              <h4>{tr('upcoming_charges', 'Upcoming Charges (Next 30 Days)')}</h4>
+              <h4>{tr('upcoming_charges_title', 'Upcoming charges')}</h4>
             </div>
-            <span className="stb-total">
-              {tr('total_due', 'Total due')}: <strong>{fmt(totalDue)}</strong>
+            <span className="subscription-charges__total">
+              <span>Next 30 days</span> <strong>{fmt(totalDue)} {tr('due', 'due')}</strong>
             </span>
           </div>
 
           {/* ── Upcoming bill rows ── */}
-          <div className="stb-track">
+          <div className="subscription-charges__list">
             {upcomingPreview.map(({ sub, date, daysLeft, amount }) => {
               const subId = sub.id || sub._id;
               const IconCmp = sub.icon && ICON_MAP[sub.icon] ? ICON_MAP[sub.icon] : null;
               return (
-                <div key={`${subId}-${date.toISOString()}`} className={`stb-item glass ${daysLeft <= 3 ? 'due-soon' : ''}`}>
+                <div key={`${subId}-${date.toISOString()}`} className={`subscription-charge ${daysLeft <= 3 ? 'subscription-charge--due-soon' : ''}`}>
                   <BrandLogo
                     name={sub.name}
                     size={32}
                     fallbackIcon={IconCmp ? <IconCmp size={16} /> : '💳'}
                     fallbackColor={sub.color}
                   />
-                  <div className="stb-info">
+                  <div className="subscription-charge__info">
                     <strong>{sub.name}</strong>
                     <span>
                       {daysLeft === 0
@@ -1006,7 +968,7 @@ export default function Subscriptions() {
                       ({date.toLocaleDateString(locale, { month: 'short', day: 'numeric' })})
                     </span>
                   </div>
-                  <span className="stb-amt text-danger">-{fmt(amount)}</span>
+                  <span className="subscription-charge__amount">-{fmt(amount)}</span>
                 </div>
               );
             })}
@@ -1035,8 +997,6 @@ export default function Subscriptions() {
                   type="button"
                   className="preset-btn"
                   disabled={added}
-                  whileHover={added || prefersReducedMotion ? undefined : { scale: 1.05, y: -4 }}
-                  whileTap={added || prefersReducedMotion ? undefined : { scale: 0.97 }}
                   onClick={() => !added && handlePresetClick(p)}
                   aria-label={added
                     ? `${p.name} — ${tr('already_added', 'already added')}`
@@ -1044,8 +1004,8 @@ export default function Subscriptions() {
                   style={{
                     padding: added ? '30px 12px 16px' : '18px 12px 16px',
                     borderRadius: 16,
-                    background: added ? 'var(--surface-card, #000000)' : 'var(--glass-1)',
-                    border: added ? '1px solid rgba(32, 227, 162, 0.45)' : `1px solid ${p.color}44`,
+                    background: 'var(--finance-surface)',
+                    border: '1px solid var(--finance-border)',
                     boxShadow: 'none',
                     opacity: 1,
                     cursor: added ? 'default' : 'pointer',

@@ -17,7 +17,11 @@
  *   - Optimistic balance = starting balance + net of live transactions.
  * ————————————————————————————————————— */
 
-import { isTransferTransaction } from '../utils/transactionIntegrity';
+import { calculateFinancialMetrics, normalizeFinancialTransactions, calculateOpeningBalance } from '../utils/financialMetrics';
+import { FX_RATES_CACHE_KEY, getFallbackRatesToInr, readCachedRatesToInr, resolveCurrency } from '../utils/currencyRates';
+import { getCurrencyInfo } from '../utils/currencyUtils';
+import { useBalanceVisibility } from '../hooks/useBalanceVisibility';
+import ProfileDropdown from './ProfileDropdown';
 import React, { useState, useMemo, useCallback, useEffect, useRef, Suspense, lazy } from 'react';
 import '../styles/authenticated.scss';
 import { NavLink, useLocation, useNavigate, Outlet } from 'react-router-dom';
@@ -467,7 +471,7 @@ export default function AppLayout({ children }) {
   const actionData = useAppActions() || {};
   const contextData = { ...stateData, ...actionData };
   const {
-    user, theme, effectiveTheme, toggleTheme, currencyInfo, alerts = [], transactions = [],
+    user, theme, effectiveTheme, toggleTheme, setThemeDirect, currency, currencyInfo, USER_ID, isInitialAuthLoad, financialDataFetchedAt, alerts = [], transactions = [],
     accounts = [], addTransaction, t, lang, setLanguage, logout, fmt, refetch, isBackgroundSyncing,
     globalError, clearGlobalError
   } = contextData;
@@ -656,48 +660,47 @@ export default function AppLayout({ children }) {
     return (translated && translated !== key ? translated : PAGE_TITLE_FALLBACKS[key]) || 'Dashboard';
   }, [location.pathname, t, pageTitleKey]);
 
-  // ── Income / expense / net / savings-rate summary ──
-  const financialSummary = useMemo(() => {
-    const safeTxs = Array.isArray(transactions) ? transactions : [];
-    const liveTxs = safeTxs.filter(t => t && t.is_deleted !== true && !isTransferTransaction(t));
-    const income = liveTxs
-      .filter(t => t.type === 'income')
-      .reduce((sum, t) => {
-        const val = Number(t.amount);
-        return sum + (Number.isFinite(val) ? val : 0);
-      }, 0);
-    const expense = liveTxs
-      .filter(t => t.type === 'expense')
-      .reduce((sum, t) => {
-        const val = Number(t.amount);
-        return sum + (Number.isFinite(val) ? val : 0);
-      }, 0);
-    const net = income - expense;
-    const rate = income > 0 ? ((net / income) * 100).toFixed(0) : '0';
-    return { income, expense, net, rate, count: liveTxs.length };
-  }, [transactions]);
-
-  // ── Sum of initial balances for liquid-type accounts ──
-  const startingBalance = useMemo(() => {
-    if (!Array.isArray(accounts) || accounts.length === 0) return 0;
-    const liquidTypes = new Set(['bank', 'wallet', 'cash', 'credit_card', 'other']);
-    return accounts
-      .filter((a) => a && a.is_active !== false && liquidTypes.has(String(a.type || '').toLowerCase()))
-      .reduce((sum, a) => {
-        const bal = Number(a.initial_balance);
-        return sum + (Number.isFinite(bal) ? bal : 0);
-      }, 0);
-  }, [accounts]);
-
-  // ── Effective balance = base + net of live transactions (preserve negative opening balances) ──
-  const totalBalance = useMemo(() => {
-    const net = financialSummary?.net ?? 0;
-    const base = Number(user?.startingBalance ?? startingBalance);
-    if ((financialSummary?.count ?? 0) > 0 || net !== 0) {
-      return base + net;
-    }
-    return base !== 0 ? base : Number(user?.balance ?? 0);
-  }, [user, startingBalance, financialSummary?.net, financialSummary?.count]);
+  // Observe rates already fetched by the application without starting a request on open.
+  const [cachedFxRates, setCachedFxRates] = useState(() => readCachedRatesToInr() || getFallbackRatesToInr());
+  useEffect(() => {
+    const refreshRates = event => {
+      if (event.type === 'storage' && event.key && event.key !== FX_RATES_CACHE_KEY) return;
+      setCachedFxRates(readCachedRatesToInr() || getFallbackRatesToInr());
+    };
+    window.addEventListener('mcw-fx-rates-updated', refreshRates);
+    window.addEventListener('storage', refreshRates);
+    return () => { window.removeEventListener('mcw-fx-rates-updated', refreshRates); window.removeEventListener('storage', refreshRates); };
+  }, []);
+  const [financialDay, setFinancialDay] = useState(() => new Date().toDateString());
+  useEffect(() => {
+    let timer;
+    const refreshDay = () => {
+      const now = new Date();
+      setFinancialDay(now.toDateString());
+      const next = new Date(now); next.setHours(24, 0, 0, 0);
+      clearTimeout(timer);
+      timer = setTimeout(refreshDay, next.getTime() - now.getTime() + 50);
+    };
+    refreshDay();
+    window.addEventListener('focus', refreshDay);
+    return () => { clearTimeout(timer); window.removeEventListener('focus', refreshDay); };
+  }, []);
+  // Reuse the Dashboard's date, currency and minor-unit calculations without fetching on open.
+  const [balanceVisible, toggleBalanceVisible] = useBalanceVisibility(USER_ID || user?.id || user?._id);
+  const financialSnapshot = useMemo(() => {
+    const displayCurrency = resolveCurrency(currency || user?.currency, 'INR');
+    const digits = getCurrencyInfo(displayCurrency).fractionDigits ?? 2;
+    const normalized = normalizeFinancialTransactions(transactions, accounts, displayCurrency, digits, cachedFxRates, financialDay);
+    const metrics = calculateFinancialMetrics(normalized.transactions, digits);
+    const opening = calculateOpeningBalance(accounts, user, displayCurrency, digits, cachedFxRates);
+    const scale = 10 ** digits;
+    const balance = normalized.transactions.length || accounts.length || opening.value !== 0
+      ? (Math.round(opening.value * scale) + Math.round(metrics.netSavings * scale)) / scale
+      : Number(user?.balance ?? 0);
+    return { ...metrics, balance, unavailable: normalized.unavailable || opening.unavailable || !Number.isFinite(balance) };
+  }, [transactions, accounts, currency, user, cachedFxRates, financialDay]);
+  const financialSummary = useMemo(() => ({ net: financialSnapshot.netSavings, rate: financialSnapshot.income > 0 ? financialSnapshot.savingsRate.toFixed(1) : null }), [financialSnapshot]);
+  const totalBalance = financialSnapshot.balance;
 
   // ── Format the balance for display ──
   const formattedBalance = useMemo(() => {
@@ -895,6 +898,8 @@ export default function AppLayout({ children }) {
             readAlertIds={readAlertIds}
             formattedBalance={formattedBalance}
             theme={resolvedTheme}
+            themePreference={theme}
+            onSetTheme={setThemeDirect}
             onToggleTheme={handleToggleTheme}
             lang={lang}
             t={t}
@@ -908,6 +913,10 @@ export default function AppLayout({ children }) {
             onDismissAllAlerts={handleDismissAllAlerts}
             onMarkAllAlertsRead={handleMarkAllAlertsRead}
             financialSummary={financialSummary}
+            balanceAmount={totalBalance}
+            financialUnavailable={financialSnapshot.unavailable || isInitialAuthLoad || (!financialDataFetchedAt && isBackgroundSyncing)}
+            balanceVisible={balanceVisible}
+            onToggleBalance={toggleBalanceVisible}
             currencySymbol={currencyInfo?.symbol || '$'}
             logout={handleLogout}
             user={user}
@@ -1428,16 +1437,23 @@ const Header = React.memo(({
   activeDropdown, onDropdownToggle, onCloseDropdowns,
   onShowConverter, onShowAlerts, onShowAI, urgentAlertsCount,
   totalUnreadCount = 0, readAlertIds, onMarkAllAlertsRead,
-  formattedBalance, theme, onToggleTheme,
+  formattedBalance, theme, themePreference, onSetTheme, onToggleTheme,
   lang, t, onLanguageChange, onOpenProfile,
   onOpenCmdPalette, onOpenShortcuts,
   onOpenHelp, onOpenTour,
   activeAlerts, onDismissAllAlerts,
-  financialSummary, currencySymbol,
+  financialSummary, balanceAmount, financialUnavailable, balanceVisible, onToggleBalance, currencySymbol,
   logout, user, fmt, navigate, refetch, isBackgroundSyncing,
   globalError
 }) => {
   // ── Online/offline, sync preference, scroll state ──
+  const profileTriggerRef = useRef(null);
+  useEffect(() => {
+    if (activeDropdown !== 'profile') return undefined;
+    const restoreOnEscape = (event) => { if (event.key === 'Escape') profileTriggerRef.current?.focus(); };
+    document.addEventListener('keydown', restoreOnEscape);
+    return () => document.removeEventListener('keydown', restoreOnEscape);
+  }, [activeDropdown]);
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator === 'undefined' ? true : navigator.onLine
   );
@@ -1971,6 +1987,9 @@ const Header = React.memo(({
               <button
                 type="button"
                 className="theme-toggle nav-avatar-btn nav-btn-profile"
+                ref={profileTriggerRef}
+                aria-controls="profile-identity-hub"
+                aria-haspopup="dialog"
                 onClick={onOpenProfile}
                 title="User profile"
                 aria-expanded={activeDropdown === 'profile'}
@@ -1993,172 +2012,20 @@ const Header = React.memo(({
 
               <AnimatePresence>
                 {activeDropdown === 'profile' && (
-                  <motion.div
-                    className="header-profile-dropdown"
-                    initial={{ opacity: 0, y: -10, scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -10, scale: 0.96 }}
-                    transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                    onClick={e => e.stopPropagation()}
-                  >
-                    <button type="button" className="hpd-item mobile-utility-action" onClick={toggleSync} disabled={isBackgroundSyncing} aria-pressed={syncEnabled}>
-                      <Cloud size={20} /> Cloud sync · {syncCopy}
-                    </button>
-                    <button type="button" className="hpd-item mobile-utility-action" onClick={() => { onCloseDropdowns(); onShowConverter?.(); }}>
-                      <Coins size={20} /> {t?.('converter') || 'Currency Converter'}
-                    </button>
-                    <button type="button" className="hpd-item mobile-utility-action" onClick={() => { onCloseDropdowns(); onShowAI?.(); }}>
-                      <Sparkles size={20} /> {t?.('ai_assistant') || 'AI Assistant'}
-                    </button>
-                    {/* ── User card ── */}
-                    <div className="hpd-user-card">
-                      <div className="hpd-avatar" style={{ background: userInfo.isBase64Avatar ? 'transparent' : 'var(--nav-island-lavender)', color: '#101010' }}>
-                        {userInfo.isBase64Avatar ? (
-                          <img
-                            src={userInfo.avatar}
-                            alt=""
-                            style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
-                          />
-                        ) : (
-                          userInfo.avatar
-                        )}
-                      </div>
-                      <div className="hpd-info">
-                        <p className="hpd-name">{userInfo.displayName}</p>
-                        <p className="hpd-email">{user?.email || t?.('logged_in_user') || 'Logged in user'}</p>
-                        {formattedBalance && (
-                          <div className="hpd-balance-tag">
-                            <span>{t?.('balance') || 'Balance'}:</span> <strong>{formattedBalance}</strong>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* ── Net & savings quick summary ── */}
-                    {financialSummary && (
-                      <div
-                        className="hpd-quick-summary"
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          padding: '8px 12px',
-                          margin: '4px 12px 8px',
-                          background: 'var(--nav-island-control-bg)',
-                          borderRadius: '12px',
-                          fontSize: '0.78rem'
-                        }}
-                      >
-                        <div>
-                          <span style={{ color: 'var(--nav-island-eyebrow)' }}>{t?.('net') || 'Net'}: </span>
-                          <span style={{ color: financialSummary.net >= 0 ? 'var(--finance-positive)' : 'var(--finance-expense)', fontWeight: 700 }}>
-                            {fmt
-                              ? fmt(financialSummary.net)
-                              : formatBalance(financialSummary.net, currencySymbol, lang)}
-                          </span>
-                        </div>
-                        <div>
-                          <span style={{ color: 'var(--nav-island-eyebrow)' }}>{t?.('savings') || 'Savings'}: </span>
-                          <span style={{ color: 'var(--finance-retained)', fontWeight: 700 }}>{financialSummary.rate}%</span>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* ── Action list ── */}
-                    <div className="hpd-actions">
-                      <button
-                        type="button"
-                        className="hpd-action-btn"
-                        onClick={() => { onLanguageChange?.(lang === 'en' ? 'hi' : 'en'); }}
-                      >
-                        <Languages size={16} />
-                        <span>
-                          {t?.('language') || 'Language'}:{' '}
-                          {lang === 'en' ? 'English (Switch to हिन्दी)' : 'हिन्दी (Switch to English)'}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        className="hpd-action-btn"
-                        onClick={() => { onCloseDropdowns(); navigate('/settings'); }}
-                      >
-                        <Settings size={16} />
-                        <span>{t?.('settings') || 'Settings & Preferences'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="hpd-action-btn"
-                        onClick={() => { onCloseDropdowns(); navigate('/settings?tab=users'); }}
-                      >
-                        <Users size={16} />
-                        <span>{t?.('manage_users') || 'Manage Users'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="hpd-action-btn"
-                        onClick={() => { onCloseDropdowns(); onOpenShortcuts(); }}
-                      >
-                        <Keyboard size={16} />
-                        <span>{t?.('shortcuts') || 'Keyboard Shortcuts'}</span>
-                        <kbd className="hpd-kbd">?</kbd>
-                      </button>
-                      <button
-                        type="button"
-                        className="hpd-action-btn"
-                        onClick={() => { onCloseDropdowns(); onOpenCmdPalette(); }}
-                      >
-                        <Search size={16} />
-                        <span>{t?.('global_search') || 'Global Search'}</span>
-                        <kbd className="hpd-kbd">⌘K</kbd>
-                      </button>
-                      <button
-                        type="button"
-                        className="hpd-action-btn"
-                        onClick={() => { onCloseDropdowns(); onOpenHelp(); }}
-                      >
-                        <HelpCircle size={16} />
-                        <span>{t?.('help_center') || 'Help & Knowledge Base'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="hpd-action-btn"
-                        onClick={() => { onCloseDropdowns(); onOpenTour(); }}
-                      >
-                        <Sparkles size={16} />
-                        <span>{t?.('onboarding_tour') || 'Platform Onboarding Tour'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="hpd-action-btn"
-                        onClick={() => { onCloseDropdowns(); onToggleSidebar?.(); }}
-                      >
-                        <Menu size={16} />
-                        <span>{sidebarOpen
-                          ? (t?.('collapse_sidebar') || 'Collapse Sidebar')
-                          : (t?.('expand_sidebar') || 'Expand Sidebar')}</span>
-                        <kbd className="hpd-kbd">⌘B</kbd>
-                      </button>
-                      <button
-                        type="button"
-                        className="hpd-action-btn"
-                        onClick={() => { onToggleTheme(); }}
-                      >
-                        {theme === 'dark' || theme === 'amoled' ? <Sun size={16} /> : <Moon size={16} />}
-                        <span>{t?.('theme') || 'Theme'}: {theme === 'dark' || theme === 'amoled' ? 'Dark' : 'Light'}</span>
-                      </button>
-                    </div>
-
-                    {/* ── Logout ── */}
-                    <div className="hpd-footer">
-                      <button
-                        type="button"
-                        className="hpd-logout-btn text-danger"
-                        onClick={() => { onCloseDropdowns(); logout(); }}
-                      >
-                        <LogOut size={16} />
-                        <span>{t?.('logout') || 'Log Out'}</span>
-                      </button>
-                    </div>
-                  </motion.div>
+                  <ProfileDropdown
+                    userInfo={userInfo} user={user} formattedBalance={formattedBalance}
+                    financialSummary={financialSummary} balanceAmount={balanceAmount} financialUnavailable={financialUnavailable}
+                    balanceVisible={balanceVisible} onToggleBalance={onToggleBalance}
+                    fmt={fmt} currencySymbol={currencySymbol} lang={lang} t={t}
+                    onLanguageChange={onLanguageChange} themePreference={themePreference}
+                    onSetTheme={onSetTheme} onToggleTheme={onToggleTheme}
+                    onClose={onCloseDropdowns} navigate={navigate} logout={logout}
+                    sidebarOpen={sidebarOpen} onToggleSidebar={onToggleSidebar}
+                    onOpenShortcuts={onOpenShortcuts} onOpenCmdPalette={onOpenCmdPalette}
+                    onOpenHelp={onOpenHelp} onOpenTour={onOpenTour}
+                    toggleSync={toggleSync} syncEnabled={syncEnabled} syncCopy={syncCopy}
+                    isBackgroundSyncing={isBackgroundSyncing} onShowConverter={onShowConverter} onShowAI={onShowAI}
+                  />
                 )}
               </AnimatePresence>
             </div>

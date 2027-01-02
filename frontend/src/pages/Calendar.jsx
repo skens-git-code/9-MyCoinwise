@@ -35,6 +35,7 @@ import {
   Repeat,
   List as ListIcon,
 } from 'lucide-react';
+import PageContentHeader from '../components/PageContentHeader';
 import { useAppState, useAppActions } from '../contexts/AppContext';
 import TransactionForm from '../components/TransactionForm';
 import AnimatedNumber from '../components/AnimatedNumber';
@@ -1490,15 +1491,12 @@ export default function Calendar() {
 
   return (
     <div className="calendar-page-content">
-      <div className="masonry-header">
-        <div className="mh-titles">
-          <h2>{formatText('financial_calendar', 'Financial Calendar')}</h2>
-          <span className="mh-badge">
-            {currentMonthTransactions.length}{' '}
-            {formatText('transactions_this_month', 'transactions this month')}
-          </span>
-        </div>
-        <div className="cal-header-controls">
+      <PageContentHeader
+        className="page-content-header"
+        as="h2"
+        title={formatText('financial_calendar', 'Financial Calendar')}
+        badge={`${currentMonthTransactions.length} ${formatText('transactions_this_month', 'transactions this month')}`}
+        actions={<div className="cal-header-controls">
           <div className="cal-header-row">
             <div className="cal-header-left">
               <button
@@ -1634,8 +1632,8 @@ export default function Calendar() {
               </div>
             </div>
           </div>
-        </div>
-      </div>
+        </div>}
+      />
 
       <div className="calendar-stats-row">
         <div className="glass stat-card cal-hero-card">

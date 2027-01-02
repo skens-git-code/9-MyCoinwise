@@ -33,6 +33,7 @@ import {
   CheckCircle, Sliders, Download, Layers,
   RotateCcw,
 } from 'lucide-react';
+import PageContentHeader from '../components/PageContentHeader';
 import { useAppState, useAppActions } from '../contexts/AppContext';
 import { useToast } from '../components/ToastProvider';
 import { api } from '../services/api';
@@ -916,14 +917,12 @@ export default function Cashflow() {
   return (
     <div className="masonry-layout-page cashflow-page-wrap">
       {/* ===================== Header ===================== */}
-      <div className="masonry-header">
-        <div className="mh-titles">
-          <h2>{tr('cashflow', 'Forecasting & Cashflow')}</h2>
-          <span className="mh-badge">
-            {forecastHorizon}-{tr('day', 'Day')} {tr('predictive_engine', 'Predictive Engine')}
-          </span>
-        </div>
-        <div className="mh-actions" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+      <PageContentHeader
+        className="page-content-header"
+        as="h2"
+        title={tr('cashflow', 'Forecasting & Cashflow')}
+        badge={`${forecastHorizon}-${tr('day', 'Day')} ${tr('predictive_engine', 'Predictive Engine')}`}
+        actions={<div className="mh-actions" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
           {/* ── Refresh Button ── */}
           {typeof refetch === 'function' && (
             <button
@@ -974,8 +973,8 @@ export default function Cashflow() {
               </div>
             </div>
           </div>
-        </div>
-      </div>
+        </div>}
+      />
 
       {/* ===================== Controls Bar ===================== */}
       <div className="forecast-controls-bar glass">

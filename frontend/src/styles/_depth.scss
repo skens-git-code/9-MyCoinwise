@@ -332,7 +332,7 @@
 /* ── 5. Buttons — Strict 8px Border Radius System & Flex Alignment ─── */
 .btn,
 .bbtn-pri,
-.btn-primary,
+.btn-primary:not(.mcw-page-heading *),
 .btn-primary-pill,
 .btn-gradient,
 .bbtn-sec,
@@ -370,7 +370,7 @@
 }
 
 .bbtn-sec,
-.btn-secondary {
+.btn-secondary:not(.mcw-page-heading *) {
   box-shadow:
     0 5px 0 0 rgba(0, 0, 0, 0.10),
     0 8px 18px rgba(0, 0, 0, 0.10),

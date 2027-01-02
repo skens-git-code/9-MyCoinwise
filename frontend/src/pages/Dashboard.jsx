@@ -52,7 +52,8 @@ import SavingsRateCard from '../components/SavingsRateCard';
 import BalanceInfo from '../components/BalanceInfo';
 import { buildCashflowHistory } from '../utils/cashflowHistory';
 import { buildExpenseSpikes } from '../utils/expenseSpikes';
-import { calculateFinancialMetrics } from '../utils/financialMetrics';
+import { calculateFinancialMetrics, normalizeFinancialTransactions, calculateOpeningBalance, parseFinancialDate as safeParseDate } from '../utils/financialMetrics';
+import { useBalanceVisibility } from '../hooks/useBalanceVisibility';
 import { useToast } from '../components/ToastProvider';
 import {
   convertCurrency,
@@ -62,7 +63,7 @@ import {
   resolveCurrency,
 } from '../utils/currencyRates';
 
-import { dedupeTransactions, isTransferTransaction } from '../utils/transactionIntegrity';
+import { isTransferTransaction } from '../utils/transactionIntegrity';
 import FinancialDistributionRing from '../components/FinancialDistributionRing';
 import FinancialIntelligenceStack from '../components/FinancialIntelligenceStack';
 import { getAppDate } from '../utils/dateUtils';
@@ -143,25 +144,6 @@ const toLocalDateKey = (dateInput) => {
   const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
   if (Number.isNaN(d.getTime())) return null;
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-};
-
-/** Parse a YYYY-MM-DD string as local date; other formats go through Date. */
-const safeParseDate = (dateInput) => {
-  if (dateInput instanceof Date) {
-    if (Number.isNaN(dateInput.getTime())) return null;
-    return new Date(dateInput.getTime());
-  }
-  if (typeof dateInput === 'string') {
-    const m = dateInput.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (m) {
-      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-      return Number.isNaN(d.getTime()) ? null : d;
-    }
-  }
-  if (typeof dateInput !== 'string' && typeof dateInput !== 'number') return null;
-  const d = new Date(dateInput);
-  if (Number.isNaN(d.getTime())) return null;
-  return d;
 };
 
 /** Safe number conversion. */
@@ -736,15 +718,6 @@ export default function Dashboard() {
   }, []);
 
   // ── Map account id → resolved currency ──
-  const accountCurrencies = useMemo(() => {
-    const result = new Map();
-    for (const account of accounts) {
-      if (account?.id || account?._id) {
-        result.set(String(account.id || account._id), resolveCurrency(account.currency, displayCurrency));
-      }
-    }
-    return result;
-  }, [accounts, displayCurrency]);
 
   // ── Safe currency formatter with locale/currency fallback ──
   const currencySymbol = currencyInfo?.symbol || getCurrencySymbol(displayCurrency);
@@ -845,18 +818,7 @@ export default function Dashboard() {
   const rawUsername = user?.username || user?.name || (user?.email ? user.email.split('@')[0] : 'Username');
   const sanitizedUsername = useMemo(() => String(rawUsername).replace(/_/g, ' ').trim() || 'Username', [rawUsername]);
   const _userAvatarChar = useMemo(() => sanitizedUsername.charAt(0).toUpperCase() || 'U', [sanitizedUsername]);
-  const showBalanceKey = useMemo(() => userScopedKey('dash_show_balance', USER_ID), [USER_ID]);
-  const [showBalance, setShowBalance] = useState(() => {
-    const saved = safeGetItem(showBalanceKey, 'true');
-    return saved !== 'false';
-  });
-  const toggleShowBalance = useCallback(() => {
-    setShowBalance((prev) => {
-      const next = !prev;
-      safeSetItem(showBalanceKey, String(next));
-      return next;
-    });
-  }, [showBalanceKey]);
+  const [showBalance, toggleShowBalance] = useBalanceVisibility(USER_ID || user?.id || user?._id);
   const hasLoadedOnceRef = useRef(false);
   if (!loading && !hasLoadedOnceRef.current) {
     hasLoadedOnceRef.current = true;
@@ -899,44 +861,9 @@ export default function Dashboard() {
   //    FX-converted to display currency. Future-dated rows are
   //    excluded so projections aren't skewed. Type is normalized
   //    case-insensitively so backend variants (INCOME/Expense) still chart.
-  const allParsed = useMemo(() => {
-    if (!Array.isArray(rawTransactions)) return [];
-    const deduped = dedupeTransactions(rawTransactions, { excludeFuture: false });
-    const out = [];
-    const endOfToday = safeParseDate(currentDay) || getAppDate();
-    endOfToday.setHours(23, 59, 59, 999);
-    for (const tx of deduped) {
-      if (!tx || typeof tx !== 'object') continue;
-      if (tx.is_deleted === true || tx.is_deleted === 'true') continue;
-      if (isTransferTransaction(tx)) continue;
-      const txType = String(tx.type || '').trim().toLowerCase();
-      if (txType !== 'income' && txType !== 'expense') continue;
-      const parsedDate = safeParseDate(tx.date);
-      if (!parsedDate) continue;
-      if (parsedDate > endOfToday) continue;
-      const rawAmt = toNumber(tx.amount, NaN);
-      if (!Number.isFinite(rawAmt) || rawAmt < 0) continue;
-      const transactionCurrency = resolveCurrency(
-        tx.currency || accountCurrencies.get(String(tx.account_id || '')) || displayCurrency,
-        displayCurrency
-      );
-      const storedMinor = tx.amount_minor == null ? null : Number(tx.amount_minor);
-      const displayAmount = transactionCurrency === displayCurrency && Number.isSafeInteger(storedMinor) && storedMinor >= 0
-        ? storedMinor / (10 ** displayFractionDigits)
-        : convertCurrency(rawAmt, transactionCurrency, displayCurrency, fxRatesToInr);
-      if (displayAmount === null) continue;
-      out.push({
-        ...tx,
-        type: txType,
-        category: canonicalCategoryName(tx.category),
-        parsedDate,
-        parsedAmount: rawAmt,
-        displayAmount: Number(displayAmount.toFixed(displayFractionDigits)),
-        transactionCurrency,
-      });
-    }
-    return out;
-  }, [rawTransactions, accountCurrencies, displayCurrency, displayFractionDigits, fxRatesToInr, currentDay]);
+  const allParsed = useMemo(() => normalizeFinancialTransactions(
+    rawTransactions, accounts, displayCurrency, displayFractionDigits, fxRatesToInr, currentDay
+  ).transactions.map(tx => ({ ...tx, category: canonicalCategoryName(tx.category) })), [rawTransactions, accounts, displayCurrency, displayFractionDigits, fxRatesToInr, currentDay]);
 
   // 2. Period-filtered transactions (drives category breakdown & period trends)
   const periodTransactions = useMemo(() => {
@@ -998,29 +925,9 @@ export default function Dashboard() {
   // 5. Starting balance from liquid-type accounts (FX-converted)
   // Missing/unknown account types are treated as liquid so the net-worth
   // chart still seeds correctly instead of flat-lining at net savings.
-  const startingBalance = useMemo(() => {
-    const liquidTypes = new Set(['bank', 'wallet', 'cash', 'credit_card', 'other']);
-    const scale = 10 ** displayFractionDigits;
-    const accountsBalanceMinor = (Array.isArray(accounts) ? accounts : [])
-      .filter((a) => {
-        if (!a || a.is_active === false) return false;
-        const t = String(a.type || '').trim().toLowerCase();
-        return t === '' || liquidTypes.has(t);
-      })
-      .reduce((sum, a) => {
-        const bal = Number(a.initial_balance ?? a.starting_balance ?? 0);
-        if (!Number.isFinite(bal)) return sum;
-        const accountCurrency = resolveCurrency(a.currency, displayCurrency);
-        const converted = convertCurrency(bal, accountCurrency, displayCurrency, fxRatesToInr);
-        return sum + (converted === null ? 0 : Math.round(converted * scale));
-      }, 0);
-    const accountsBalance = accountsBalanceMinor / scale;
-
-    if (accountsBalance > 0 || (Array.isArray(accounts) && accounts.length > 0)) {
-      return accountsBalance;
-    }
-    return Number(user?.startingBalance ?? user?.initial_balance ?? 0);
-  }, [accounts, user, displayCurrency, displayFractionDigits, fxRatesToInr]);
+  const startingBalance = useMemo(() => calculateOpeningBalance(
+    accounts, user, displayCurrency, displayFractionDigits, fxRatesToInr
+  ).value, [accounts, user, displayCurrency, displayFractionDigits, fxRatesToInr]);
 
   const balanceUsesFx = useMemo(() => cashflowUsesFx || accounts.some(account => account && account.is_active !== false && resolveCurrency(account.currency, displayCurrency) !== displayCurrency), [accounts, cashflowUsesFx, displayCurrency]);
   const balanceHistory = useMemo(() => {

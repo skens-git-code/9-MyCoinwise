@@ -127,6 +127,22 @@ describe('Subscriptions Page (Stage 1/2 Integrity)', () => {
     } finally { vi.useRealTimers(); }
   });
 
+  it('shows normalized costs and places each upcoming charge in a full-width list', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2027, 0, 2, 12));
+    try {
+      const annual = { id: 'annual', name: 'Annual service', amount: 120, currency: 'USD', cycle: 'yearly', next_billing_date: '2027-01-11' };
+      render(<MemoryRouter><AppStateContext.Provider value={{ ...stateVal, subscriptions: [annual] }}><AppActionsContext.Provider value={actionsVal}><ToastProvider><Subscriptions /></ToastProvider></AppActionsContext.Provider></AppStateContext.Provider></MemoryRouter>);
+      const cards = [...document.querySelectorAll('.financial-summary-card')];
+      expect(cards[0]).toHaveTextContent('$10.00');
+      expect(cards[1]).toHaveTextContent('$120.00');
+      const charges = document.querySelector('.subscription-charges__list');
+      expect(charges.children).toHaveLength(1);
+      expect(charges.firstElementChild).toHaveTextContent('Annual service');
+      expect(charges.firstElementChild).toHaveTextContent('$120.00');
+    } finally { vi.useRealTimers(); }
+  });
+
   it('quick add requires the user to enter the actual price', () => {
     render(<MemoryRouter><AppStateContext.Provider value={stateVal}><AppActionsContext.Provider value={actionsVal}><ToastProvider><Subscriptions /></ToastProvider></AppActionsContext.Provider></AppStateContext.Provider></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: /add spotify subscription/i }));

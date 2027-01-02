@@ -18,6 +18,7 @@
  * ————————————————————————————————————— */
 
 import { isTransferTransaction } from '../utils/transactionIntegrity';
+import PageContentHeader from '../components/PageContentHeader';
 import React, {
   useState, useMemo, useRef, useEffect, useCallback,
 } from 'react';
@@ -1284,14 +1285,12 @@ export default function Goals() {
       {showConfetti && <ConfettiCanvas onComplete={() => setShowConfetti(false)} />}
 
       {/* ===================== Header ===================== */}
-      <div className="masonry-header">
-        <div className="mh-titles">
-          <h2>{tr('goals', 'Savings Goals')}</h2>
-          <span className="mh-badge">
-            {goals.length} {tr('active', 'active')}
-          </span>
-        </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <PageContentHeader
+        className="page-content-header"
+        as="h2"
+        title={tr('goals', 'Savings Goals')}
+        badge={`${goals.length} ${tr('active', 'active')}`}
+        actions={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {/* ✨ NEW: export */}
           <motion.button
             whileHover={{ scale: 1.04 }}
@@ -1314,8 +1313,8 @@ export default function Goals() {
           >
             <Plus size={16} /> {tr('new_goal', 'New Goal')}
           </motion.button>
-        </div>
-      </div>
+        </div>}
+      />
 
       {/* ===================== Summary banner ===================== */}
       <div className="carousel-wrapper" style={{ minHeight: 110 }}>

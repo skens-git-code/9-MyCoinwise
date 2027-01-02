@@ -692,6 +692,7 @@ $non-dashboard-roots:
   border: 1px solid var(--border-secondary, rgba(255, 255, 255, 0.30)) !important;
   background: var(--surface-card, #000000) !important;
   box-shadow: none !important;
+  overflow: hidden !important;
   transition: border-color var(--motion-fast, 120ms) var(--motion-easing, cubic-bezier(0.22, 1, 0.36, 1)) !important;
 
   &:focus-within {
@@ -726,6 +727,9 @@ $non-dashboard-roots:
   }
 }
 
+[data-theme='amoled'] .main-content .tx-page .il-filters .il-search > input,
+[data-theme='dark'] .main-content .tx-page .il-filters .il-search > input,
+[data-theme='light'] .main-content .tx-page .il-filters .il-search > input,
 [data-theme='amoled'] .tx-page .il-filters .il-search > input,
 [data-theme='dark'] .tx-page .il-filters .il-search > input,
 [data-theme='light'] .tx-page .il-filters .il-search > input,

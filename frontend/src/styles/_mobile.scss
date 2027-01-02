@@ -2098,6 +2098,11 @@
 /* ─── EXTRA SMALL SCREENS (<480px) ─── */
 @media (max-width: 480px) {
 
+  // Content headers and cards share the same outer gutter on opted-in pages.
+  .island-page:has(> :is(.subscriptions-page-wrap, .goals-page-wrap, .calendar-page-content, .cashflow-page-wrap, .wealth-page-wrap, .account-page, .budget-page)) {
+    padding-inline: var(--page-padding-mobile) !important;
+  }
+
   .island-page {
     padding: 8px 8px calc(95px + env(safe-area-inset-bottom, 20px)) !important;
   }

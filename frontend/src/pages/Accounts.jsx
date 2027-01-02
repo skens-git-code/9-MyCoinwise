@@ -31,6 +31,7 @@ import {
   LayoutGrid, List, ArrowUpDown, ArrowLeftRight, TrendingUp, TrendingDown,
   AlertTriangle, RefreshCw, DollarSign, Hash, Loader2,
 } from 'lucide-react';
+import PageContentHeader from '../components/PageContentHeader';
 import { useAppState, useAppActions } from '../contexts/AppContext';
 import { api, CURRENCIES } from '../services/api';
 import Modal from '../components/Modal';
@@ -891,21 +892,12 @@ export default function Accounts() {
     >
 
       {/* ===================== Header ===================== */}
-      {/* ===================== Header ===================== */}
-      <header className="island-header glass-sm accounts-header" style={{ marginBottom: '1.25rem' }}>
-        {/* ── Page title + subtitle ── */}
-        <div className="ih-left">
-          <div className="ih-titles">
-            <h1 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Landmark className="text-brand" size={24} aria-hidden />
-              {tr('accounts', 'Accounts')}
-            </h1>
-            <p>{tr('bank_accounts', 'Manage your bank accounts, wallets, and credit cards.')}</p>
-          </div>
-        </div>
-
-        {/* ── Header actions: archive toggle, refresh, add ── */}
-        <div className="inbox-header-actions">
+      <PageContentHeader
+        className="page-content-header mcw-page-heading--separated"
+        title={tr('accounts', 'Accounts')}
+        subtitle={tr('bank_accounts', 'Manage your bank accounts, wallets, and credit cards.')}
+        icon={<Landmark size={22} />}
+        actions={<div className="inbox-header-actions">
           <button
             type="button"
             className="btn-secondary"
@@ -967,8 +959,8 @@ export default function Accounts() {
           >
             <Plus size={16} /> <span>{tr('add_account', 'Add Account')}</span>
           </button>
-        </div>
-      </header>
+        </div>}
+      />
 
       {/* ===================== Summary stats ===================== */}
       <div

@@ -35,6 +35,7 @@ import {
   Search, ArrowUpDown, Undo2, Copy, Keyboard, TrendingUp, TrendingDown,
   Loader2, Filter, ChevronDown, CheckCircle2, Sliders, Target, RotateCcw,
 } from 'lucide-react';
+import PageContentHeader from '../components/PageContentHeader';
 import { useAppState, useAppActions } from '../contexts/AppContext';
 import Modal from '../components/Modal';
 import { useToast } from '../components/ToastProvider';
@@ -1340,14 +1341,12 @@ export default function Wealth() {
     <div className="masonry-layout-page wealth-page-wrap">
 
       {/* ===================== Header ===================== */}
-      <header className="wl-header">
-        <div className="mh-titles">
-          <h2>{tr('wealth', 'Wealth Management')}</h2>
-          <span className="mh-badge">
-            {liveItems.length} {liveItems.length === 1 ? tr('item', 'item') : tr('items', 'items')}
-          </span>
-        </div>
-        <div className="mh-actions">
+      <PageContentHeader
+        className="page-content-header"
+        as="h2"
+        title={tr('wealth', 'Wealth Management')}
+        badge={`${liveItems.length} ${liveItems.length === 1 ? tr('item', 'item') : tr('items', 'items')}`}
+        actions={<div className="mh-actions">
           {/* ── Refresh ── */}
           <button
             type="button"
@@ -1410,8 +1409,8 @@ export default function Wealth() {
           >
             <Plus size={16} /> {tr('add_entry', 'Add Entry')}
           </button>
-        </div>
-      </header>
+        </div>}
+      />
 
       {/* ===================== Fetch Error Banner ===================== */}
       {fetchError && (
